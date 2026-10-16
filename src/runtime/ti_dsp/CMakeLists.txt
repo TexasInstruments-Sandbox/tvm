@@ -308,6 +308,38 @@ if(TVM_DSP_TARGET STREQUAL "c7x" AND DEFINED MCU_PLUS_SDK_PATH AND EXISTS "${MCU
     )
 endif()
 
+# MCU+ SDK includes and C7x target defines. These configure the library
+# itself (dma/tvm_dsp_dma.c includes <drivers/hw_include/csl_types.h>), so
+# they must not depend on tests/ being present (it is absent from the
+# wheel's build sources).
+if(TVM_DSP_TARGET STREQUAL "c7x" AND DEFINED MCU_PLUS_SDK_PATH AND EXISTS "${MCU_PLUS_SDK_PATH}")
+    target_include_directories(tvm_dsp_runtime PUBLIC
+        ${MCU_PLUS_SDK_PATH}/source
+        ${MCU_PLUS_SDK_PATH}/source/kernel/nortos
+        ${MCU_PLUS_SDK_PATH}/source/kernel/nortos/dpl/c75
+        ${MCU_PLUS_SDK_PATH}/source/drivers
+        ${MCU_PLUS_SDK_PATH}/source/board
+    )
+
+    # SoC-specific defines first; the rest is common
+    if(TVM_SOC STREQUAL "am62dx")
+        target_compile_definitions(tvm_dsp_runtime PUBLIC SOC_AM62DX)
+    else()
+        target_compile_definitions(tvm_dsp_runtime PUBLIC
+            SOC_J722S
+            TARGET_C7X_J722S)
+    endif()
+    target_compile_definitions(tvm_dsp_runtime PUBLIC
+        CORE_C75
+        _TMS320C7X
+        ENABLE_PRINTFS=1
+        _TI_STD_TYPES=1
+        TISTDTYPES_H_=1
+        TRUE=1
+        FALSE=0
+    )
+endif()
+
 # Set output name based on target
 if(TVM_DSP_TARGET STREQUAL "host")
     set_target_properties(tvm_dsp_runtime PROPERTIES
@@ -594,35 +626,6 @@ if(TVM_DSP_BUILD_TESTS AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests)
         # already-running c7x_compute firmware -- which needs no such
         # script because it borrows the firmware's already-initialized
         # runtime instead of defining its own.
-
-        # MCU+ SDK includes
-        if(DEFINED MCU_PLUS_SDK_PATH AND EXISTS "${MCU_PLUS_SDK_PATH}")
-            target_include_directories(tvm_dsp_runtime PUBLIC
-                ${MCU_PLUS_SDK_PATH}/source
-                ${MCU_PLUS_SDK_PATH}/source/kernel/nortos
-                ${MCU_PLUS_SDK_PATH}/source/kernel/nortos/dpl/c75
-                ${MCU_PLUS_SDK_PATH}/source/drivers
-                ${MCU_PLUS_SDK_PATH}/source/board
-            )
-
-            # C7x target defines (SoC-specific pair first; the rest is common)
-            if(TVM_SOC STREQUAL "am62dx")
-                target_compile_definitions(tvm_dsp_runtime PUBLIC SOC_AM62DX)
-            else()
-                target_compile_definitions(tvm_dsp_runtime PUBLIC
-                    SOC_J722S
-                    TARGET_C7X_J722S)
-            endif()
-            target_compile_definitions(tvm_dsp_runtime PUBLIC
-                CORE_C75
-                _TMS320C7X
-                ENABLE_PRINTFS=1
-                _TI_STD_TYPES=1
-                TISTDTYPES_H_=1
-                TRUE=1
-                FALSE=0
-            )
-        endif()
 
         message(STATUS "C7x build configured (library only; see note above on test execution).")
     endif()

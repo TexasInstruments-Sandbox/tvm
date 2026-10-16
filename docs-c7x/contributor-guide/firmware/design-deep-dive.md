@@ -1149,7 +1149,7 @@ SDK Dependencies:
 - TI CGT C7000 (see Getting Started for the supported version)
 - TI SysConfig 1.26.0
 
-Output: `dsp/build/c7x_compute.out` (~6.9 MB)
+Output: `dsp/build-j722s-8gb/c7x_compute.out` (~6.9 MB)
 
 ### Host Application
 

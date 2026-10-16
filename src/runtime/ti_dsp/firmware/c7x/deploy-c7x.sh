@@ -20,18 +20,21 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # env-var override; use an SSH-config alias if your board is reachable
 # under a different name.
 TVM_BOARD=""
+TVM_HOST=""
 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --board) TVM_BOARD="$2"; shift 2 ;;
         --board=*) TVM_BOARD="${1#*=}"; shift ;;
+        --host) TVM_HOST="$2"; shift 2 ;;
+        --host=*) TVM_HOST="${1#*=}"; shift ;;
         *) ARGS+=("$1"); shift ;;
     esac
 done
 set -- "${ARGS[@]}"
 
 if [ -z "$TVM_BOARD" ]; then
-    echo "Error: --board <j722s-evm|beagley-ai|am62d> is required" >&2
+    echo "Error: --board <j722s|beagley-ai|am62d> is required" >&2
     exit 1
 fi
 case "$TVM_BOARD" in
@@ -39,6 +42,8 @@ case "$TVM_BOARD" in
     am62d)      export TARGET="am62d" ;;
     *)          export TARGET="am67a" ;;
 esac
+# --host overrides the board-derived name (e.g. a bare IP).
+[ -n "$TVM_HOST" ] && export TARGET="$TVM_HOST"
 
 # Load shared helpers (ssh_cmd, find_rproc, colors)
 source "$SCRIPT_DIR/common.sh"
@@ -166,18 +171,21 @@ usage() {
     echo "  $0 --status                   Show remoteproc status"
     echo "  $0 --trace                    Show trace buffer"
     echo ""
-    echo "  --board <j722s-evm|beagley-ai|am62d>  Target board (required)"
+    echo "  --board <j722s|beagley-ai|am62d>  Target board (required)"
     echo "                                  Selects the deploy host and firmware name:"
     echo "                                  beagley-ai -> beagley-ai, am62d -> am62d"
     echo "                                  (am62d-c71_0-fw), else am67a."
     echo "                                  If reachable under a different name,"
     echo "                                  add an SSH-config alias instead."
+    echo "  --host <name|ip>                Override the deploy host chosen by --board"
+    echo "  Firmware is staged as /lib/firmware/am62d-c71_0-fw on am62d and"
+    echo "  /lib/firmware/j722s-c71_0-fw on the other boards."
     echo ""
     echo "Examples:"
-    echo "  $0 --board j722s-evm hello_world_rproc/build/hello_world_rproc.out"
-    echo "  $0 --board j722s-evm hello_world_rproc/build/hello_world_rproc.out --trace"
-    echo "  $0 --board beagley-ai dsp/build-beagley-ai-4gb/c7x_compute.out"
-    echo "  $0 --board j722s-evm --status"
+    echo "  $0 --board j722s hello_world_rproc/build/hello_world_rproc.out"
+    echo "  $0 --board j722s hello_world_rproc/build/hello_world_rproc.out --trace"
+    echo "  $0 --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out"
+    echo "  $0 --board j722s --status"
 }
 
 # Main

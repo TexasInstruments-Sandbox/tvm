@@ -1450,51 +1450,14 @@ class TIDLOffloadCompiler:
         # tidl_bridge_init_all() inside cg_main_dsp.
         if artifacts and "-tidl-runtime" not in target:
             target += " -tidl-runtime=1"
-        tvm_target = tvm.target.Target(target)
-        # The target is authoritative: a user-supplied ``-device=`` wins over
-        # the device implied by config["board"], which only seeds the default
-        # target above.
-        device = tvm_target.attrs.get("device") or device
-        # Use cpu_generic pipeline (FuseOps+FuseTIR for op fusion) and
-        # target-aware TIR pipeline (ScheduleC7xDMATiling for loop
-        # reorder, decompose_reduction, DMA tiling).
-        from tvm.relax.backend.cpu_generic.pipeline import (
-            get_default_pipeline,
-        )
 
-        pipeline = get_default_pipeline(tvm_target)
-        with tvm_target:
-            with tvm.transform.PassContext(opt_level=3):
-                ex = relax.build(
-                    lowered,
-                    target=tvm_target,
-                    exec_mode="compiled",
-                    system_lib=True,
-                    relax_pipeline=pipeline,  # pyright: ignore[reportArgumentType]
-                    tir_pipeline=None,  # target-aware TIR pipeline
-                )
+        from tvm.contrib.c7x.compile import build_c_sources
 
         # 3. Export and extract generated code
         gen_dir = Path(tempfile.mkdtemp(prefix="tidl_build_gen_"))
-        tar_path = gen_dir / "model.tar"
-        ex.export_library(str(tar_path), target=tvm_target)
-        with tarfile.open(str(tar_path)) as tf:
-            tf.extractall(str(gen_dir))
-        tar_path.unlink()
-
-        # Declared input/output byte counts for per-buffer dmabuf sizing
-        # (DYN_LOAD_RESP). `lowered` is the exact IRModule passed to
-        # relax.build() above. Skipped (no file written) for a symbolic
-        # entry shape -- see write_io_meta.
-        from tvm.contrib.c7x.io_meta import write_io_meta
-
+        build_c_sources(lowered, target, gen_dir)
         io_meta_path = gen_dir / "tvm_dsp_io_meta.bin"
-        if not write_io_meta(lowered, io_meta_path):
-            # Delete, don't just stop passing the path: CMake's IO_META_FILE
-            # defaults to ${GENERATED_CODE_DIR}/tvm_dsp_io_meta.bin and embeds
-            # it if it exists, so a blob left by a previous compile into this
-            # directory would supply the wrong declared capacities.
-            io_meta_path.unlink(missing_ok=True)
+        if not io_meta_path.exists():
             io_meta_path = None
 
         # 4. Generate real TIDL bridge
@@ -1526,7 +1489,7 @@ class TIDLOffloadCompiler:
                 build_dir=build_path,
                 tidl_bridge=tidl_bridge_sources,
                 use_tidl=bool(artifacts),
-                device=device,
+                board=board,
                 config=self.config,
             )
         else:
@@ -1539,7 +1502,7 @@ class TIDLOffloadCompiler:
                 use_tidl=bool(artifacts),
                 tidl_artifacts_dir=self._artifacts_dir if artifacts else None,
                 fp_reassoc_off=fp_reassoc_off,
-                device=device,
+                board=board,
             )
 
         return TIDLBuildResult(
@@ -1580,269 +1543,8 @@ def _resolve_board(config: Optional[Dict[str, Any]] = None) -> str:
     return (config or {}).get("board") or _DEFAULT_BOARD
 
 
-def _build_dynmod(
-    generated_dir: Path,
-    build_dir: Path,
-    weights_file: Optional[Path] = None,
-    io_meta_file: Optional[Path] = None,
-    tidl_bridge: Optional[str] = None,
-    use_tidl: bool = False,
-    tidl_artifacts_dir: Optional[str] = None,
-    build_type: str = "Release",
-    fp_reassoc_off: bool = False,
-    device: Optional[str] = None,
-) -> Path:
-    """Build a C7x DLOAD relocatable module from generated code.
-
-    Uses the CMakeLists.txt at ``src/runtime/ti_dsp/dynmod/`` with the
-    TI C7x cross-compiler toolchain.
-
-    Parameters
-    ----------
-    generated_dir : Path
-        Directory containing lib0.c.
-    build_dir : Path
-        CMake build output directory.
-    weights_file : Path, optional
-        Path to weights.bin to embed.
-    io_meta_file : Path, optional
-        Path to a tvm_dsp_io_meta.bin (see tvm.contrib.c7x.io_meta) to embed.
-    tidl_bridge : str, optional
-        Path to tidl_bridge.c source file.
-    use_tidl : bool
-        Whether to link TIDL API and artifacts.
-    tidl_artifacts_dir : str, optional
-        Directory containing TIDL net.bin / io.bin files.
-    build_type : str
-        CMake build type (Release or Debug).
-    fp_reassoc_off : bool
-        Compile lib0.c with ``--fp_reassoc=off`` to disable the cl7x
-        floating-point reassociation optimization -- see
-        ``dsp_utils.build_dsp_dynmod``'s docstring for why (ill-conditioned
-        matmul accumulations reordered by -O2).
-    device : str, optional
-        Target device; ``"am62d"`` selects the AM62D toolchain, anything else
-        the J722S one.
-
-    Returns
-    -------
-    Path
-        Path to the built lib0.out module.
-    """
-    # Resolve DSP build infrastructure: bundled package first, source tree fallback.
-    # tvm_home: prefer TVM_HOME env var (set in CI and local dev), fall back to
-    # parents[5] which is correct for source-tree imports (python/tvm/relax/backend/tidl/)
-    # but wrong for pip-installed wheels (.venv/lib/python3.12/site-packages/tvm/...).
-    _tvm_home_env = os.environ.get("TVM_HOME")
-    tvm_home = Path(_tvm_home_env) if _tvm_home_env else Path(__file__).resolve().parents[5]
-    try:
-        from tvm.data.ti_dsp.paths import find_dsp_runtime_dir
-
-        dsp_runtime_dir = find_dsp_runtime_dir()
-    except ImportError:
-        dsp_runtime_dir = None
-
-    if dsp_runtime_dir is None:
-        dsp_runtime_dir = tvm_home / "src" / "runtime" / "ti_dsp"
-
-    dynmod_cmake = dsp_runtime_dir / "dynmod"
-    toolchain_file = dsp_runtime_dir / "cmake" / "toolchain-c7x.cmake"
-
-    if not toolchain_file.exists():
-        raise FileNotFoundError(f"Toolchain file not found: {toolchain_file}")
-    if not dynmod_cmake.exists():
-        raise FileNotFoundError(f"Dynmod CMakeLists.txt not found: {dynmod_cmake}")
-
-    generated_dir = Path(generated_dir).resolve()
-    build_dir = Path(build_dir).resolve()
-    build_dir.mkdir(parents=True, exist_ok=True)
-
-    # Configure cmake. Pass DSP_RUNTIME_DIR explicitly so the dynmod CMakeLists
-    # does not need to re-derive it from TVM_HOME. This is the load-bearing fix
-    # for pip-installed wheels: find_dsp_runtime_dir() returns the bundled data
-    # path correctly, but TVM_HOME from parents[5] would point into .venv/ on
-    # an installed wheel, causing cmake to silently miss dlpack and model.h.
-    cmake_cmd = [
-        "cmake",
-        f"-DTVM_HOME={tvm_home}",
-        f"-DDSP_RUNTIME_DIR={dsp_runtime_dir}",
-        f"-DCMAKE_BUILD_TYPE={build_type}",
-        f"-DCMAKE_TOOLCHAIN_FILE={toolchain_file}",
-        f"-DTVM_DSP_DEVICE={device or board_to_device(_DEFAULT_BOARD)}",
-        f"-DGENERATED_CODE_DIR={generated_dir}",
-    ]
-    if weights_file is not None and Path(weights_file).exists():
-        cmake_cmd.append(f"-DWEIGHTS_FILE={Path(weights_file).resolve()}")
-    if io_meta_file is not None and Path(io_meta_file).exists():
-        cmake_cmd.append(f"-DIO_META_FILE={Path(io_meta_file).resolve()}")
-    if tidl_bridge:
-        cmake_cmd.append(f"-DTIDL_BRIDGE_SOURCES={tidl_bridge}")
-    if use_tidl:
-        cmake_cmd.append("-DUSE_TIDL=ON")
-    if tidl_artifacts_dir:
-        cmake_cmd.append(f"-DTIDL_ARTIFACTS_DIR={tidl_artifacts_dir}")
-    if fp_reassoc_off:
-        cmake_cmd.append("-DFP_REASSOC_OFF=ON")
-    cmake_cmd.append(str(dynmod_cmake))
-
-    log_path = build_dir / "cmake.log"
-    logger.info("Building C7x DLOAD module: %s", generated_dir)
-
-    with open(log_path, "w") as f:
-        result = subprocess.run(
-            cmake_cmd,
-            cwd=str(build_dir),
-            stdout=f,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"CMake configuration failed (rc={result.returncode}). Check {log_path}"
-            )
-
-        result = subprocess.run(
-            ["cmake", "--build", "."],
-            cwd=str(build_dir),
-            stdout=f,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(f"Build failed (rc={result.returncode}). Check {log_path}")
-
-    module = build_dir / "lib0.out"
-    if not module.exists():
-        raise FileNotFoundError(f"Module not found after build: {module}")
-
-    logger.info("Built C7x DLOAD module: %s", module)
-    return module
-
-
-def _build_c7x_host(
-    generated_dir: Path,
-    build_dir: Path,
-    tidl_bridge=None,
-    use_tidl: bool = False,
-    tidl_artifacts_dir: Optional[str] = None,
-    build_type: str = "Release",
-    device: Optional[str] = None,
-    config: Optional[Dict[str, Any]] = None,
-) -> Path:
-    """Build a C7x host-emulation executable from generated code.
-
-    Uses the dsp-cpp CMakeLists.txt (bundled under ``tvm/data/ti_dsp/host``
-    in the wheel, else ``tests/ti-dsp-runtime/dsp-cpp/``) with g++ and the
-    TI C7000 Host Emulation library.  TIDL links the libraries in the TIDL
-    tools directory's ``host/`` (see ``tools.py``).  Mirrors
-    ``build_dsp_c7x_host`` in ``dsp_utils.py`` but lives in the Python
-    library so ``TIDLOffloadCompiler`` does not depend on test utilities.
-
-    Parameters
-    ----------
-    generated_dir : Path
-        Directory containing lib0.c and weights.bin.
-    build_dir : Path
-        CMake build output directory.
-    tidl_bridge : str | list[str], optional
-        Path(s) to TIDL bridge source files.
-    use_tidl : bool
-        Whether to link PC TIDL algo libs (USE_TIDL cmake flag).
-    tidl_artifacts_dir : str, optional
-        Directory containing TIDL net.bin / io.bin files.
-    build_type : str
-        CMake build type (Release or Debug).
-    device : str, optional
-        Target device; ``"am62d"`` selects the C7504 MMALIB host defines,
-        anything else the J722S ones.
-    config : dict, optional
-        Compiler config; ``tidl_tools_dir`` selects the TIDL tools directory.
-
-    Returns
-    -------
-    Path
-        Path to the built cg_dsp executable.
-    """
-    # Harness: bundled in the wheel, else the source tree's dsp-cpp.
-    _tvm_home_env = os.environ.get("TVM_HOME")
-    tvm_home = Path(_tvm_home_env) if _tvm_home_env else Path(__file__).resolve().parents[5]
-    try:
-        from tvm.data.ti_dsp.paths import find_dsp_runtime_dir, find_host_harness_dir
-
-        dsp_cpp_dir = find_host_harness_dir()
-        dsp_runtime_dir = find_dsp_runtime_dir() if dsp_cpp_dir is not None else None
-    except ImportError:
-        dsp_cpp_dir = dsp_runtime_dir = None
-    if dsp_cpp_dir is None:
-        dsp_cpp_dir = tvm_home / "tests" / "ti-dsp-runtime" / "dsp-cpp"
-
-    if not dsp_cpp_dir.exists():
-        raise FileNotFoundError(
-            f"dsp-cpp source directory not found: {dsp_cpp_dir}. "
-            "Set TVM_HOME to the TVM source root."
-        )
-
-    generated_dir = Path(generated_dir).resolve()
-    build_dir = Path(build_dir).resolve()
-    build_dir.mkdir(parents=True, exist_ok=True)
-
-    cmake_cmd = [
-        "cmake",
-        "-DTVM_DSP_TARGET=c7x_host",
-        f"-DTVM_HOME={tvm_home}",
-        f"-DCMAKE_BUILD_TYPE={build_type}",
-        f"-DGENERATED_CODE_DIR={generated_dir}",
-        f"-DWEIGHTS_FILE={generated_dir / 'weights.bin'}",
-    ]
-    if dsp_runtime_dir is not None:
-        cmake_cmd.append(f"-DDSP_RUNTIME_DIR={dsp_runtime_dir}")
-    if tidl_bridge is not None:
-        if isinstance(tidl_bridge, (list, tuple)):
-            cmake_cmd.append("-DTIDL_BRIDGE_SOURCES=" + ";".join(str(p) for p in tidl_bridge))
-        else:
-            cmake_cmd.append(f"-DTIDL_BRIDGE_SOURCES={tidl_bridge}")
-    if use_tidl:
-        cmake_cmd.append("-DUSE_TIDL=ON")
-        cmake_cmd.append(f"-DTIDL_HOST_LIB_DIR={tidl_tools.host_lib_dir(config)}")
-    if tidl_artifacts_dir:
-        cmake_cmd.append(f"-DTIDL_ARTIFACTS_DIR={tidl_artifacts_dir}")
-    if device == "am62d":
-        cmake_cmd.append("-DTVM_BOARD=am62d")
-    cmake_cmd.append(str(dsp_cpp_dir))
-
-    log_path = build_dir / "cmake.log"
-    logger.info("Building C7x host emulation executable: %s", generated_dir)
-
-    with open(log_path, "w") as f:
-        result = subprocess.run(
-            cmake_cmd,
-            cwd=str(build_dir),
-            stdout=f,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"CMake configuration failed (rc={result.returncode}). Check {log_path}"
-            )
-
-        result = subprocess.run(
-            ["cmake", "--build", ".", "--parallel"],
-            cwd=str(build_dir),
-            stdout=f,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(f"Build failed (rc={result.returncode}). Check {log_path}")
-
-    executable = build_dir / "cg_dsp"
-    if not executable.exists():
-        raise FileNotFoundError(f"Executable not found after build: {executable}")
-
-    logger.info("Built C7x host emulation executable: %s", executable)
-    return executable
-
+from tvm.contrib.c7x.compile import build_c7x_host as _build_c7x_host  # noqa: E402
+from tvm.contrib.c7x.compile import build_dynmod as _build_dynmod  # noqa: E402
 
 # ------------------------------------------------------------------
 # Internal: Bridge function generation

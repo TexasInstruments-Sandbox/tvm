@@ -24,7 +24,7 @@
 #
 #   --c7x-mma-tidl  c7x-mma-tidl tree, already built (build_j722s.sh, build_am62d.sh)
 #   --psdk          TI Processor SDK holding ivision/ (for ivision.h)
-#   --mmalib        MMALIB root (default: <psdk>/mmalib_11_02_00_06 for
+#   --mmalib        MMALIB root (default: <psdk>/mmalib_12_01_00_01 for
 #                   j722s-evm, <psdk>/mmalib_12_01_00_09 for am62d)
 #   --board         j722s-evm (default) or am62d. am62d uses the AM62A TIDL PC
 #                   libs and the C7504 MMALIB x86 libs (plus perfEst).
@@ -60,14 +60,16 @@ case "$BOARD" in
     j722s-evm|am62d) ;;
     *) echo "ERROR: --board must be j722s-evm or am62d (got: $BOARD)" >&2; exit 1 ;;
 esac
+
+BUILD_HINT="tvm_relax_tools.sh"
 if [ "$BOARD" = "am62d" ]; then
     # AM62D shares the TIDL device model with AM62A (c7x-mma-tidl build_am62d.sh).
-    TIDL_SOC_DIR="AM62A"; MMALIB_SILICON="C7504"; BUILD_HINT="build_am62d.sh"
+    TIDL_SOC_DIR="AM62A"; MMALIB_SILICON="C7504"; 
     MMALIB="${MMALIB:-$PSDK/mmalib_12_01_00_09}"
     GLUE_BOARD_ARGS=(-DTVM_BOARD=am62d)
 else
-    TIDL_SOC_DIR="J722S"; MMALIB_SILICON="C7524"; BUILD_HINT="build_j722s.sh"
-    MMALIB="${MMALIB:-$PSDK/mmalib_11_02_00_06}"
+    TIDL_SOC_DIR="J722S"; MMALIB_SILICON="C7524";
+    MMALIB="${MMALIB:-$PSDK/mmalib_12_01_00_01}"
     GLUE_BOARD_ARGS=()
 fi
 
@@ -81,17 +83,18 @@ check_file() {
 
 IMPORT_OUT="$C7X_TIDL/ti_dl/utils/tidlModelImport/out"
 IMPORT_SOS="tidl_model_import_relax.so tidl_model_custom_import.so"
-TOOLS="$C7X_TIDL/ti_dl/test/PC_dsp_test_dl_algo.out
-$C7X_TIDL/ti_dl/utils/perfsim/ti_cnnperfsim.out
-$C7X_TIDL/ti_dl/test/testvecs/config/import/device_config.cfg"
+# All three files also live in the c7x-mma-tidl tidl_tools/ folder; source them
+# from there so a single directory holds everything the import library needs.
+TOOLS="$C7X_TIDL/tidl_tools/PC_dsp_test_dl_algo.out
+$C7X_TIDL/tidl_tools/ti_cnnperfsim.out
+$C7X_TIDL/tidl_tools/device_config.cfg
+$C7X_TIDL/tidl_tools/tidl_graphVisualiser.out"
 TIDL_PC_LIB_DIR="$C7X_TIDL/ti_dl/lib/$TIDL_SOC_DIR/PC/algo/release"
 # Names and order match TIDL_PC_LIB_NAMES / MMALIB_HOST_LIB_NAMES in
 # tests/ti-dsp-runtime/dsp-cpp/CMakeLists.txt.
 TIDL_PC_LIBS="tidl_algo tidl_ref tidl_priv tidl_kernels tidl_avx_kernels tidl_custom"
 MMALIB_DIR="$MMALIB/lib/$MMALIB_SILICON/release"
-MMALIB_LIBS="mmalib_x86_64 mmalib_cn_x86_64 common_x86_64"
-# The C7504 libmmalib_x86_64.a references *_exec_perf symbols from perfEst.
-[ "$BOARD" = "am62d" ] && MMALIB_LIBS="$MMALIB_LIBS perfEst_x86_64"
+MMALIB_LIBS="mmalib_x86_64 mmalib_cn_x86_64 common_x86_64 perfEst_x86_64"
 
 for f in $IMPORT_SOS; do
     check_file "$IMPORT_OUT/$f" "Build c7x-mma-tidl first ($BUILD_HINT)"

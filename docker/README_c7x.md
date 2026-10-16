@@ -31,8 +31,8 @@ repo, so it never collides with a native (non-container) build already
 sitting in the same bind-mounted checkout. The wheels themselves just
 land as files:
 
-- `packaging/ti_dsp/staging-x86/dist/tvm_ti_c7x_compile-*.whl`
-- `packaging/ti_dsp/staging-arm64/dist/tvm_ti_c7x_inference-*.whl`
+- `packaging/ti_dsp/staging-x86/dist/ti_tvm-*.whl`
+- `packaging/ti_dsp/staging-arm64/dist/ti_tvm-*.whl`
 
 `--wheels` is optional for a plain build, but required before
 `validate_all.sh`, which installs and tests against the x86 wheel
@@ -61,7 +61,7 @@ only deploys and tests, it doesn't build. It:
    flags as `tests/ti-dsp-runtime/Jenkinsfile`'s own native (non-Docker)
    "Build & Install Wheels" stage.
 3. Reboots the board, then deploys to it. For `--board beagley-ai`
-   this scp's the arm64 `tvm_ti_c7x_inference` wheel (built alongside
+   this scp's the arm64 `ti_tvm` wheel (built alongside
    the x86 one in step above) to the board, installs it there with
    `python3 -m pip install --force-reinstall --no-deps` (bootstrapping
    `python3-pip` via `apt-get` first if missing -- a stock BeagleY-AI

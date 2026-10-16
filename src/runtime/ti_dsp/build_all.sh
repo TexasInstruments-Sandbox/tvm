@@ -21,14 +21,15 @@
 #
 # Board-specific TIDL/MMALIB linkage follows this project's convention:
 # beagley-ai always builds --tidl OFF --mmalib ON (no TIDL subgraph
-# offload on that board); am62d builds the same way, so USE_TIDL_IMPORT is
-# off, but build.sh turns USE_TIDL_KERNELS on for it, linking TIDL's
-# standalone kernels from a c7x-mma-tidl tree built with build_j722s.sh --soc
-# am62a (located by C7X_MMA_TIDL_PATH, else ${PSDK_INSTALL_PATH}/c7x-mma-tidl) -- the same
-# firmware the am62d Jenkins job builds. j722s-evm/am67a uses
-# firmware/c7x/dsp/build.sh's own default (--tidl ON, which forces --mmalib
-# ON too). --wheels is rejected for am62d, whose arm64 inference wheel is
-# not validated.
+# offload on that board). j722s/am67a and am62d use
+# firmware/c7x/dsp/build.sh's own default (--tidl ON, which forces TIDL's
+# standalone kernels and --mmalib ON too); am62d links TIDL from a
+# c7x-mma-tidl tree built with build_j722s.sh --soc am62a (located by
+# C7X_MMA_TIDL_PATH, else ${PSDK_INSTALL_PATH}/c7x-mma-tidl) -- the same
+# firmware the am62d Jenkins job builds. --tidl OFF is still accepted for
+# am62d (build.sh keeps the standalone kernels on there). --wheels builds
+# both wheels for every board; the am62d arm64 inference wheel builds but
+# has not been validated on a board yet.
 #
 # j722s-evm and am62d also stage the TIDL tools directory (build_runtime.sh
 # tidl-tools) that TIDL offload reads when compiling, from C7X_MMA_TIDL_PATH

@@ -1,6 +1,6 @@
 """Path resolution for bundled TI DSP artifacts.
 
-When tvm-ti-c7x-dsp is installed from a wheel, DSP binaries live
+When ti_tvm is installed from a wheel, DSP binaries live
 under tvm/data/ti_dsp/ in the installed package.  Each find_*()
 function checks the bundled location first and returns None if the
 artifact is not present (the caller is expected to fall back to
@@ -10,7 +10,7 @@ environment variables or other discovery mechanisms).
 import os
 import platform
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 _DATA_DIR = Path(__file__).resolve().parent
 _IS_AARCH64 = platform.machine() in ("aarch64", "arm64")
@@ -101,3 +101,81 @@ def find_host_harness_dir() -> Optional[Path]:
     if (bundled / "CMakeLists.txt").exists():
         return bundled
     return None
+
+
+def read_firmware_manifest(firmware_dir: Optional[Path] = None) -> Optional[dict]:
+    """Read the manifest recording how the bundled firmware was built.
+
+    Keys: board, soc, ddr (None on am62d), tidl, tidl_kernels, mmalib. Returns
+    None when there is no manifest (e.g. firmware not shipped).
+    """
+    import json
+
+    path = (firmware_dir or _DATA_DIR / "firmware") / "manifest.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
+# Points at the manifest of the firmware actually deployed on the board: a
+# manifest.json file, or the firmware build directory holding one.
+FIRMWARE_MANIFEST_ENV = "TVM_C7X_FIRMWARE_MANIFEST"
+
+
+def _source_firmware_dir() -> Optional[Path]:
+    """firmware/c7x/dsp in a source tree: $TVM_HOME, else the checkout this
+    module lives in (python/tvm/data/ti_dsp -> repo root)."""
+    roots = []
+    if os.environ.get("TVM_HOME"):
+        roots.append(Path(os.environ["TVM_HOME"]))
+    roots.append(_DATA_DIR.parents[3])
+    for root in roots:
+        fw = root / "src" / "runtime" / "ti_dsp" / "firmware" / "c7x" / "dsp"
+        if fw.is_dir():
+            return fw
+    return None
+
+
+def find_firmware_manifests(board: Optional[str] = None) -> List[Path]:
+    """Locate the manifest(s) of the firmware the compiled code will run on.
+
+    Sources, first one that yields anything wins:
+
+    1. ``$TVM_C7X_FIRMWARE_MANIFEST`` (a ``manifest.json`` or a directory
+       containing one). An explicit setting that does not exist raises
+       ``FileNotFoundError``.
+    2. The manifest bundled in the installed wheel.
+    3. In a source tree, every ``firmware/c7x/dsp/build*/manifest.json``
+       built for ``board`` (all boards when ``board`` is None). Several are
+       returned when that board's firmware was built more than once (e.g.
+       with and without TIDL); the caller has to disambiguate.
+
+    Returns an empty list when no manifest is found.
+    """
+    import json
+
+    env = os.environ.get(FIRMWARE_MANIFEST_ENV)
+    if env:
+        path = Path(env)
+        if path.is_dir():
+            path = path / "manifest.json"
+        if not path.is_file():
+            raise FileNotFoundError(f"{FIRMWARE_MANIFEST_ENV}={env}: no manifest.json there")
+        return [path]
+
+    bundled = _DATA_DIR / "firmware" / "manifest.json"
+    if bundled.is_file():
+        return [bundled]
+
+    fw_dir = _source_firmware_dir()
+    if fw_dir is None:
+        return []
+    found = []
+    for path in sorted(fw_dir.glob("build*/manifest.json")):
+        try:
+            manifest_board = json.loads(path.read_text()).get("board")
+        except (OSError, ValueError):
+            continue
+        if board is None or manifest_board == board:
+            found.append(path)
+    return found

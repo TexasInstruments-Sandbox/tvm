@@ -1,0 +1,8 @@
+# Extra Python packages for tvm_example.py, on top of the TVM wheel.
+#
+#   Dev host (--compile / host --infer):  pip install -r requirements.txt
+#   Board (--infer only): pyyaml is enough. onnx is used only when
+#     model-artifacts/<model>/model_io.json, written at compile time,
+#     is missing.
+pyyaml>=6.0
+onnx>=1.16

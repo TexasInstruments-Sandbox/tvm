@@ -26,12 +26,12 @@ flowchart TD
     C --> E["g++ + TI C7000<br/>Host Emulation library"]
     D --> F["lib0.out<br/>relocatable C7x ELF"]
     E --> G["cg_dsp<br/>x86 executable"]
-    F --> H["scp to board, loaded by DLOAD<br/>(see Python / C++ API Reference)"]
+    F --> H["scp to board, loaded by DLOAD<br/>(see Inference API Reference)"]
     G --> I["run locally -- no board,<br/>fast iteration"]
 ```
 
 See [Quantization](quantization.md) for the PT2E branch, and
-[Python / C++ API Reference](python-api.md) for what happens once
+[Inference API Reference](inference-api.md) for what happens once
 `lib0.out` is on the board.
 
 ## The Public TVM APIs
@@ -216,10 +216,54 @@ write_tensors_to_file(input_tensors, str(build_dir / "input.bin"))
 result = run_dsp_host(host_exe)
 ```
 
+Outside the test harness (e.g. from the installed compile wheel), the
+one-call equivalent is `tvm.contrib.c7x.run_host`, the host counterpart of
+`C7xVirtualMachine.run_nocopy` on the board:
+
+```python
+from tvm.contrib.c7x import run_host
+
+out = run_host("artifacts/cg_dsp.c7x_host", x)  # one array, or a list for >1 output
+```
+
+It writes `input.bin`, runs the executable and reads back `output.bin` in
+a temporary directory (pass `working_dir=` to keep them). Outputs are owned
+copies, so unlike `run_nocopy` they stay valid across calls.
+
 No `build_dsp_dynmod`, no board, no `weights_file` argument -- weights
 are picked up straight from `generated_dir` by the CMake build. See
 [DSP Suite](../contributor-guide/testing/dsp-suite.md) and the
 `relax-c7x:testing` skill for running this mode under pytest.
+
+## Firmware manifest check
+
+A `c7x_dload` module only runs on firmware that exports every symbol it
+calls, and DLOAD does not reject an unresolved call (the DSP jumps to address
+0). So `tvm.contrib.c7x.compile.compile_model` checks a `c7x_dload` build
+against the firmware's `manifest.json`, written by the firmware build, before
+building anything. It prints a warning if the firmware was built for a
+different board, or if `tidl`, `mmalib` or `tidl_kernels` is requested and the
+firmware was built without it, and still builds with the options as given:
+the manifest it finds may not be the firmware actually on the board (see
+below), so a mismatch is not treated as fatal. Options left unset (`mmalib`, `tidl_kernels`)
+are not taken from the manifest: they default to off, so pass `mmalib` and
+`tidl_kernels` in `compile_options` to match the firmware.
+
+The manifest is looked up in this order:
+
+1. the `firmware_manifest=` argument, else `$TVM_C7X_FIRMWARE_MANIFEST` (a
+   `manifest.json`, or the firmware build directory that contains it);
+2. `tvm/data/ti_dsp/firmware/manifest.json`, bundled in the compile wheel;
+3. in a source tree, `src/runtime/ti_dsp/firmware/c7x/dsp/build*/manifest.json`
+   for the requested board, under `$TVM_HOME` or else the checkout `tvm` was
+   imported from. If several builds match, the newest is used and a warning
+   lists the others; set the argument or the environment variable to choose
+   the one deployed.
+
+If no manifest is found, the check is skipped with a warning. Either way,
+`mmalib` and `tidl_kernels` stay off unless set in `compile_options`.
+`c7x_host` builds link their own runtime and are not checked.
+The warning printed during `compile_model` names the manifest that was used.
 
 ## See Also
 
@@ -230,6 +274,6 @@ are picked up straight from `generated_dir` by the CMake build. See
   -- what the default pipeline's MMALIB passes actually do.
 - [DSP C++ Harness Build Reference](../contributor-guide/testing/verifying-deployment.md#dsp-c-harness-build-reference) --
   the CMake build this project's helpers automate.
-- [Python / C++ API Reference](python-api.md) -- running the resulting
+- [Inference API Reference](inference-api.md) -- running the resulting
   module.
 - [Examples: YOLO26 & ResNet-18](examples.md) -- full runnable scripts.

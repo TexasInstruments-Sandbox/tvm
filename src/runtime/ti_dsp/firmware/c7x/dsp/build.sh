@@ -15,9 +15,7 @@
 #   --tidl-kernels <ON|OFF>             - Link TIDL's standalone C7x kernels,
 #                                          e.g. c7x_int8_max_pool_tidl
 #                                          (USE_TIDL_KERNELS; forced ON with
-#                                          --tidl ON; default: ON for am62d,
-#                                          else follows --tidl; OFF is
-#                                          rejected for am62d)
+#                                          --tidl ON; default: follows --tidl)
 #   --mmalib <ON|OFF>                   - Link MMALIB direct-integration libs
 #                                          (default: OFF; forced ON if --tidl
 #                                          is ON, since TIDL requires MMALIB
@@ -73,16 +71,6 @@ if [ -z "$TVM_BOARD" ]; then
     exit 1
 fi
 
-# am62d's generated code calls TIDL's standalone kernels (e.g.
-# c7x_int8_max_pool_tidl), and its tests are compiled to expect them, so its
-# firmware always links them. Without them DLOAD does not reject the
-# unresolved call: the DSP jumps to address 0 at inference.
-if [ "$TVM_BOARD" = "am62d" ] && [ "$TVM_TIDL_KERNELS" = "OFF" ]; then
-    echo "Error: --tidl-kernels OFF is not supported for --board am62d:" \
-         "its firmware must export TIDL's standalone kernels, which the" \
-         "AM62D tests rely on (USE_TIDL_KERNELS)." >&2
-    exit 1
-fi
 
 # Board/ddr/tidl/tidl-kernels/mmalib -> build-dir suffix. Shared with
 # build_runtime.sh and firmware/c7x/arm/build.sh so all three always
@@ -131,6 +119,7 @@ case "$SUBCOMMAND" in
             -DUSE_TI_MMALIB=${TVM_MMALIB:-OFF} $CMAKE_BOARD_ARGS ..
         make VERBOSE=1 -j${NPROC}
         echo ""
+        write_firmware_manifest "${BUILD_DIR}/manifest.json"
         echo "Build complete: ${BUILD_DIR}/${FIRMWARE_NAME}"
         if [ "$TIDL_KERNELS" != "ON" ]; then
             echo ""

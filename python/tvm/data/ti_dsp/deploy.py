@@ -1,4 +1,4 @@
-"""On-board deploy helper for the tvm-ti-c7x-inference wheel.
+"""On-board deploy helper for the ti_tvm (aarch64) wheel.
 
 Copies the wheel's bundled DSP firmware, ARM CLI binary, and runtime
 shared library to the fixed system paths the scp-based deploy flow

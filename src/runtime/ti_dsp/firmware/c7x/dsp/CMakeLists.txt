@@ -184,9 +184,8 @@ endif()
 # TVM DSP Runtime (relative to firmware location within ti_dsp/)
 set(TVM_DSP_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 # build_runtime.sh names the runtime build dir build-c7x${TVM_BUILD_SUFFIX}
-# (empty for the default board+ddr); boards.cmake resolves the same
-# suffix here so a non-default --board/--ddr firmware build finds the
-# matching runtime lib instead of the EVM/8gb default.
+# (always -<board>-<ddr>, or -am62d); boards.cmake resolves the same
+# suffix here so the firmware build finds the runtime lib for its board.
 set(TVM_DSP_RUNTIME_LIB "${TVM_DSP_RUNTIME_DIR}/build-c7x${TVM_BUILD_SUFFIX}/libtvm_dsp_runtime_c7x.a")
 # TVM repo root is 6 levels up: firmware/c7x/dsp -> ti_dsp -> runtime -> src -> tvm
 set(TVM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../")
@@ -353,13 +352,33 @@ if(USE_TIDL_IMPORT AND NOT USE_TI_MMALIB)
     set(USE_TI_MMALIB ON CACHE BOOL "Link MMALIB direct-integration libs into firmware" FORCE)
 endif()
 
-# c7x-mma-tidl root: C7X_MMA_TIDL_PATH, else the copy in the board's SDK.
-if(DEFINED ENV{C7X_MMA_TIDL_PATH})
-    set(_C7X_MMA_TIDL_ROOT "$ENV{C7X_MMA_TIDL_PATH}")
+# ivision.h (included by itidl_ti.h) ships in the Processor SDK, not in
+# c7x-mma-tidl. IVISION_PATH (env / -D) wins; else <PSDK_INSTALL_PATH>/ivision.
+if(DEFINED ENV{IVISION_PATH} AND NOT "$ENV{IVISION_PATH}" STREQUAL "")
+    set(IVISION_PATH "$ENV{IVISION_PATH}")
+    set(_IVISION_SRC "env IVISION_PATH")
+elseif(IVISION_PATH)
+    set(_IVISION_SRC "-D IVISION_PATH")
 else()
-    set(_C7X_MMA_TIDL_ROOT "${PSDK_INSTALL_PATH}/c7x-mma-tidl")
+    set(IVISION_PATH "${PSDK_INSTALL_PATH}/ivision")
+    set(_IVISION_SRC "derived from PSDK_INSTALL_PATH")
 endif()
-set(_TIDL_SRC_ROOT "${_C7X_MMA_TIDL_ROOT}/ti_dl")
+message(STATUS "ivision:        ${IVISION_PATH}  [${_IVISION_SRC}]")
+
+# Resolve the c7x-mma-tidl root once; every TIDL path below derives from
+# it. Env var / -D wins, else the tree under PSDK_INSTALL_PATH (resolved
+# by boards.cmake). Not board-keyed.
+if(DEFINED ENV{C7X_MMA_TIDL_PATH} AND NOT "$ENV{C7X_MMA_TIDL_PATH}" STREQUAL "")
+    set(C7X_MMA_TIDL_PATH "$ENV{C7X_MMA_TIDL_PATH}")
+    set(_C7X_TIDL_SRC "env C7X_MMA_TIDL_PATH")
+elseif(C7X_MMA_TIDL_PATH)
+    set(_C7X_TIDL_SRC "-D C7X_MMA_TIDL_PATH")
+else()
+    set(C7X_MMA_TIDL_PATH "${PSDK_INSTALL_PATH}/c7x-mma-tidl")
+    set(_C7X_TIDL_SRC "derived from PSDK_INSTALL_PATH")
+endif()
+message(STATUS "c7x-mma-tidl:   ${C7X_MMA_TIDL_PATH}  [${_C7X_TIDL_SRC}]")
+set(_TIDL_SRC_ROOT "${C7X_MMA_TIDL_PATH}/ti_dl")
 set(TIDL_LIB_PATH "${_TIDL_SRC_ROOT}/lib/${_TIDL_SOC_DIR}/dsp/algo/release")
 
 set(TIDL_RUNTIME_LIBS "")
@@ -435,11 +454,11 @@ if(USE_TIDL_KERNELS)
     # kernel library it declares, since its init-args struct layout differs
     # between releases. c7x-mma-tidl keeps it in the tidl-kernels submodule
     # (a sibling of ti_dl/).
-    set(_TIDL_KERNELS_INC "${_C7X_MMA_TIDL_ROOT}/tidl-kernels/include")
+    set(_TIDL_KERNELS_INC "${C7X_MMA_TIDL_PATH}/tidl-kernels/include")
     if(NOT EXISTS "${_TIDL_KERNELS_INC}/tidl_spatialMaxPool_ixX_oxX.h")
         message(FATAL_ERROR "tidl_spatialMaxPool_ixX_oxX.h not found in "
                              "${_TIDL_KERNELS_INC} (is the tidl-kernels "
-                             "submodule of ${_C7X_MMA_TIDL_ROOT} checked out?)")
+                             "submodule of ${C7X_MMA_TIDL_PATH} checked out?)")
     endif()
 
     # Force the linker to retain the TIDL maxpool entry point that DLOAD
@@ -466,7 +485,7 @@ if(USE_TIDL_IMPORT OR USE_TIDL_KERNELS)
         ${_TIDL_SRC_ROOT}/algo/inc
         ${_TIDL_KERNELS_INC}
         # ivision.h is included by itidl_ti.h (TI IVISION interface)
-        ${PSDK_INSTALL_PATH}/ivision
+        ${IVISION_PATH}
     )
     if(TVM_SOC STREQUAL "am62dx")
         # itidl_ti.h sets TIDL_MAX_NUM_CORES from SOC_AM62A / SOC_J722S, neither

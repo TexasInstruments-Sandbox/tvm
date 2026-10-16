@@ -1,4 +1,4 @@
-# Python / C++ API Reference: `C7xVirtualMachine` / `c7x::Module`
+# Inference API Reference: `C7xVirtualMachine` / `c7x::Module`
 
 Arm-side inference API for TVM `c_static_lib` modules running on the C7x DSP.
 Provides a `relax.VirtualMachine`-compatible interface in both Python and
@@ -11,7 +11,7 @@ covers both.
 board's local rpmsg IPC channel, so your Python/C++ process must run on the
 ARM Linux side of the target board (AM67A / BeagleY-AI) itself — it cannot
 connect to a board remotely over the network. Compile/quantize the model on
-your dev host, then copy the compiled artifact (`lib0.out`) to the board to
+your dev host (see the [Compile API Reference](compile-api.md)), then copy the compiled artifact (`lib0.out`) to the board to
 run inference.
 
 **Prerequisites:**
@@ -102,7 +102,7 @@ C7xVirtualMachine(module_path, so_path="libc7x_arm_runtime.so")
 - `so_path`: name or path of `libc7x_arm_runtime.so`. A bare name (the
   default) first checks the wheel's own bundled copy
   (`tvm.data.ti_dsp.paths.find_c7x_arm_runtime_so()`), then falls back to
-  `ctypes.util.find_library` + `LD_LIBRARY_PATH` -- so a `tvm-ti-c7x-inference`
+  `ctypes.util.find_library` + `LD_LIBRARY_PATH` -- so a `ti_tvm` (aarch64)
   wheel install needs no override at all; only a native/source-tree deploy
   does (or pass an explicit absolute path to skip the lookup).
 
@@ -117,7 +117,7 @@ or `create_input()`.
 `c7x_runtime.h` (`src/runtime/ti_dsp/firmware/c7x/arm/include/c7x_runtime.h`
 in the source tree)
 — not deployed to `/usr/local/include/` by `./build.sh deploy`; resolve it
-from the `tvm-ti-c7x-inference` wheel or the source tree instead, see
+from the `ti_tvm` (aarch64) wheel or the source tree instead, see
 [Locating Library and Header Paths](#locating-library-and-header-paths)
 
 No TVM runtime dependency — only DLPack is required, so this header can be
@@ -233,7 +233,7 @@ section is only about resolving *where those files ended up* afterwards,
 for building your own application against the API -- not about the
 build/deploy step itself.
 
-**Wheel install:** `pip install tvm-ti-c7x-inference` on the board unpacks
+**Wheel install:** `pip install ti_tvm` on the board unpacks
 `libc7x_arm_runtime.so`, `c7x_runtime.h`, and this Python module into
 site-packages. The Python API's `so_path` already resolves this
 automatically (see Constructor above); a C++ build, or anything linking

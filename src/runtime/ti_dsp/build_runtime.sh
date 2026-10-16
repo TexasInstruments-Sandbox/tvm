@@ -62,6 +62,9 @@ NPROC=$(nproc 2>/dev/null || echo 8)
 # cmake/boards.cmake remains the sole source of truth for what is built.
 source "${SCRIPT_DIR}/board_build_dir.sh"
 resolve_board_build_dir
+# Only the c7x (hardware) runtime depends on the board, so only it carries the
+# suffix. Host emulation and C66x builds keep fixed names, which the test
+# harness and wheel packaging look for.
 
 # Plain string, not an array: values are always simple enum tokens (no
 # spaces), and an empty array expanded under `set -u` is an unbound-variable
@@ -111,25 +114,25 @@ fi
 build_c66x_host() {
     echo ""
     echo "=== Building C66x host emulation runtime ==="
-    rm -rf "build-c66x-host${BUILD_SUFFIX}"
-    mkdir "build-c66x-host${BUILD_SUFFIX}" && cd "build-c66x-host${BUILD_SUFFIX}"
+    rm -rf "build-c66x-host"
+    mkdir "build-c66x-host" && cd "build-c66x-host"
     cmake $CMAKE_BOARD_ARGS ..
     cmake --build .
-    echo "Output: $SCRIPT_DIR/build-c66x-host${BUILD_SUFFIX}/libtvm_dsp_runtime_host.a"
+    echo "Output: $SCRIPT_DIR/build-c66x-host/libtvm_dsp_runtime_host.a"
     cd "$SCRIPT_DIR"
 }
 
 build_c66x() {
     echo ""
     echo "=== Building C66x cross-compiled runtime ==="
-    rm -rf "build-c66x${BUILD_SUFFIX}"
-    mkdir "build-c66x${BUILD_SUFFIX}" && cd "build-c66x${BUILD_SUFFIX}"
+    rm -rf "build-c66x"
+    mkdir "build-c66x" && cd "build-c66x"
     cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchain-awrl6844.cmake \
           -DTVM_DSP_DEVICE=awrl6844 \
           $CMAKE_BOARD_ARGS \
           ..
     cmake --build .
-    echo "Output: $SCRIPT_DIR/build-c66x${BUILD_SUFFIX}/libtvm_dsp_runtime_c66x.a"
+    echo "Output: $SCRIPT_DIR/build-c66x/libtvm_dsp_runtime_c66x.a"
     cd "$SCRIPT_DIR"
 }
 
@@ -157,11 +160,11 @@ build_c7x() {
 build_c7x_host() {
     echo ""
     echo "=== Building C7x host emulation runtime ==="
-    rm -rf "build-c7x-host${BUILD_SUFFIX}"
-    mkdir "build-c7x-host${BUILD_SUFFIX}" && cd "build-c7x-host${BUILD_SUFFIX}"
+    rm -rf "build-c7x-host"
+    mkdir "build-c7x-host" && cd "build-c7x-host"
     cmake -DTVM_DSP_TARGET=c7x_host $CMAKE_BOARD_ARGS ..
     cmake --build . -j${NPROC}
-    echo "Output: $SCRIPT_DIR/build-c7x-host${BUILD_SUFFIX}/libtvm_dsp_runtime_c7x_host.a"
+    echo "Output: $SCRIPT_DIR/build-c7x-host/libtvm_dsp_runtime_c7x_host.a"
     cd "$SCRIPT_DIR"
 }
 
@@ -181,8 +184,8 @@ build_tidl_tools() {
 
 do_clean() {
     echo "Cleaning build directories..."
-    rm -rf "build-c66x-host${BUILD_SUFFIX}" "build-c66x${BUILD_SUFFIX}" \
-           "build-c7x${BUILD_SUFFIX}" "build-c7x-host${BUILD_SUFFIX}"
+    rm -rf "build-c66x-host" "build-c66x" \
+           "build-c7x${BUILD_SUFFIX}" "build-c7x-host"
     echo "Done"
 }
 

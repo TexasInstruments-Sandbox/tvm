@@ -35,3 +35,15 @@ Build and deploy with:
 """
 
 from .c7x_runtime import C7xVirtualMachine as C7xVirtualMachine
+
+
+def compile_model(*args, **kwargs):
+    """Compile a model for the C7x DSP; see :func:`tvm.contrib.c7x.compile.compile_model`."""
+    from .compile import compile_model as _compile_model
+    return _compile_model(*args, **kwargs)
+
+
+def run_host(*args, **kwargs):
+    """Run a host-emulation executable; see :func:`tvm.contrib.c7x.host_run.run_host`."""
+    from .host_run import run_host as _run_host
+    return _run_host(*args, **kwargs)

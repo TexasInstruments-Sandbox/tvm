@@ -37,7 +37,7 @@ Usage (run from tests/ti-dsp-runtime/):
     export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS
     python examples/run_resnet18_classification.py
     python examples/run_resnet18_classification.py --image dog.jpg
-    python examples/run_resnet18_classification.py --board j722s-evm
+    python examples/run_resnet18_classification.py --board j722s
     python examples/run_resnet18_classification.py --compile-only
     python examples/run_resnet18_classification.py --inference-only
 
@@ -64,7 +64,7 @@ _CSTATIC_DIR = _TVM_HOME / "tests" / "cstatic"
 _TEST_IMAGES_DIR = _CSTATIC_DIR / "test_images"
 _ARM_DIR = _TVM_HOME / "src" / "runtime" / "ti_dsp" / "firmware" / "c7x" / "arm"
 # Source-tree fallback for cross_compile_board_runner()'s -I flags, used only
-# when find_c7x_include_dir() returns None (i.e. no tvm-ti-c7x-inference
+# when find_c7x_include_dir() returns None (i.e. no ti_tvm (aarch64)
 # wheel install -- the normal case in this dev checkout).
 _ARM_INCLUDE_DIR = _ARM_DIR / "include"
 _DLPACK_INCLUDE_DIR = _TVM_HOME / "3rdparty" / "tvm-ffi" / "3rdparty" / "dlpack" / "include"
@@ -156,8 +156,7 @@ def arm_build_dir(board: str) -> Path:
     run_yolo26_detection.py).
     """
     ddr = "4gb" if board == "beagley-ai" else "8gb"
-    suffix = "" if (board == "j722s-evm" and ddr == "8gb") else f"-{board}-{ddr}"
-    return _ARM_DIR / f"build{suffix}"
+    return _ARM_DIR / f"build-{board}-{ddr}"
 
 
 def cross_compile_board_runner(board: str, build_dir: Path) -> Path:
@@ -169,7 +168,7 @@ def cross_compile_board_runner(board: str, build_dir: Path) -> Path:
     needs a header, DLPack, and the .so to link against.
 
     Resolves the header via find_c7x_include_dir() -- the same lookup a
-    tvm-ti-c7x-inference wheel install would use -- and only falls back to
+    ti_tvm (aarch64) wheel install would use -- and only falls back to
     the source-tree paths (arm/include + dlpack/include, no longer merged
     into one dir) when that returns None, as it does in this dev checkout.
     """

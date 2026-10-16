@@ -37,15 +37,14 @@ target_include_directories(c7x_arm_runtime PRIVATE
 )
 
 # DLPack headers — required by c7x_runtime.h.
-# Set TVM_HOME to point to the TVM source tree containing
-# 3rdparty/tvm-ffi/3rdparty/dlpack/include/dlpack/dlpack.h
-if(NOT DEFINED ENV{TVM_HOME})
-    message(FATAL_ERROR "TVM_HOME is not set. "
-        "Export TVM_HOME=<path-to-tvm> before running cmake.")
+# TVM repo root is 6 levels up: firmware/c7x/arm -> ti_dsp -> runtime -> src -> tvm
+set(TVM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../..")
+set(TVM_DLPACK_DIR "${TVM_ROOT}/3rdparty/tvm-ffi/3rdparty/dlpack/include")
+if(NOT EXISTS "${TVM_DLPACK_DIR}/dlpack/dlpack.h")
+    message(FATAL_ERROR "dlpack.h not found at: ${TVM_DLPACK_DIR} "
+        "(is the tvm-ffi submodule checked out?)")
 endif()
-target_include_directories(c7x_arm_runtime PUBLIC
-    "$ENV{TVM_HOME}/3rdparty/tvm-ffi/3rdparty/dlpack/include"
-)
+target_include_directories(c7x_arm_runtime PUBLIC "${TVM_DLPACK_DIR}")
 target_link_libraries(c7x_arm_runtime PRIVATE pthread)
 set_target_properties(c7x_arm_runtime PROPERTIES SOVERSION 1)
 if(DEFINED C7X_SHARED_PHYS_BASE)

@@ -157,9 +157,9 @@ bash build_runtime.sh all        # c66x + c7x + c7x_host
   generated code and tests rely on the kernels' symbols being in the firmware.
 
 `build_all.sh` and the wheel build apply this convention automatically.
-`am62d` builds only the x86 compile wheel (`build_wheel.sh --board am62d
---target x86`); its arm64 inference wheel is not validated, and
-`build_all.sh --wheels` rejects it.
+`am62d` builds both wheels (`build_wheel.sh --board am62d --target
+x86|arm64`, or `build_all.sh --wheels` / `build_tvm.sh --x86 --aarch64`);
+its arm64 inference wheel builds but has not been validated on a board yet.
 
 `am62d` is a different SoC (C7504 core, FreeRTOS SDK, identity-mapped 172 MB
 shared carveout at `0xA3000000`) from the two j722s boards. `boards.cmake`
@@ -173,10 +173,12 @@ export PSDK_INSTALL_PATH=/opt/ti/am62d TI_SYSCONFIG_ROOT=/opt/ti/sysconfig
 export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS
 cd src/runtime/ti_dsp
 bash build_runtime.sh c7x --board am62d
-# TIDL kernels + MMALIB (links ti_dl/lib/AM62A from a c7x-mma-tidl tree built
-# with `build_j722s.sh --soc am62a`, and MMALIB C7504; C7X_MMA_TIDL_PATH
-# defaults to ${PSDK_INSTALL_PATH}/c7x-mma-tidl):
-(cd firmware/c7x/dsp && ./build.sh --board am62d --tidl OFF --mmalib ON)
+# TIDL (default --tidl ON, which forces the TIDL kernels and MMALIB on; links
+# ti_dl/lib/AM62A from a c7x-mma-tidl tree built with `build_j722s.sh --soc
+# am62a`, and MMALIB C7504; C7X_MMA_TIDL_PATH defaults to
+# ${PSDK_INSTALL_PATH}/c7x-mma-tidl). `--tidl OFF --mmalib ON` builds the
+# kernels + MMALIB only:
+(cd firmware/c7x/dsp && ./build.sh --board am62d)
 # ARM client needs an aarch64 toolchain, e.g. the TI arm-gnu-toolchain:
 (cd firmware/c7x/arm && TVM_HOME=$(git rev-parse --show-toplevel) \
    CROSS_COMPILE=aarch64-none-linux-gnu- ./build.sh --board am62d)
@@ -212,7 +214,8 @@ target = tvm.target.Target("c_static_lib -mcpu=c7x -mmalib=1")
   OFF`, the BeagleY-AI default); otherwise codegen emits calls to symbols the
   firmware doesn't export. DLOAD does not reject the unresolved call: the DSP
   jumps to address 0 at inference (illegal-opcode exception, then a
-  timeout). AM62D firmware links the kernels even with `--tidl OFF`.
+  timeout). Kernel linkage follows `--tidl` unless `--tidl-kernels` is given
+  (`build_tvm.sh` and `build.sh` both accept it).
   `get_target_string()` adds `-tidl-kernels=0` for `beagley-ai`; pytest
   `--tidl-kernels=0|1` overrides.
 - `tidl-runtime`, `skip-runtime-checks` (default `true`), `debug-alloc`.
@@ -346,7 +349,7 @@ once via Settings -> Pages -> Source -> Deploy from a branch -> `gh-pages`.
   `docs-c7x/contributor-guide/dsp-runtime/internals.md`.
 - **Lifetime rules** for the board inference APIs (zero-copy output/pre-staged
   inputs are views into shared DDR) are a common bug source — see
-  `docs-c7x/user-guide/python-api.md`.
+  `docs-c7x/user-guide/inference-api.md`.
 - **Board hostname convention:** `beagley-ai` maps to SSH host `beagley-ai`;
   anything else maps to `am67a`. Add an SSH-config alias if your board differs.
 - Keep C++/Python formatting consistent with the existing tree

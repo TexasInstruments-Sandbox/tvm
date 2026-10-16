@@ -1,4 +1,4 @@
-# tvm-ti-c7x-compile: TVM + TI C7x DSP compilation toolchain for AM67A.
+# ti_tvm (x86): TVM + TI C7x DSP compilation toolchain.
 #
 # x86 wheel for model compilation. Includes libtvm_runtime.so and libtvm_compiler.so, TIDL import
 # library, dynmod build infrastructure, and cross-compile toolchains.
@@ -9,13 +9,12 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tvm-ti-c7x-compile"
-version = "0.23.0.post1"
-description = "TVM C7x DSP compilation toolchain for AM67A (J722S)"
+name = "ti_tvm"
+version = "0.27.0"
+description = "TVM C7x DSP compilation toolchain"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 dependencies = [
-    "apache-tvm-ffi>=0.1.14.post0",
     "cloudpickle",
     "ml_dtypes",
     "numpy",
@@ -30,10 +29,11 @@ dependencies = [
 torch = ["torch>=2.5,<2.11", "torchvision>=0.20,<0.26"]
 
 [tool.setuptools]
-packages = {find = {where = ["."], include = ["tvm*"]}}
+packages = {find = {where = ["."], include = ["tvm*", "tvm_ffi*"]}}
 
 [tool.setuptools.package-data]
-"tvm" = ["*.so", "*.so.*"]
-"tvm.lib" = ["*.so", "*.so.*"]
+"tvm" = ["*.so", "*.so.*", "lib/*.so", "lib/*.so.*"]
+"tvm_ffi" = ["*.so", "*.so.*", "lib/*", "include/**/*", "py.typed"]
 "tvm.data" = ["**/*"]
 "tvm.data.ti_dsp" = ["**/*"]
+"tvm.ti_example" = ["**/*"]

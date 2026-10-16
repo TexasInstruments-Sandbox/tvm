@@ -6,6 +6,9 @@
 # nothing here duplicates it independently -- it just needs to keep
 # agreeing with it.
 #
+# The board is always in the name (build-c7x-j722s-8gb, ...); TIDL/MMALIB
+# settings other than the default are appended.
+#
 # Usage: source this file, set TVM_BOARD/TVM_DDR (and, only for the
 # firmware dsp build, TVM_TIDL/TVM_TIDL_KERNELS/TVM_MMALIB) as the caller
 # already does for its own --board/--ddr/--tidl/--tidl-kernels/--mmalib
@@ -14,7 +17,7 @@
 # TVM_TIDL is set -- TIDL_KERNELS and MMALIB.
 
 resolve_board_build_dir() {
-    BOARD="${TVM_BOARD:-j722s-evm}"
+    BOARD="${TVM_BOARD:-j722s}"
     if [ -n "${TVM_DDR:-}" ]; then
         DDR="$TVM_DDR"
     elif [ "$BOARD" = "beagley-ai" ]; then
@@ -23,11 +26,12 @@ resolve_board_build_dir() {
         DDR="8gb"
     fi
 
-    BUILD_SUFFIX=""
+    # The board is always part of the name (no unsuffixed default), so a
+    # directory says which board it was built for.
     if [ "$BOARD" = "am62d" ]; then
         # DDR size is not a build axis on am62d (see cmake/boards.cmake).
         BUILD_SUFFIX="-am62d"
-    elif [ "$BOARD" != "j722s-evm" ] || [ "$DDR" != "8gb" ]; then
+    else
         BUILD_SUFFIX="-${BOARD}-${DDR}"
     fi
 
@@ -38,15 +42,12 @@ resolve_board_build_dir() {
         MMALIB="${TVM_MMALIB:-OFF}"
         [ "$TVM_TIDL" = "ON" ] && MMALIB="ON"
         # TIDL's standalone kernels (USE_TIDL_KERNELS): implied by --tidl ON
-        # (USE_TIDL_IMPORT), and on by default for am62d, whose firmware
-        # links them from the board's c7x-mma-tidl package without the
-        # TIDL runtime.
+        # (USE_TIDL_IMPORT). Otherwise an explicit --tidl-kernels wins, and
+        # when unset they follow --tidl.
         if [ "$TVM_TIDL" = "ON" ]; then
             TIDL_KERNELS="ON"
         elif [ -n "${TVM_TIDL_KERNELS:-}" ]; then
             TIDL_KERNELS="$TVM_TIDL_KERNELS"
-        elif [ "$BOARD" = "am62d" ]; then
-            TIDL_KERNELS="ON"
         else
             TIDL_KERNELS="OFF"
         fi
@@ -60,4 +61,23 @@ resolve_board_build_dir() {
             fi
         fi
     fi
+}
+
+# Write a JSON record of how a firmware build was configured, so whoever
+# holds a c7x_compute.out can tell which board/ddr/TIDL/MMALIB combination it
+# supports. Call after `resolve_board_build_dir` with TVM_TIDL set (so
+# TIDL_KERNELS and MMALIB are resolved). Usage: write_firmware_manifest <path>
+write_firmware_manifest() {
+    local soc="j722s" ddr="\"$DDR\""
+    if [ "$BOARD" = "am62d" ]; then
+        # DDR size is not a build axis on am62d.
+        soc="am62dx"
+        ddr="null"
+    fi
+    local tidl=false tk=false mm=false
+    [ "$TVM_TIDL" = "ON" ] && tidl=true
+    [ "$TIDL_KERNELS" = "ON" ] && tk=true
+    [ "$MMALIB" = "ON" ] && mm=true
+    printf '{\n  "schema_version": 1,\n  "board": "%s",\n  "soc": "%s",\n  "ddr": %s,\n  "tidl": %s,\n  "tidl_kernels": %s,\n  "mmalib": %s,\n  "firmware": "c7x_compute.out"\n}\n' \
+        "$BOARD" "$soc" "$ddr" "$tidl" "$tk" "$mm" > "$1"
 }

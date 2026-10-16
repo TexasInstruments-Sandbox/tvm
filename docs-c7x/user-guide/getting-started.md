@@ -1,6 +1,68 @@
 # Getting Started
 
-## Overview
+There are two ways to build and run, and they share the same wheels,
+firmware and compiler:
+
+| Path                                                                                                   | Use it for                                                                            | Boards                                                                                       |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [`build_tvm.sh` + `compile_model`](#build-with-build_tvmsh)                                         | Day-to-day development: build one board's pieces, compile your own ONNX model, run it | `j722s`, `beagley-ai`, `am62d`                                                         |
+| [Docker + `build_all.sh` + `validate_all.sh`](#docker-recommended-self-contained-build-environment) | CI and hardware validation of a clean checkout                                        | `beagley-ai` (Docker image); `j722s` natively. `validate_all.sh` rejects `am62d` |
+
+## Build with `build_tvm.sh`
+
+`build_tvm.sh` builds the DSP runtime, the C7x firmware and ARM client, TVM
+core, and the two wheels for one board. Install the TI toolchains and SDKs
+first and export their paths (`TI_CGT_C7000_PATH`, `TI_SYSCONFIG_ROOT`,
+`PSDK_INSTALL_PATH`, `MCU_PLUS_SDK_PATH`, `MMALIB_PATH`, `C7X_MMA_TIDL_PATH`,
+`ARM64_GCC_PATH`). The script's built-in defaults are developer-specific
+`/opt/ti` locations, so set your own.
+
+```bash
+# First time: create the Python environment and build everything
+./build_tvm.sh --board am62d --setup-venv --all
+
+# Or pick steps: --dsp-runtime, --firmware, --x86, --aarch64
+./build_tvm.sh --board beagley-ai --firmware --x86 --aarch64
+
+# Build the firmware + arm64 wheel and copy them to the board
+./build_tvm.sh --board am62d --firmware --aarch64 --evm-host <board-ip>
+```
+
+- `--board` is required (`j722s`, `beagley-ai` or `am62d`). `--tidl`
+  defaults to `ON` (`OFF` on beagley-ai); `--ddr` does not apply to am62d.
+  The runtime and firmware must be built with the same `--board`/`--ddr`.
+- TVM core builds into `build-ci-c7x/`, symlinked as `build/` for packaging.
+- Outputs: `packaging/ti_dsp/staging-x86/dist/*.whl`
+  (`ti_tvm` (x86), installed on the dev host) and
+  `packaging/ti_dsp/staging-arm64/dist/*.whl` (`ti_tvm` (aarch64),
+  installed on the board).
+- `--evm-host` copies the firmware and ARM client to the board; reboot it so
+  remoteproc loads the new firmware.
+
+The full option reference, environment setup and troubleshooting are in
+[Building with `build_tvm.sh`](build-script.md).
+
+### Compile and run YAMNet
+
+`python/tvm/ti_example/tvm_example.py` compiles and runs the models listed in
+its `config.yaml`; YAMNet ships with its input and a reference output.
+
+```bash
+uv pip install packaging/ti_dsp/staging-x86/dist/*.whl
+export TI_CGT_C7000_PATH=...        # the C7000 compiler; cmake must be on PATH
+cd python/tvm/ti_example
+
+# Compile for the board: builds the host-emulation and board artifacts
+python tvm_example.py --compile --models yamnet --board am62d
+
+# Run in x86 host emulation (no board needed)
+python tvm_example.py --infer --models yamnet --board am62d
+```
+
+To run on the board, copy `python/tvm/ti_example` and the arm64 wheel there,
+`pip install` the wheel, and run `python tvm_example.py --infer --models yamnet --board am62d` on the board. Artifacts land under `model-artifacts/<model>/`.
+
+## Overview of the Docker / `validate_all.sh` path
 
 Getting a model running on a real BeagleY-AI board is five steps, but
 only three commands -- `validate_all.sh` bundles the deploy, the two
@@ -20,8 +82,8 @@ flowchart TD
    cross-compiler, so none of that needs installing on the host.
 2. **Build the wheels** -- `build_all.sh --board beagley-ai --wheels`
    compiles TVM core, the DSP runtime, firmware, and the ARM client,
-   then packages two wheels: `tvm-ti-c7x-compile` (x86, compiles and
-   quantizes models on the dev host) and `tvm-ti-c7x-inference`
+   then packages two wheels: `ti_tvm` (x86, compiles and
+   quantizes models on the dev host) and `ti_tvm`
    (arm64, deployed to the board).
 3. **Deploy** -- `validate_all.sh --board beagley-ai` installs the x86
    wheel into the host/container venv, then installs the arm64 wheel
@@ -56,7 +118,7 @@ search for one.
 |------------|---------|-----------------|
 | TI C7000 code generation tools (`cl7x`) | 6.2.1.LTS | <https://www.ti.com/tool/C7000-CGT> |
 | TI SysConfig | 1.28 (the 11.02 MCU+ SDK needs at least 1.26.2) | pinned in `docker/Dockerfile.ci_c7x` |
-| TI Processor SDK RTOS (J722S) | 11.02.01.03 for BeagleY-AI, 11.00.00.06 for `j722s-evm` | pinned in `docker/Dockerfile.ci_c7x` and `tests/ti-dsp-runtime/Jenkinsfile` |
+| TI Processor SDK RTOS (J722S) | 11.02.01.03 for BeagleY-AI, 11.00.00.06 for `j722s` | pinned in `docker/Dockerfile.ci_c7x` and `tests/ti-dsp-runtime/Jenkinsfile` |
 
 ### Installing without Docker
 
@@ -180,11 +242,67 @@ contributor guide.
 
 ## Compile and Run a Model
 
+### `compile_model`
+
+`tvm.contrib.c7x.compile_model` (in the `ti_tvm` (x86) wheel) is the
+single entry point from a model to a board or host-emulation artifact. It
+loads the ONNX model, optionally runs the TIDL offload, builds the C sources
+and links them:
+
+```python
+from tvm.contrib.c7x import compile_model
+
+ok = compile_model(
+    platform="am62d",                    # j722s | beagley-ai | am62d
+    compile_for_device=["pc", "evm"],    # pc = host emulation, evm = board
+    compile_options={},
+    artifacts_dir="model-artifacts/model",
+    model_path="model.onnx",
+    input_shape_dict={"input": [1, 3, 224, 224]},
+)
+# ok is True when both built; the artifacts are
+#   model-artifacts/model/lib0.out.c7x_dload   (board)
+#   model-artifacts/model/cg_dsp.c7x_host      (host emulation)
+```
+
+It builds the `c_static_lib` target string for the board for you
+(`-tidl-kernels=0` on beagley-ai, the smaller L2 on am62d, `-mmalib=1` by
+default), so you don't write one. For `c7x_dload` it first checks the request
+against the firmware's `manifest.json` (see
+[Firmware manifest check](compilation.md#firmware-manifest-check)). With both
+devices, a failure in one is printed and the other still builds, and
+`compile_model` returns `False`. Pass
+`compile_options={"profile_layers": True}` for per-layer cycle profiling.
+
+Build settings go in one `compile_options` dict, for example a block read
+from a config file. `tidl`, `mmalib`, `tidl_kernels` and `profile_layers` are
+keys of that dict, and every other key is passed to TIDL as an import option.
+`advanced_options:calibration_frames` also sets how many `calibration_input_list`
+frames are used; a single frame is repeated. `platform` is the exception: it is a
+`compile_model` argument, not a `compile_options` key:
+
+```python
+ok = compile_model(
+    platform="am62d",
+    compile_for_device=["pc", "evm"],
+    compile_options={"tidl": True,
+                     "advanced_options:calibration_frames": 2},
+    artifacts_dir="model-artifacts/model",
+    calibration_input_list=calib_frames,
+    model_path="model.onnx",
+    input_shape_dict={"input": [1, 3, 224, 224]},
+)
+``` Run the resulting
+`lib0.out.c7x_dload` on the board with `C7xVirtualMachine` (see
+[Inference API](inference-api.md)).
+
+### Further examples
+
 For full runnable examples of both offload APIs -- YOLO26 object
 detection via the Python API (with optional MMALIB offload visualization
 and per-layer cycle profiling), and ResNet-18 classification via the C++
 API -- quantizing, compiling, deploying, and running end-to-end on a real
-BeagleY-AI/AM67A board, see [Examples: YOLO26 & ResNet-18](examples.md).
+BeagleY-AI/AM67A board, see [Examples: YOLO26 &amp; ResNet-18](examples.md).
 See `tests/ti-dsp-runtime/dsp-cpp/dsp_utils.py` in the source tree for
 the lower-level build and deploy pipeline used by all pytest tests.
 
@@ -232,17 +350,39 @@ BeagleY-AI to MMALIB alone.
 
 ## TIDL Offloading
 
-On AM67A (`j722s-evm`), `TIDLOffloadCompiler` hands supported subgraphs of a
+On AM67A (`j722s`) and AM62D, TIDL offload hands supported subgraphs of a
 float32 model to TIDL, which quantizes them to int8 with your calibration
 data and runs them on the MMA. The rest of the model stays in TVM. BeagleY-AI
 firmware is built without TIDL, so this path does not apply there.
+
+The simplest way is `compile_model`, which runs the TIDL import once and
+builds every requested target from it:
+
+```python
+from tvm.contrib.c7x import compile_model
+
+ok = compile_model(
+    platform="am62d",
+    compile_for_device=["pc", "evm"],
+    compile_options={"tidl": True},
+    artifacts_dir="model-artifacts/model",
+    calibration_input_list=calib_frames,   # [{input_name: array}, ...]; required
+    model_path="model.onnx",
+    input_shape_dict={"input": [1, 3, 224, 224]},
+)
+```
+
+To work with the partition/import stages yourself, use
+`TIDLOffloadCompiler` directly:
 
 ```python
 from tvm.relax.backend.tidl import TIDLOffloadCompiler
 
 compiler = TIDLOffloadCompiler(config={
-    "board": "j722s-evm",
-    "calibration_inputs": calib_frames,   # list of (1, C, H, W) arrays
+    "board": "j722s",
+    # The backend takes positional frames, unlike compile_model's dicts:
+    # one (1, C, H, W) array per frame, or a list of arrays per frame.
+    "calibration_inputs": calib_frames,
     "num_calibration_frames": len(calib_frames),
 })
 result = compiler.build(mod, params=params, exec_mode="c7x_dload")
@@ -256,22 +396,28 @@ board needed.
 
 Compiling needs TI's prebuilt TIDL tools: the TIDL import library, the tools
 it runs, and the TIDL and MMALIB libraries for host emulation. The
-`tvm-ti-c7x-compile` wheel includes them in `tvm/data/ti_dsp/tidl`, and
+`ti_tvm` (x86) wheel includes them in `tvm/data/ti_dsp/tidl`, and
 `TIDLOffloadCompiler` uses that copy by default, so a wheel install needs no
 TI SDK and no environment variables.
 
 To use a different set of TIDL tools, pass the directory that holds them:
 
 ```python
+compile_model(..., compile_options={"tidl": True, "tidl_tools_path": "/path/to/tidl"})
 TIDLOffloadCompiler(config={"tidl_tools_dir": "/path/to/tidl", ...})
 ```
 
-It must have the same layout as `tvm/data/ti_dsp/tidl` (see
-[TIDL tools directory](../contributor-guide/backend/tidl-integration.md#tidl-tools-directory)).
+It must be the directory that contains `tidl_tools/`, with the same layout as
+`tvm/data/ti_dsp/tidl` (see [the structure in the compile API
+reference](compile-api.md#tidl-tools-directory), and [TIDL tools
+directory](../contributor-guide/backend/tidl-integration.md#tidl-tools-directory)
+for staging it).
 If it is missing or incomplete, compilation fails with an error that names the
 missing files; it does not fall back to the packaged copy. No environment
-variable selects the TIDL tools. The `tidl_tools_path` config key from earlier
-releases is no longer accepted.
+variable selects the TIDL tools. `TIDLOffloadCompiler` itself takes the
+directory as `config["tidl_tools_dir"]` and rejects a `tidl_tools_path` key;
+`compile_model` accepts `compile_options["tidl_tools_path"]` and passes it on
+as `tidl_tools_dir`.
 
 **Firmware.** A TIDL `lib0.out` calls into the TIDL runtime built into the
 `c7x_compute` firmware, so the board needs firmware service version 4.2.0 or

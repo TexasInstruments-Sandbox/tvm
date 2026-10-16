@@ -93,21 +93,23 @@ endmacro()
 
 # === Path Configuration ===
 # TVM and DSP runtime paths
-if(APPLE)
-    set(TVM_HOME "$ENV{HOME}/work/tvm" CACHE PATH "Path to TVM")
-elseif(UNIX)
-    set(TVM_HOME "$ENV{HOME}/ml/tvm" CACHE PATH "Path to TVM")
-endif()
-
-# Allow environment override
-if(DEFINED ENV{TVM_HOME})
-    set(TVM_HOME "$ENV{TVM_HOME}" CACHE PATH "Path to TVM" FORCE)
-    expand_tilde(TVM_HOME)
-endif()
-
-# DSP_RUNTIME_DIR may be passed explicitly: the installed wheel ships this
-# harness with the runtime headers and libraries under tvm/data/ti_dsp.
+#
+# DSP_RUNTIME_DIR can be passed explicitly (-DDSP_RUNTIME_DIR=...) by a
+# pip-installed caller, where the runtime sources and headers are bundled under
+# tvm/data/ti_dsp/ and there is no source checkout; TVM_HOME is then not needed.
 if(NOT DSP_RUNTIME_DIR)
+    if(APPLE)
+        set(TVM_HOME "$ENV{HOME}/work/tvm" CACHE PATH "Path to TVM")
+    elseif(UNIX)
+        set(TVM_HOME "$ENV{HOME}/ml/tvm" CACHE PATH "Path to TVM")
+    endif()
+
+    # Allow environment override
+    if(DEFINED ENV{TVM_HOME})
+        set(TVM_HOME "$ENV{TVM_HOME}" CACHE PATH "Path to TVM" FORCE)
+        expand_tilde(TVM_HOME)
+    endif()
+
     set(DSP_RUNTIME_DIR "${TVM_HOME}/src/runtime/ti_dsp")
 endif()
 set(TIDL_API_DIR "${DSP_RUNTIME_DIR}/tidl")
@@ -124,7 +126,7 @@ set(GENERATED_CODE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../cstatic-tests" CACHE PATH
 message(STATUS "TVM DSP Integration Configuration:")
 message(STATUS "  Target: ${TVM_DSP_TARGET}")
 message(STATUS "  Device: ${TVM_DSP_DEVICE}")
-message(STATUS "  TVM_HOME: ${TVM_HOME}")
+message(STATUS "  DSP runtime dir: ${DSP_RUNTIME_DIR}")
 message(STATUS "  Generated code: ${GENERATED_CODE_DIR}")
 
 # === Build Configuration ===
@@ -791,8 +793,8 @@ elseif(TVM_DSP_TARGET STREQUAL "c7x-dynmod")
         list(APPEND DYNMOD_INCLUDES -I${DSP_RUNTIME_DIR})
         list(APPEND DYNMOD_INCLUDES -I${DSP_RUNTIME_DIR}/mmalib)
     endif()
-    if(TVM_HOME AND EXISTS "${TVM_HOME}/3rdparty/tvm-ffi/3rdparty/dlpack/include")
-        list(APPEND DYNMOD_INCLUDES -I${TVM_HOME}/3rdparty/tvm-ffi/3rdparty/dlpack/include)
+    if(EXISTS "${DLPACK_INCLUDE_DIR}")
+        list(APPEND DYNMOD_INCLUDES -I${DLPACK_INCLUDE_DIR})
     endif()
     # TIDL_IO_MAX_NUM_CORES=4 is hardcoded in the c7x-mma-tidl source header
     # (itidl_io.h) for the IOBufDesc struct layout.  The PSDK header uses
@@ -961,7 +963,7 @@ endif()
 add_custom_target(info
     COMMAND ${CMAKE_COMMAND} -E echo "Build type: ${CMAKE_BUILD_TYPE}"
     COMMAND ${CMAKE_COMMAND} -E echo "Target: ${TVM_DSP_TARGET}"
-    COMMAND ${CMAKE_COMMAND} -E echo "TVM_HOME: ${TVM_HOME}"
+    COMMAND ${CMAKE_COMMAND} -E echo "DSP runtime dir: ${DSP_RUNTIME_DIR}"
     COMMAND ${CMAKE_COMMAND} -E echo "Generated code: ${GENERATED_CODE_DIR}"
     COMMENT "Build configuration info"
 )

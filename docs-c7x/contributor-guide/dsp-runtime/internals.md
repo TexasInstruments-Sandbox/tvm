@@ -109,7 +109,7 @@ bash build_runtime.sh clean       # Remove all build directories
 | `c66x_host` | `build-c66x-host/` | `libtvm_dsp_runtime_host.a` |
 | `c66x` | `build-c66x/` | `libtvm_dsp_runtime_c66x.a` |
 | `c7x_host` | `build-c7x-host/` | `libtvm_dsp_runtime_c7x_host.a` |
-| `c7x` | `build-c7x/` | `libtvm_dsp_runtime_c7x.a` |
+| `c7x` | `build-c7x-<board>-<ddr>/` (`build-c7x-am62d/` on am62d) | `libtvm_dsp_runtime_c7x.a` |
 
 Each build also produces unit test executables in its build directory.
 
@@ -130,7 +130,7 @@ $TVM_HOME/src/runtime/ti_dsp/scripts/run_on_c66x.sh \
 
 # C7x hardware (requires J722S/AM67A board)
 $TVM_HOME/src/runtime/ti_dsp/scripts/run_on_c75x.sh \
-    build-c7x/test_vm_builtins_c7x.out
+    build-c7x-j722s-8gb/test_vm_builtins_c7x.out
 ```
 
 ## Memory Configuration

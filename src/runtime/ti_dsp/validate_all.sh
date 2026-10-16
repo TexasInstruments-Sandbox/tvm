@@ -11,7 +11,7 @@
 # matching this project's own Build instructions. Assumes build_all.sh
 # --board <same board> --wheels already ran against this same checkout:
 # this script only deploys and tests, it doesn't build. Tests run against
-# the packaged tvm-ti-c7x-compile wheel (the artifact actually shipped to
+# the packaged ti_tvm (x86) wheel (the artifact actually shipped to
 # users), installed from packaging/ti_dsp/staging-x86/dist/ -- not the
 # source tree via PYTHONPATH.
 #
@@ -122,7 +122,7 @@ source tests/ti-dsp-runtime/setup_test_env.sh
 # what ships, not just what's on disk in this checkout. Same wheel and
 # same --force-reinstall --no-deps flags as tests/ti-dsp-runtime/Jenkinsfile's
 # own "Build & Install Wheels" stage.
-X86_WHEEL="$(resolve_wheel "$X86_WHEEL_OVERRIDE" "tvm_ti_c7x_compile-*.whl" \
+X86_WHEEL="$(resolve_wheel "$X86_WHEEL_OVERRIDE" "ti_tvm-*x86_64.whl" \
     "$TVM_HOME/packaging/ti_dsp/staging-x86/dist" "x86")"
 uv pip install --force-reinstall --no-deps "$X86_WHEEL"
 
@@ -162,7 +162,7 @@ if [ "$SKIP_DEPLOY" -eq 0 ]; then
         # tests) needs to know which path produced them. This is also what
         # lets --arm64-wheel point at a GitHub-Actions-built artifact instead
         # of a local build.
-        ARM64_WHEEL="$(resolve_wheel "$ARM64_WHEEL_OVERRIDE" "tvm_ti_c7x_inference-*.whl" \
+        ARM64_WHEEL="$(resolve_wheel "$ARM64_WHEEL_OVERRIDE" "ti_tvm-*aarch64.whl" \
             "$TVM_HOME/packaging/ti_dsp/staging-arm64/dist" "arm64")"
         REMOTE_WHEEL="/tmp/$(basename "$ARM64_WHEEL")"
         scp -o ConnectTimeout=10 "$ARM64_WHEEL" "root@${BOARD_TARGET_HOST}:${REMOTE_WHEEL}"

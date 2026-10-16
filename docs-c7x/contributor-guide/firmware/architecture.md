@@ -56,7 +56,7 @@ serialised), but worth revisiting if that assumption changes.
 
 Internal design of the ARM-side IPC client (`libc7x_arm_runtime.so`) that
 backs the `C7xVirtualMachine` (Python) / `c7x::Module` (C++) APIs -- see
-[Python / C++ API Reference](../../user-guide/python-api.md) for the public API
+[Inference API Reference](../../user-guide/inference-api.md) for the public API
 surface, and [Deploying Firmware](../../user-guide/deploying-firmware.md)
 for build/deploy instructions.
 
@@ -274,4 +274,4 @@ in remoteproc mode.
 
 - [Firmware Design Deep-Dive](design-deep-dive.md) — System architecture, protocol specification, memory layout, DLOAD internals
 - [Deploying Firmware](../../user-guide/deploying-firmware.md) — Build, deploy, and usage instructions
-- [Python / C++ API Reference](../../user-guide/python-api.md) — Public API surface
+- [Inference API Reference](../../user-guide/inference-api.md) — Public API surface

@@ -101,7 +101,7 @@ Both APIs are a thin, IPC-backed wrapper around the same load/infer/
 unload operations the `c7x_compute` CLI binary exposes -- that CLI is
 meant for manual testing and board health checks (`c7x_compute ping`/
 `status`), not application use. See the
-[Python / C++ API Reference](../user-guide/python-api.md) for the full API
+[Inference API Reference](../user-guide/inference-api.md) for the full API
 (zero-copy inputs/outputs, cycle counts, lifetime rules), and
 [Examples: YOLO26 & ResNet-18](../user-guide/examples.md) for full
 compile -> deploy -> run walkthroughs of both.
@@ -124,7 +124,7 @@ compile -> deploy -> run walkthroughs of both.
 |-----------|----------|-------------|
 | DSP Runtime Library | `src/runtime/ti_dsp/` | C++14 Model API with static memory pools, zero-copy NDArrays, cross-platform (host/C7x). [Docs](dsp-runtime/internals.md) |
 | C7x Firmware | `src/runtime/ti_dsp/firmware/c7x/` | FreeRTOS compute service: RPMessage (TI's Arm↔DSP IPC framework), DLOAD dynamic module loader, UDMA (TI's Navigator Subsystem DMA engine, via the C7x's local DRU) transfers, shared-memory printf. [Docs](firmware/architecture.md) · [Design](firmware/design-deep-dive.md) |
-| C7x Arm Runtime | `src/runtime/ti_dsp/firmware/c7x/arm/` | Arm-side shared library (`libc7x_arm_runtime.so`) backing the C++ `c7x::Module` / Python `C7xVirtualMachine` inference API. [API reference](../user-guide/python-api.md) · [build/deploy](../user-guide/deploying-firmware.md) |
+| C7x Arm Runtime | `src/runtime/ti_dsp/firmware/c7x/arm/` | Arm-side shared library (`libc7x_arm_runtime.so`) backing the C++ `c7x::Module` / Python `C7xVirtualMachine` inference API. [API reference](../user-guide/inference-api.md) · [build/deploy](../user-guide/deploying-firmware.md) |
 | MMALIB Wrappers | `src/runtime/ti_dsp/mmalib/` | C wrappers for 8 MMALIB kernels (conv2d/depthwise-conv2d/matmul/matmul_bias x int8/int16), linked into the C7x firmware and exported via DLOAD. [Docs](backend/mmalib-integration.md) |
 | DLOAD Infrastructure | `src/runtime/ti_dsp/dynmod/` | CMake build for C7x relocatable ELF modules (linker scripts, symbol exports) |
 

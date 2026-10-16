@@ -1,0 +1,21 @@
+# Board for every model: j722s | beagley-ai | am62d. A model can set its own
+# `board:`; --board on the command line overrides both. Default: $BOARD, else j722s.
+board: am62d
+
+compile_options:
+  tidl: true
+  # Must match the firmware on the board (its manifest.json); a mismatch is
+  # reported as a WARNING at compile time. Remove a key to take it from the
+  # firmware manifest instead.
+  mmalib: true         # firmware built with MMALIB (on for every board's default build)
+  tidl_kernels: true   # firmware exports TIDL's standalone kernels; false for beagley-ai
+
+models:
+
+  yamnet:
+    path: "./data/models/yamnet.onnx"
+    inputs: "./data/inputs/yamnet_input.npz"
+    compile_options:
+      tidl: true
+      "advanced_options:calibration_frames": 2
+      "advanced_options:calibration_iterations": 2

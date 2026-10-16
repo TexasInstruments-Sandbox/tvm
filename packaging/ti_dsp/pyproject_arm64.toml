@@ -1,4 +1,4 @@
-# tvm-ti-c7x-inference: Minimal inference runtime for AM67A (aarch64).
+# ti_tvm (aarch64): Minimal on-board C7x inference runtime.
 #
 # Lightweight wheel for on-board C7x DSP inference. Contains the
 # C7xVirtualMachine Python class, libc7x_arm_runtime.so + c7x_runtime.h
@@ -11,9 +11,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tvm-ti-c7x-inference"
-version = "0.23.0.post1"
-description = "TVM C7x DSP inference runtime for AM67A (aarch64)"
+name = "ti_tvm"
+version = "0.27.0"
+description = "TVM C7x DSP inference runtime (aarch64)"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.9"
 dependencies = [

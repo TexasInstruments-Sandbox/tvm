@@ -23,7 +23,7 @@ DLOAD internals.
     `c7x_compute` is the test harness's command-line front end, not an
     end-user API. Application code should use the `C7xVirtualMachine`
     (Python) or `c7x::Module` (C++) API instead (see
-    [Python / C++ API Reference](python-api.md)), which link directly against
+    [Inference API Reference](inference-api.md)), which link directly against
     `libc7x_arm_runtime.so`. Of the commands above, only `ping`, `status`,
     and `trace` are useful for manually checking a deployment; the rest
     exist to support the automated test script
@@ -38,7 +38,7 @@ Refer to `src/runtime/ti_dsp/build_all.sh` for commands to build the firmware.
 ## Building and Deploying the ARM Host Client
 
 For the `C7xVirtualMachine` (Python) / `c7x::Module` (C++) API reference, see
-[Python / C++ API Reference](python-api.md). This section covers building and
+[Inference API Reference](inference-api.md). This section covers building and
 deploying `libc7x_arm_runtime.so` (which includes the `c7x_compute` CLI used
 throughout this page) -- see
 [Architecture Overview](../contributor-guide/architecture-overview.md) for
@@ -77,10 +77,10 @@ live DSP firmware.
 
 ```bash
 # Deploy firmware (stop -> copy -> start -> verify)
-./deploy-c7x.sh --board beagley-ai dsp/build/c7x_compute.out
+./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out
 
 # Deploy with trace buffer dump
-./deploy-c7x.sh --board beagley-ai dsp/build/c7x_compute.out --trace
+./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out --trace
 
 # Check status
 ./deploy-c7x.sh --board beagley-ai --status

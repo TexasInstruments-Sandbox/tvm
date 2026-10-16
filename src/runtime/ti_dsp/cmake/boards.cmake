@@ -12,16 +12,16 @@
 # before include() so a missing/wrong root is a hard error, not a silent
 # guess.
 
-set(TVM_BOARD "j722s-evm" CACHE STRING "Target board: j722s-evm, beagley-ai, am62d")
-set_property(CACHE TVM_BOARD PROPERTY STRINGS j722s-evm beagley-ai am62d)
-if(NOT TVM_BOARD MATCHES "^(j722s-evm|beagley-ai|am62d)$")
-    message(FATAL_ERROR "Invalid TVM_BOARD: ${TVM_BOARD}. Use: j722s-evm, beagley-ai, am62d")
+set(TVM_BOARD "j722s" CACHE STRING "Target board: j722s, beagley-ai, am62d")
+set_property(CACHE TVM_BOARD PROPERTY STRINGS j722s beagley-ai am62d)
+if(NOT TVM_BOARD MATCHES "^(j722s|beagley-ai|am62d)$")
+    message(FATAL_ERROR "Invalid TVM_BOARD: ${TVM_BOARD}. Use: j722s, beagley-ai, am62d")
 endif()
 
 # SoC family of the selected board.  Every SoC-specific CMake branch and
 # compile definition keys on this (never on TVM_BOARD directly), so the two
 # j722s boards share one code path and am62d is purely additive.
-#   j722s  - j722s-evm, beagley-ai  (C7524, MCU+ SDK)
+#   j722s  - j722s, beagley-ai  (C7524, MCU+ SDK)
 #   am62dx - am62d                  (C7504, FreeRTOS SDK)
 if(TVM_BOARD STREQUAL "am62d")
     set(TVM_SOC "am62dx")
@@ -68,40 +68,54 @@ endif()
 # hard error (see the TVM_REQUIRE_SDK block below) rather than a guess.
 #
 # Precedence per variable: an explicitly-set env var / -D wins; otherwise it
-# is derived from PSDK_INSTALL_PATH.  The per-board SDK version subdirectory
-# names are the only SDK strings this module hardcodes -- they are board
-# facts (the 11_00 vs 11_02 SDKs), not machine paths.
+# is derived from PSDK_INSTALL_PATH.  The only SDK strings this module
+# hardcodes are the MMALIB subdir names -- board facts, not machine paths.
+# Every SoC uses the SDK's version-neutral "mcu_plus_sdk" entry (a symlink
+# to the MCU+ SDK version in use, which the user repoints by hand), so the
+# version is never hardcoded here.  Only the MMALIB subdir differs per board.
+set(_TVM_MCU_PLUS_SDK_SUBDIR "mcu_plus_sdk")
 if(TVM_BOARD STREQUAL "am62d")
-    # AM62D uses the FreeRTOS SDK (same source/ layout as the MCU+ SDK).
-    set(_TVM_MCU_PLUS_SDK_SUBDIR "freertos_sdk_am62dx_12_02_00_00")
-    set(_TVM_MMALIB_SUBDIR       "mmalib_12_01_00_09")
+    set(_TVM_MMALIB_SUBDIR "mmalib_12_01_00_09")
 elseif(TVM_BOARD STREQUAL "beagley-ai")
-    set(_TVM_MCU_PLUS_SDK_SUBDIR "mcu_plus_sdk_j722s_11_02_01_05")
-    set(_TVM_MMALIB_SUBDIR       "mmalib_11_02_00_11")
+    set(_TVM_MMALIB_SUBDIR "mmalib_11_02_00_11")
 else()
-    set(_TVM_MCU_PLUS_SDK_SUBDIR "mcu_plus_sdk_j722s_11_00_00_12")
-    set(_TVM_MMALIB_SUBDIR       "mmalib_11_02_00_06")
+    set(_TVM_MMALIB_SUBDIR "mmalib_12_01_00_01")
 endif()
 
 # PSDK_INSTALL_PATH: env / -D only, no default.
 if(DEFINED ENV{PSDK_INSTALL_PATH} AND NOT "$ENV{PSDK_INSTALL_PATH}" STREQUAL "")
     set(PSDK_INSTALL_PATH "$ENV{PSDK_INSTALL_PATH}")
+    set(_PSDK_SRC "env PSDK_INSTALL_PATH")
+elseif(PSDK_INSTALL_PATH)
+    set(_PSDK_SRC "-D PSDK_INSTALL_PATH")
+else()
+    set(_PSDK_SRC "not set")
 endif()
 
 # MCU_PLUS_SDK_PATH: env / -D wins (the workflow documented in AGENTS.md
 # exports this directly); else derive from PSDK_INSTALL_PATH.
 if(DEFINED ENV{MCU_PLUS_SDK_PATH} AND NOT "$ENV{MCU_PLUS_SDK_PATH}" STREQUAL "")
     set(MCU_PLUS_SDK_PATH "$ENV{MCU_PLUS_SDK_PATH}")
-elseif(NOT MCU_PLUS_SDK_PATH AND PSDK_INSTALL_PATH)
+    set(_MCU_PLUS_SRC "env MCU_PLUS_SDK_PATH")
+elseif(MCU_PLUS_SDK_PATH)
+    set(_MCU_PLUS_SRC "-D MCU_PLUS_SDK_PATH")
+elseif(PSDK_INSTALL_PATH)
     set(MCU_PLUS_SDK_PATH "${PSDK_INSTALL_PATH}/${_TVM_MCU_PLUS_SDK_SUBDIR}")
+    set(_MCU_PLUS_SRC "derived from PSDK_INSTALL_PATH")
 endif()
 
 # MMALIB_PATH: env / -D wins; else derive from the *resolved* PSDK root, so
 # it can never drift from the chosen SDK the way a separate default could.
 if(DEFINED ENV{MMALIB_PATH} AND NOT "$ENV{MMALIB_PATH}" STREQUAL "")
     set(MMALIB_PATH "$ENV{MMALIB_PATH}")
-elseif(NOT MMALIB_PATH AND PSDK_INSTALL_PATH)
+    set(_MMALIB_SRC "env MMALIB_PATH")
+elseif(MMALIB_PATH)
+    set(_MMALIB_SRC "-D MMALIB_PATH")
+elseif(PSDK_INSTALL_PATH)
     set(MMALIB_PATH "${PSDK_INSTALL_PATH}/${_TVM_MMALIB_SUBDIR}")
+    set(_MMALIB_SRC "derived from PSDK_INSTALL_PATH")
+else()
+    set(_MMALIB_SRC "not set")
 endif()
 
 # Strict validation for builds that actually consume the SDK.  The including
@@ -127,19 +141,16 @@ endif()
 
 # Build-dir naming suffix, mirrored by the *.sh wrappers (which must
 # create/locate the same directories before cmake/boards.cmake ever runs).
-# Empty for the default board+ddr so existing build-c7x/build-c7x-host
-# paths are unchanged when no flags are passed.
-set(TVM_BUILD_SUFFIX "")
+# The board is always part of the name; DDR size is not a build axis on am62d.
 if(TVM_BOARD STREQUAL "am62d")
-    # DDR size is not a build axis on am62d.
     set(TVM_BUILD_SUFFIX "-am62d")
-elseif(NOT TVM_BOARD STREQUAL "j722s-evm" OR NOT TVM_DDR STREQUAL "8gb")
+else()
     set(TVM_BUILD_SUFFIX "-${TVM_BOARD}-${TVM_DDR}")
 endif()
 
 message(STATUS "TVM board config: TVM_BOARD=${TVM_BOARD} TVM_SOC=${TVM_SOC} "
                 "TVM_DDR=${TVM_DDR} "
                 "C7X_SHARED_PHYS_BASE=${C7X_SHARED_PHYS_BASE}")
-message(STATUS "  MCU_PLUS_SDK_PATH=${MCU_PLUS_SDK_PATH}")
-message(STATUS "  PSDK_INSTALL_PATH=${PSDK_INSTALL_PATH}")
-message(STATUS "  MMALIB_PATH=${MMALIB_PATH}")
+message(STATUS "  MCU_PLUS_SDK_PATH=${MCU_PLUS_SDK_PATH}  [${_MCU_PLUS_SRC}]")
+message(STATUS "  PSDK_INSTALL_PATH=${PSDK_INSTALL_PATH}  [${_PSDK_SRC}]")
+message(STATUS "  MMALIB_PATH=${MMALIB_PATH}  [${_MMALIB_SRC}]")

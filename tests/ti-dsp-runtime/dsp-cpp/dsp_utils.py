@@ -1467,8 +1467,9 @@ def run_dsp_host(
     logger.debug(f"Working directory: {working_dir}")
 
     # Run executable
+    cmd = [str(executable)]
     result = subprocess.run(
-        [str(executable)],
+        cmd,
         cwd=str(working_dir),
         capture_output=True,
         text=True,
@@ -1482,7 +1483,8 @@ def run_dsp_host(
         logger.warning(f"stderr:\n{result.stderr}")
 
     if result.returncode != 0:
-        raise RuntimeError(f"Host execution failed (code {result.returncode}): {result.stderr}")
+        detail = result.stderr or result.stdout[-2000:]
+        raise RuntimeError(f"Host execution failed (code {result.returncode}): {detail}")
 
     # Parse output file (new tensor file format)
     output_path = working_dir / OUTPUT_BIN_FILE

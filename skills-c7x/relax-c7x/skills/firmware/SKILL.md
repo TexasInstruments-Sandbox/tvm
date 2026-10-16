@@ -25,7 +25,7 @@ Selection below).
 cd src/runtime/ti_dsp/firmware/c7x/dsp
 PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06 \
 C7X_MMA_TIDL_PATH=$HOME/ml/c7x-mma-tidl ./build.sh
-# Output: build/c7x_compute.out
+# Output: build-j722s-8gb/c7x_compute.out
 
 # BeagleY-AI — project convention is --tidl OFF --mmalib ON (see
 # "TIDL/MMALIB Linkage" below); no C7X_MMA_TIDL_PATH needed since TIDL is off
@@ -37,7 +37,7 @@ TI_SYSCONFIG_ROOT=/opt/ti/sysconfig-1.28 \
 # Deploy via remoteproc, then REBOOT the board (not --restart) to activate
 # a newly-copied image -- see "Deploy Script Commands" below
 cd src/runtime/ti_dsp/firmware/c7x
-./deploy-c7x.sh dsp/build/c7x_compute.out                                                      # am67a
+./deploy-c7x.sh dsp/build-j722s-8gb/c7x_compute.out                                                      # am67a
 ./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out  # beagley-ai
 ssh root@beagley-ai reboot
 
@@ -195,7 +195,7 @@ Zero-copy strategy: outputs point into mmap'd result DDR; `create_input()` alloc
 
 Source: `src/runtime/ti_dsp/firmware/c7x/arm/src/c7x_runtime.cc`
 Python wrapper: `python/tvm/contrib/c7x/c7x_runtime.py`
-Full API docs: `docs-c7x/user-guide/python-api.md`
+Full API docs: `docs-c7x/user-guide/inference-api.md`
 
 ## DLOAD Dynamic Linker
 
@@ -458,7 +458,7 @@ the TI cl7x linker marks the symbol as an external reference to be resolved at l
 ```bash
 cd src/runtime/ti_dsp/firmware/c7x/dsp
 PSDK_INSTALL_PATH=... C7X_MMA_TIDL_PATH=... MMALIB_PATH=... ./build.sh
-cd .. && ./deploy-c7x.sh dsp/build/c7x_compute.out && ./deploy-c7x.sh --restart
+cd .. && ./deploy-c7x.sh dsp/build-j722s-8gb/c7x_compute.out && ./deploy-c7x.sh --restart
 ```
 
 ### Checklist
@@ -492,13 +492,13 @@ cd .. && ./deploy-c7x.sh dsp/build/c7x_compute.out && ./deploy-c7x.sh --restart
 | `python/tvm/contrib/c7x/` | Python C7xVirtualMachine wrapper |
 | `deploy-c7x.sh` | Deployment script (remoteproc) |
 | `design_doc.md` | Full architecture documentation |
-| `docs-c7x/user-guide/python-api.md` | Arm runtime API docs (Python + C++) |
+| `docs-c7x/user-guide/inference-api.md` | Arm runtime API docs (Python + C++) |
 | `test/test_dynmod.sh` | 19-test hardware integration suite |
 
 ## Deploy Script Commands
 
 ```bash
-./deploy-c7x.sh dsp/build/c7x_compute.out   # Copy new firmware (am67a default)
+./deploy-c7x.sh dsp/build-j722s-8gb/c7x_compute.out   # Copy new firmware (am67a default)
 ./deploy-c7x.sh --status                     # Show remoteproc state
 ./deploy-c7x.sh --stop                       # Stop DSP
 ./deploy-c7x.sh --start                      # Start DSP

@@ -50,13 +50,13 @@ if(DEFINED ENV{TVM_HOME})
     # by a pip-installed caller whose parents[5] points into .venv/lib/pythonX.Y/.
     # Mirrors the FORCE already present in dsp-cpp/CMakeLists.txt.
     set(TVM_HOME "$ENV{TVM_HOME}" CACHE PATH "Path to TVM" FORCE)
-elseif(UNIX)
+elseif(UNIX AND NOT DSP_RUNTIME_DIR)
     set(TVM_HOME "$ENV{HOME}/ml/tvm" CACHE PATH "Path to TVM")
 endif()
 
 # DSP_RUNTIME_DIR can be set explicitly for pip-installed packages
 # where the source tree is not available and build infrastructure
-# is bundled under tvm/data/ti_dsp/.
+# is bundled under tvm/data/ti_dsp/.  TVM_HOME is then not needed.
 if(NOT DSP_RUNTIME_DIR)
     set(DSP_RUNTIME_DIR "${TVM_HOME}/src/runtime/ti_dsp" CACHE PATH "DSP runtime dir")
 endif()
@@ -82,7 +82,7 @@ set(IO_META_FILE "${GENERATED_CODE_DIR}/tvm_dsp_io_meta.bin" CACHE FILEPATH
     "Path to tvm_dsp_io_meta.bin")
 
 message(STATUS "C7x Dynmod Configuration:")
-message(STATUS "  TVM_HOME: ${TVM_HOME}")
+message(STATUS "  DSP runtime dir: ${DSP_RUNTIME_DIR}")
 message(STATUS "  Generated code: ${GENERATED_CODE_DIR}")
 
 # === Dynmod infrastructure ===
@@ -266,16 +266,16 @@ set(DYNMOD_INCLUDES
 if(DSP_RUNTIME_DIR AND EXISTS "${DSP_RUNTIME_DIR}")
     list(APPEND DYNMOD_INCLUDES -I${DSP_RUNTIME_DIR})
 endif()
-if(TVM_HOME AND EXISTS "${TVM_HOME}/3rdparty/tvm-ffi/3rdparty/dlpack/include")
-    list(APPEND DYNMOD_INCLUDES -I${TVM_HOME}/3rdparty/tvm-ffi/3rdparty/dlpack/include)
-elseif(DSP_RUNTIME_DIR AND EXISTS "${DSP_RUNTIME_DIR}/include/dlpack")
+if(DSP_RUNTIME_DIR AND EXISTS "${DSP_RUNTIME_DIR}/include/dlpack")
     # Bundled dlpack headers in pip-installed package
     list(APPEND DYNMOD_INCLUDES -I${DSP_RUNTIME_DIR}/include)
+elseif(TVM_HOME AND EXISTS "${TVM_HOME}/3rdparty/tvm-ffi/3rdparty/dlpack/include")
+    list(APPEND DYNMOD_INCLUDES -I${TVM_HOME}/3rdparty/tvm-ffi/3rdparty/dlpack/include)
 endif()
 set(DYNMOD_DEFINES -DTVM_DSP_TARGET_C7X ${DYNMOD_SOC_DEFINE} -DTIDL_MAX_NUM_CORES=4 -DRPROC_TRACE=0)
 
 # Common C7x headers (rproc_trace.h etc.)
-set(C7X_COMMON_DIR "${TVM_HOME}/src/runtime/ti_dsp/firmware/c7x/common")
+set(C7X_COMMON_DIR "${DSP_RUNTIME_DIR}/firmware/c7x/common")
 if(EXISTS "${C7X_COMMON_DIR}")
     list(APPEND DYNMOD_INCLUDES -I${C7X_COMMON_DIR})
 endif()

@@ -5,8 +5,8 @@ Standalone scripts for running models on BeagleY-AI. Located at
 
 The two examples illustrate the two offload APIs: YOLO26 detection uses
 the Python API (`tvm.contrib.c7x.C7xVirtualMachine`), and ResNet-18
-classification uses the C++ API (`c7x::Module`). See [Python / C++ API
-Reference](python-api.md) for the APIs themselves. Both quantize their
+classification uses the C++ API (`c7x::Module`). See [Inference API
+Reference](inference-api.md) for the APIs themselves. Both quantize their
 model (PT2E int8) before compiling for MMALIB offload -- see
 [Quantization](quantization.md) for that step and
 [Compilation](compilation.md) for how the compiled model gets built into
@@ -41,7 +41,7 @@ Two files because the work is inherently split across two machines:
 
 ### Prerequisites
 
-- Firmware, `libc7x_arm_runtime.so`, and the `tvm-ti-c7x-compile` wheel this
+- Firmware, `libc7x_arm_runtime.so`, and the `ti_tvm` (x86) wheel this
   script imports `tvm` from -- see [Getting Started](getting-started.md) for
   the `build_all.sh --wheels` + `validate_all.sh` flow that builds and
   deploys both. Same prerequisite `quantized/test_quantized_yolo.py`'s
@@ -61,7 +61,7 @@ Recommended, inside the same `ci_c7x` container [Getting
 Started](getting-started.md) builds and deploys with -- this assumes
 `build_all.sh --wheels` and at least one `validate_all.sh --board
 beagley-ai` already ran against this checkout, which is what creates
-`.venv-ci-c7x` with the `tvm-ti-c7x-compile` wheel installed:
+`.venv-ci-c7x` with the `ti_tvm` (x86) wheel installed:
 
 ```bash
 docker/bash.sh --net=host -v ~/.ssh:$(pwd)/.ssh:ro tvm.ci_c7x -- bash -c '
@@ -150,7 +150,7 @@ isn't in scope for it.
 ### Prerequisites
 
 Same as YOLO26 above (firmware, `libc7x_arm_runtime.so`, and the
-`tvm-ti-c7x-compile` wheel deployed via `build_all.sh --wheels` +
+`ti_tvm` (x86) wheel deployed via `build_all.sh --wheels` +
 `validate_all.sh`; `TI_CGT_C7000_PATH`; passwordless SSH), plus an
 `aarch64-linux-gnu-g++` cross-compiler on the dev host -- the same one
 `src/runtime/ti_dsp/firmware/c7x/arm/build.sh` itself uses to build

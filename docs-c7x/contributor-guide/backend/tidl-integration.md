@@ -30,9 +30,11 @@ libraries and the C7504 MMALIB:
   (`TARGET_SOC=AM62A`; it skips the importer and other host tools unless
   `BUILD_HOST_TOOLS=1`), then build the firmware with
   `firmware/c7x/dsp/build.sh --board am62d` (`--tidl ON` is the default; it
-  needs `C7X_MMA_TIDL_PATH`). The [TIDL tools directory](#tidl-tools-directory)
-  is J722S-only so far, so AM62D compiles need a `tidl_tools_dir` staged from
-  an AM62A c7x-mma-tidl build.
+  needs `C7X_MMA_TIDL_PATH`). Stage the [TIDL tools directory](#tidl-tools-directory)
+  for AM62D with `build_runtime.sh tidl-tools --board am62d` (which
+  `build_tvm.sh --board am62d` runs for you); it uses the AM62A TIDL PC
+  libraries and the C7504 MMALIB. Alternatively, pass a `tidl_tools_dir`
+  staged from an AM62A c7x-mma-tidl build.
 - `TIDLOffloadCompiler` takes the board from `config["board"]` (`j722s-evm`,
   `beagley-ai` or `am62d`; default `j722s-evm`) and maps it to a device
   (`j722s` or `am62d`). The `c_static_lib` target only knows the device: the
@@ -113,6 +115,67 @@ executable instead of a DLOAD module, using the PC TIDL reference
 libraries, for pipeline validation without hardware. Individual stages
 are available for step-by-step debugging — see the README linked above
 for both usage styles.
+
+### Entry point: `compile_model`
+
+Most users do not call `TIDLOffloadCompiler` directly. The supported entry
+point is `tvm.contrib.c7x.compile.compile_model` (shipped in the
+`ti_tvm` (x86) wheel), which wraps the whole flow:
+
+```python
+from tvm.contrib.c7x import compile_model
+
+ok = compile_model(
+    platform="am62d",
+    compile_for_device=["pc", "evm"],   # pc = c7x_host, evm = c7x_dload
+    compile_options={"tidl": True},
+    artifacts_dir="model-artifacts/model",
+    calibration_input_list=calib_frames,    # [{input_name: array}, ...]; required with tidl
+    model_path="model.onnx",
+    input_shape_dict={"input": [1, 3, 224, 224]},
+)
+# ok is True when both built:
+#   model-artifacts/model/lib0.out.c7x_dload   (evm)
+#   model-artifacts/model/cg_dsp.c7x_host      (pc)
+```
+
+What it does, relative to the [pipeline](#pipeline) above:
+
+- Loads the ONNX model into Relax with its weights bound as constants. A Relax
+  `mod` must end up with its weights bound (already, or through `params`); one
+  whose `main` still takes weight params is rejected with a `ValueError`.
+- Runs the TIDL pre-step once, `TIDLOffloadCompiler.compile()` (partition,
+  import, calibrate, lower), and shares the result across targets. With both
+  devices the import and calibration are not repeated.
+- Builds each target from that module: `build_c_sources` (the single
+  `relax.build` call, which also generates the bridge), then `build_dynmod`
+  (`lib0.out`) for `c7x_dload` or `build_c7x_host` (`cg_dsp`) for `c7x_host`,
+  and copies the result to `artifacts_dir` as `lib0.out.c7x_dload` /
+  `cg_dsp.c7x_host`.
+- Constructs the target string in `make_target_string`, the one place that
+  holds the per-board flags:
+
+  | Flag | Applied when |
+  |------|--------------|
+  | `-use-cpp-api=1` | `c7x_dload`; `c7x_host` only for non-TIDL builds |
+  | `-tidl-kernels=0` | `c7x_dload` on `beagley-ai` and `am62d` |
+  | `-l2-sram-size=245760` | `am62d` (240 KB) |
+  | `-mmalib=1` | the `mmalib` argument; `make_target_string` defaults on, `compile_model` defaults off |
+  | `-tidl-runtime=1` | TIDL artifacts exist |
+
+- Uses `compile_options["tidl_tools_path"]` (default: auto-detected, the
+  packaged tools directory) and the remaining `compile_options` keys (forwarded to `TIDL_relaxInit`); see
+  [TIDL tools directory](#tidl-tools-directory).
+
+**Failure model.** Targets are built independently. A failure in one is
+printed and does not stop the other; `compile_model` then returns `False`
+(it also returns `False` when every device failed, rather than raising). A missing toolchain (`TI_CGT_C7000_PATH`, `cmake`)
+or bad arguments (unknown board or device, `tidl` on without `calibration_input_list`)
+raise `EnvironmentError` / `ValueError` before anything is built.
+
+Use `TIDLOffloadCompiler` directly when you need stage-by-stage access (for
+example to inspect the partitioned module); `compile_model` is the same
+pipeline with the build steps and board flags filled in.
 
 Batch normalization is not partitioned as its own pattern: `prepare()`
 runs `FoldBatchnormToConv2D` + `FoldConstant` first, algebraically folding
@@ -373,6 +436,7 @@ tvm/data/ti_dsp/tidl/
     PC_dsp_test_dl_algo.out       calibration, run by the import library
     ti_cnnperfsim.out             network compiler, run by the import library
     device_config.cfg             L2/MSMC sizes, read at TIDL_relaxInit
+    tidl_graphVisualiser.out      required by the import-time file check
   host/                           c7x_host link
     libtidl_api_host.a            tidl_api.c and helpers, -DHOST_EMULATION
     libtidl_{algo,ref,priv,kernels,avx_kernels,custom}.a
@@ -415,8 +479,9 @@ There are two callers, so a source tree and a wheel get identical files:
 
 - **Source tree:** `src/runtime/ti_dsp/build_runtime.sh tidl-tools` stages into
   `python/tvm/data/ti_dsp/tidl` (git-ignored), reading `C7X_MMA_TIDL_PATH`,
-  `PSDK_INSTALL_PATH` and optionally `MMALIB_PATH`. `build_all.sh` runs it for
-  `j722s-evm`, and so does the Jenkins `TIDL Tools Directory` stage. These SDK
+  `PSDK_INSTALL_PATH` and optionally `MMALIB_PATH`. `build_tvm.sh --x86` runs it
+  (with `--board`) when TIDL is on (never for beagley-ai), `build_all.sh` runs it
+  for `j722s-evm`, and so does the Jenkins `TIDL Tools Directory` stage. These SDK
   variables are read only here, when the directory is built; compiling a
   model never reads them.
 - **Wheel:** `build_wheel.sh --tidl ON` packages `python/tvm` as-is, so it

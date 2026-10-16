@@ -2,8 +2,8 @@
 # Build TVM TI C7x DSP wheels from pre-built artifacts.
 #
 # Two wheel variants:
-#   x86   (default)  tvm-ti-c7x-compile   — full compilation toolchain
-#   arm64            tvm-ti-c7x-inference  — minimal on-board inference runtime
+#   x86   (default)  ti_tvm (linux_x86_64)   — full compilation toolchain
+#   arm64            ti_tvm (linux_aarch64)  — minimal on-board inference runtime
 #
 # Prerequisites:
 #   - TVM built (cmake + ninja) with libtvm_runtime.so and libtvm_compiler.so
@@ -22,8 +22,8 @@
 #   bash packaging/ti_dsp/build_wheel.sh --tidl OFF              # x86 wheel, no TIDL
 #   bash packaging/ti_dsp/build_wheel.sh --target arm64 \
 #        --board beagley-ai --tidl OFF --mmalib ON              # beagley-ai inference wheel
-#   bash packaging/ti_dsp/build_wheel.sh --board am62d \
-#        --tidl OFF --mmalib ON                                 # am62d compile wheel (x86 only)
+#   bash packaging/ti_dsp/build_wheel.sh --board am62d        # am62d compile wheel
+#   bash packaging/ti_dsp/build_wheel.sh --target arm64 --board am62d  # am62d inference wheel
 #
 # --board/--ddr (default: j722s-evm/8gb, same as the underlying build
 # scripts) select which board's pre-built artifacts get packaged -- see
@@ -33,16 +33,28 @@
 # packaging for that board, or the DSP firmware check_file below looks in
 # the wrong build-<board>-<ddr>[-tidl-*-mmalib-*] dir.
 #
+# Each wheel bundles one board's runtime library and firmware (and, for x86,
+# TIDL tools), so the board goes into the PEP 440 local version label
+# (ti_tvm 0.27.0+am62d). Every board and both variants share the distribution
+# name ti_tvm and install the same "tvm" package, so pip treats them as
+# versions of one package: installing one board's wheel replaces another's.
+# The x86 and arm64 wheels differ by platform tag only.
+#
+# The x86 wheel vendors tvm_ffi (built from 3rdparty/tvm-ffi, the version tvm libs
+# were compiled against) instead of depending on PyPI's apache-tvm-ffi. Its Cython
+# extension is CPython-version specific, so that wheel is tagged for the Python
+# that runs this script. The arm64 wheel does not use tvm_ffi.
+#
 # Environment variables:
 #   TVM_HOME           - TVM repo root (default: script's grandparent dir)
-#   DSP_BUILD_NUM      - Post-release build number (default: 1)
+#   TI_TVM_VERSION     - Wheel version before the +<board> label, e.g. 1.2.0
+#                        (default: __version__ in python/tvm/libinfo.py)
 #   STRIP_LIBS         - Strip debug symbols from .so files (default: 1)
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TVM_HOME="${TVM_HOME:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-DSP_BUILD_NUM="${DSP_BUILD_NUM:-1}"
 STRIP_LIBS="${STRIP_LIBS:-1}"
 DSP_RT="$TVM_HOME/src/runtime/ti_dsp"
 
@@ -52,6 +64,7 @@ TIDL="ON"
 TVM_BOARD=""
 TVM_DDR=""
 TVM_MMALIB=""
+TVM_TIDL_KERNELS=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --target) TARGET="$2"; shift 2 ;;
@@ -59,6 +72,7 @@ while [ $# -gt 0 ]; do
         --board) TVM_BOARD="$2"; shift 2 ;;
         --ddr) TVM_DDR="$2"; shift 2 ;;
         --mmalib) TVM_MMALIB="$2"; shift 2 ;;
+        --tidl-kernels) TVM_TIDL_KERNELS="$2"; shift 2 ;;
         *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
@@ -84,8 +98,21 @@ resolve_board_build_dir
 RUNTIME_SUFFIX="$BUILD_SUFFIX"
 BOARD_DDR_DESC="board=$BOARD ddr=$DDR"
 TVM_TIDL="$TIDL"
+TVM_TIDL_KERNELS="$TVM_TIDL_KERNELS"
 resolve_board_build_dir
 FW_SUFFIX="$BUILD_SUFFIX"
+
+# Prefer the manifest the firmware build wrote next to c7x_compute.out; fall
+# back to one derived from this script's flags for firmware built before
+# manifests existed.
+copy_firmware_manifest() {
+    local built="$DSP_RT/firmware/c7x/dsp/build${FW_SUFFIX}/manifest.json"
+    if [ -f "$built" ]; then
+        cp "$built" "$1"
+    else
+        write_firmware_manifest "$1"
+    fi
+}
 
 # Use separate staging dirs so both can coexist
 STAGING="$SCRIPT_DIR/staging-${TARGET}"
@@ -98,7 +125,37 @@ check_file() {
     fi
 }
 
+# Stamp board identity into the staged pyproject.toml: distribution name,
+# version (local label; "-" is not allowed there, so beagley-ai -> beagley.ai,
+# the form pip normalizes it to anyway) and description.
+stamp_pyproject() {
+    local pyproject="$1"
+    DIST_NAME="ti_tvm"
+    FULL_VERSION="$(get_version)+${BOARD//-/.}"
+    sed -i \
+        -e "s/^name = .*/name = \"${DIST_NAME}\"/" \
+        -e "s/^version = .*/version = \"${FULL_VERSION}\"/" \
+        -e "s/^description = \"\(.*\)\"/description = \"\1 [board=${BOARD} ddr=${DDR} tidl=${TIDL}]\"/" \
+        "$pyproject"
+    echo "  Package: $DIST_NAME"
+    echo "  Version: $FULL_VERSION"
+}
+
 get_version() {
+    if [ -n "${TI_TVM_VERSION:-}" ]; then
+        # The board is appended as the local label, so none may be given here.
+        if ! python3 -c "
+import sys
+from packaging.version import Version
+v = Version(sys.argv[1])
+sys.exit(1 if v.local else 0)" "$TI_TVM_VERSION" 2>/dev/null; then
+            echo "ERROR: TI_TVM_VERSION='$TI_TVM_VERSION' is not a valid PEP 440 version" \
+                 "without a +<local> part (the board is added automatically)." >&2
+            exit 1
+        fi
+        echo "$TI_TVM_VERSION"
+        return
+    fi
     python3 -c "
 import re, pathlib
 text = pathlib.Path('$TVM_HOME/python/tvm/libinfo.py').read_text()
@@ -111,9 +168,8 @@ print(m.group(1))
 # x86 compile wheel
 # =====================================================================
 build_x86() {
-    echo "=== tvm-ti-c7x-compile wheel (x86) ==="
+    echo "=== ti_tvm ${BOARD} wheel (x86) ==="
     echo "  TVM_HOME:      $TVM_HOME"
-    echo "  DSP_BUILD_NUM: $DSP_BUILD_NUM"
     echo "  TIDL:          $TIDL"
     echo "  $BOARD_DDR_DESC"
     echo ""
@@ -159,6 +215,20 @@ build_x86() {
     find "$STAGING/tvm" -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
     find "$STAGING/tvm" -name "*.pyc" -delete 2>/dev/null || true
 
+    # ti_example ships as a whole, but only its tracked content: generated
+    # compile outputs (mmalib_only, model-artifacts, tidl, ...) must not
+    # leak into the wheel. __init__.py makes it a discoverable package.
+    echo ">>> Packaging tvm.ti_example (tracked files only) ..."
+    rm -rf "$STAGING/tvm/ti_example"
+    mkdir -p "$STAGING/tvm/ti_example"
+    (cd "$TVM_HOME" && git ls-files -z python/tvm/ti_example) | \
+        while IFS= read -r -d '' f; do
+            rel="${f#python/tvm/ti_example/}"
+            mkdir -p "$STAGING/tvm/ti_example/$(dirname "$rel")"
+            cp -a "$TVM_HOME/$f" "$STAGING/tvm/ti_example/$rel"
+        done
+    touch "$STAGING/tvm/ti_example/__init__.py"
+
     # --- Native libraries ---
     echo ">>> Copying native libraries ..."
     # TVM 0.27 splits libtvm.so into libtvm_runtime.so and libtvm_compiler.so.
@@ -174,6 +244,35 @@ build_x86() {
             cp "$TVM_HOME/build/lib/$lib" "$STAGING/tvm/lib/"
         fi
     done
+    
+    # --- Vendored tvm_ffi ---
+    # Build the pinned submodule as a wheel and unpack it next to tvm/, so the
+    # wheel does not pull a (possibly mismatched) apache-tvm-ffi from PyPI.
+    echo ">>> Building and vendoring tvm_ffi from 3rdparty/tvm-ffi ..."
+    FFI_WHEEL_DIR="$(mktemp -d)"
+    # Build the tvm-ffi wheel with uv (no venv/ensurepip needed)
+    command -v uv >/dev/null 2>&1 || { echo "ERROR: uv not found in PATH"; exit 1; }
+    FFI_BUILD_LOG="$(mktemp)"
+    mkdir -p "$FFI_WHEEL_DIR"
+    if ! uv build --wheel --out-dir "$FFI_WHEEL_DIR" \
+            "$TVM_HOME/3rdparty/tvm-ffi" > "$FFI_BUILD_LOG" 2>&1; then
+        tail -30 "$FFI_BUILD_LOG"
+        rm -f "$FFI_BUILD_LOG"
+        echo "ERROR: tvm-ffi wheel build failed"; exit 1
+    fi
+    tail -3 "$FFI_BUILD_LOG"
+    rm -f "$FFI_BUILD_LOG"
+
+    FFI_WHEEL="$(ls "$FFI_WHEEL_DIR"/apache_tvm_ffi-*.whl 2>/dev/null | head -1)"
+    [ -n "$FFI_WHEEL" ] || { echo "ERROR: tvm-ffi wheel not found"; exit 1; }
+    python -m zipfile -e "$FFI_WHEEL" "$FFI_WHEEL_DIR/unpacked"
+    cp -a "$FFI_WHEEL_DIR/unpacked/tvm_ffi" "$STAGING/tvm_ffi"
+    # Drop the libbacktrace sources (the compiled code is already in libtvm_ffi.so).
+    # libtvm_ffi_testing.so stays: tvm_ffi's core extension links against it.
+    rm -rf "$STAGING/tvm_ffi/3rdparty"
+    FFI_VERSION="$(sed -n 's/^Version: //p' "$FFI_WHEEL_DIR"/unpacked/*.dist-info/METADATA)"
+    echo "  tvm_ffi: $FFI_VERSION"
+    rm -rf "$FFI_WHEEL_DIR"
 
     # --- DSP data directory ---
     echo ">>> Staging DSP artifacts ..."
@@ -189,6 +288,7 @@ build_x86() {
 
     # Firmware
     cp "$DSP_RT/firmware/c7x/dsp/build${FW_SUFFIX}/c7x_compute.out" "$DATA/firmware/"
+    copy_firmware_manifest "$DATA/firmware/manifest.json"
     cp "$DSP_RT/firmware/c7x/arm/build${RUNTIME_SUFFIX}/c7x_compute" "$DATA/firmware/"
     chmod +x "$DATA/firmware/c7x_compute"
     ARM_SO="$DSP_RT/firmware/c7x/arm/build${RUNTIME_SUFFIX}"
@@ -217,7 +317,9 @@ build_x86() {
     cp "$DSP_CPP/CMakeLists.txt" "$DSP_CPP/main_dsp.cpp" "$DATA/host/"
     cp "$DSP_CPP/io/"*.cpp "$DSP_CPP/io/"*.h "$DATA/host/io/"
     cp "$DSP_RT/dma/tvm_dsp_dma_host.c" "$DATA/dma/"
-    cp "$DSP_RT/mmalib/tidl_maxpool_wrapper.cpp" "$DATA/mmalib/"
+    # mmalib_wrappers.cpp is compiled into a non-TIDL MMALIB c7x_host build
+    # (CMakeLists.txt adds it whenever MMALIB is found and USE_TIDL is off).
+    cp "$DSP_RT/mmalib/tidl_maxpool_wrapper.cpp" "$DSP_RT/mmalib/mmalib_wrappers.cpp" "$DATA/mmalib/"
     cp -a "$DSP_RT/dynmod/." "$DATA/dynmod/"
     rm -rf "$DATA/dynmod/build-dynmod" "$DATA/dynmod/build" 2>/dev/null || true
     mkdir -p "$DATA/scripts"
@@ -246,15 +348,18 @@ build_x86() {
 
     # --- pyproject.toml + version ---
     cp "$SCRIPT_DIR/pyproject.toml" "$STAGING/"
-    FULL_VERSION="$(get_version).post${DSP_BUILD_NUM}"
-    sed -i "s/^version = .*/version = \"${FULL_VERSION}\"/" "$STAGING/pyproject.toml"
-    echo "  Version: $FULL_VERSION"
+    stamp_pyproject "$STAGING/pyproject.toml"
+    # tvm_ffi's compiled extension only loads on the CPython it was built with.
+    PY_TAG="cp$(python -c 'import sys; print(f"{sys.version_info[0]}{sys.version_info[1]}")')"
+    PY_MM="$(python -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')"
+    sed -i "s/^requires-python = .*/requires-python = \"==${PY_MM}.*\"/" "$STAGING/pyproject.toml"
 
     # --- Build wheel ---
     PLAT_TAG="linux_$(uname -m)"
-    echo ">>> Building wheel (platform: $PLAT_TAG) ..."
+    echo ">>> Building wheel (python: $PY_TAG, platform: $PLAT_TAG) ..."
     cd "$STAGING"
     python -m build --wheel --no-isolation \
+        -C--build-option=--python-tag="$PY_TAG" \
         -C--build-option=--plat-name="$PLAT_TAG" 2>&1 | tail -5
 }
 
@@ -262,9 +367,8 @@ build_x86() {
 # aarch64 inference wheel
 # =====================================================================
 build_arm64() {
-    echo "=== tvm-ti-c7x-inference wheel (aarch64) ==="
+    echo "=== ti_tvm ${BOARD} wheel (aarch64) ==="
     echo "  TVM_HOME:      $TVM_HOME"
-    echo "  DSP_BUILD_NUM: $DSP_BUILD_NUM"
     echo "  $BOARD_DDR_DESC"
     echo ""
 
@@ -303,6 +407,7 @@ PYEOF
     mkdir -p "$DATA/firmware"
 
     cp "$DSP_RT/firmware/c7x/dsp/build${FW_SUFFIX}/c7x_compute.out" "$DATA/firmware/"
+    copy_firmware_manifest "$DATA/firmware/manifest.json"
     cp "$DSP_RT/firmware/c7x/arm/build${RUNTIME_SUFFIX}/c7x_compute" "$DATA/firmware/"
     chmod +x "$DATA/firmware/c7x_compute"
 
@@ -327,9 +432,7 @@ PYEOF
 
     # --- pyproject.toml + version ---
     cp "$SCRIPT_DIR/pyproject_arm64.toml" "$STAGING/pyproject.toml"
-    FULL_VERSION="$(get_version).post${DSP_BUILD_NUM}"
-    sed -i "s/^version = .*/version = \"${FULL_VERSION}\"/" "$STAGING/pyproject.toml"
-    echo "  Version: $FULL_VERSION"
+    stamp_pyproject "$STAGING/pyproject.toml"
 
     # --- Build wheel ---
     echo ">>> Building wheel (platform: linux_aarch64) ..."

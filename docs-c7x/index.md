@@ -57,7 +57,7 @@ hardware.
   [Quantization](user-guide/quantization.md),
   [Compilation](user-guide/compilation.md),
   [Examples](user-guide/examples.md),
-  [Python / C++ API Reference](user-guide/python-api.md)
+  [Inference API Reference](user-guide/inference-api.md)
 - **Contributor Guide**: [Architecture Overview](contributor-guide/architecture-overview.md)
   and the Backend/DSP Runtime/Firmware/Testing sections in the nav
 

@@ -65,7 +65,7 @@ When a hang is confirmed (substitute `--board beagley-ai`
 and the board's own hostname if you're not on am67a):
 1. Kill the pytest process (Ctrl-C or `TaskStop`)
 2. Try `deploy-c7x.sh --restart`; if `EBUSY` errors persist after 10 retries, do `ssh root@am67a reboot` and wait 30 s for the board to come back
-3. After recovery, redeploy firmware: `deploy-c7x.sh dsp/build/c7x_compute.out && deploy-c7x.sh --restart`
+3. After recovery, redeploy firmware: `deploy-c7x.sh dsp/build-j722s-8gb/c7x_compute.out && deploy-c7x.sh --restart`
 4. Run only the failing test in isolation (not the full suite) to avoid re-hanging
 
 ## Common Failure Modes

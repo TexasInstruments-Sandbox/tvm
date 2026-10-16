@@ -46,13 +46,14 @@ _IMPORT_FILES = (
     os.path.join(TOOLS_SUBDIR, "PC_dsp_test_dl_algo.out"),
     os.path.join(TOOLS_SUBDIR, "ti_cnnperfsim.out"),
     os.path.join(TOOLS_SUBDIR, "device_config.cfg"),
+    os.path.join(TOOLS_SUBDIR, "tidl_graphVisualiser.out"),
 )
 _HOST_FILES = (os.path.join(HOST_SUBDIR, "libtidl_api_host.a"),)
 
 _STAGE_HINT = (
     "Stage it with packaging/ti_dsp/stage_tidl_tools.sh (source tree: "
     "src/runtime/ti_dsp/build_runtime.sh tidl-tools), or install a "
-    "tvm-ti-c7x-compile wheel built with TIDL support."
+    "ti_tvm (x86) wheel built with TIDL support."
 )
 
 

@@ -226,5 +226,5 @@ commands.
 - [MMALIB Integration](../contributor-guide/backend/mmalib-integration.md)
   for the compiler pass pipeline, per-op dtype/shape constraints, and full
   performance tables.
-- [Python / C++ API Reference](python-api.md) for running the compiled,
+- [Inference API Reference](inference-api.md) for running the compiled,
   quantized model on the board.

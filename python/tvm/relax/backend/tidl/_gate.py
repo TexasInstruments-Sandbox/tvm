@@ -179,7 +179,7 @@ def ensure_initialized(config: Dict[str, Any], artifacts_dir: str, force: bool =
 _MISSING_LIBRARY_MSG = (
     "TIDL partitioning needs tidl_model_import_relax.so to decide which ops can be "
     "offloaded, and it could not be loaded from the TIDL tools directory. Install a "
-    "tvm-ti-c7x-compile wheel built with TIDL support, stage the directory in a source "
+    "ti_tvm (x86) wheel built with TIDL support, stage the directory in a source "
     "tree (src/runtime/ti_dsp/build_runtime.sh tidl-tools), or set "
     "config['tidl_tools_dir']; or pass config['allow_fn'] (structure-only tests use "
     "lambda call: 1)."

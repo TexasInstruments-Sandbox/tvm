@@ -3,19 +3,19 @@
 // Builds all TVM artifacts for AM67A, deploys firmware, and runs
 // the full DSP + TIDL test matrix on host emulation and hardware.
 //
-// BOARD=am62d builds the AM62D firmware without TIDL subgraph offload
-// (--tidl OFF --mmalib ON; TIDL's standalone kernels are linked from the
+// BOARD=am62d builds the AM62D firmware with TIDL ON (--tidl ON, forces
+// --mmalib ON; TIDL's libraries are linked from the
 // workspace c7x-mma-tidl, built with build_j722s.sh --soc am62a) and runs
 // only the suites that have
 // passed on that board:
 // MMALIB, quantized --mmalib and the c7x_dload quick tier, plus the QuartzNet
-// audio test, which runs only there. TIDL, the arm64
-// wheel, wheel tests, PT2E, SmolLM and the full tiers are skipped there
+// audio test, which runs only there. TIDL tests,
+// wheel tests, PT2E, SmolLM and the full tiers are skipped there
 // (env.BOARD != 'am62d' in their when blocks). Run am62d from its own job
 // (named *-am62d) so its workspace, .venv and cycles history are not shared
-// with j722s-evm. A job whose name ends in -am62d always builds for am62d,
+// with j722s. A job whose name ends in -am62d always builds for am62d,
 // whatever its BOARD parameter says, so a run with the default parameters
-// (timer, or a manual build) cannot reach the j722s-evm board.
+// (timer, or a manual build) cannot reach the j722s board.
 //
 // Jenkins setup:
 //   1. Install plugins: Pipeline, JUnit, Lockable Resources,
@@ -71,10 +71,60 @@
 //        scp -r /tmp/SmolLM-135M-Instruct sdomcbuild@<node>:~/.cache/smollm/SmolLM-135M-Instruct
 
 // The board this run targets. The BOARD parameter is shared by every job
-// that uses this Jenkinsfile and defaults to j722s-evm, so the am62d job's
+// that uses this Jenkinsfile and defaults to j722s, so the am62d job's
 // name decides instead of its parameters.
+// There is no default board: a run with no BOARD selected, or an unknown
+// one, fails here instead of silently targeting j722s.
 def resolveBoard() {
-    return env.JOB_NAME.endsWith('-am62d') ? 'am62d' : params.BOARD
+    def validBoards = ['j722s', 'beagley-ai', 'am62d']
+    def board = env.JOB_NAME.endsWith('-am62d') ? 'am62d' : params.BOARD
+    if (!board || !(board in validBoards)) {
+        error "BOARD must be one of ${validBoards} (got '${board}'); there is no default"
+    }
+    return board
+}
+
+// Per-board SDK paths and SSH host. Looked up by name, so an unlisted board
+// is an error rather than falling into an "else j722s" branch.
+def boardConfig(String board) {
+    def cfg = [
+        'j722s': [
+            psdk: '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06',
+            mcu : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12',
+            mmalib: '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mmalib_11_02_00_06',
+            host: 'am67a'],
+        'beagley-ai': [
+            psdk: '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06',
+            mcu : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12',
+            mmalib: '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mmalib_11_02_00_11',
+            host: 'beagley-ai'],
+        'am62d': [
+            psdk: '/opt/ti/am62d',
+            mcu : '/opt/ti/am62d/freertos_sdk_am62dx_12_00_00_12',
+            mmalib: '/opt/ti/am62d/mmalib_11_02_00_06',
+            host: 'am62d'],
+    ]
+    if (!cfg.containsKey(board)) {
+        error "No SDK/host configuration for board '${board}'"
+    }
+    return cfg[board]
+}
+
+// Reboot the board over SSH and wait until it answers again.
+def rebootBoard() {
+    sh '''
+        ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
+            root@${BOARD_TARGET_HOST} reboot || true
+        sleep 30
+        for i in $(seq 1 12); do
+            ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
+                root@${BOARD_TARGET_HOST} true 2>/dev/null && break
+            echo "Waiting for EVM to come back up... ($i/12)"
+            sleep 10
+        done
+        ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
+            root@${BOARD_TARGET_HOST} true
+    '''
 }
 
 pipeline {
@@ -104,8 +154,8 @@ pipeline {
         )
         choice(
             name: 'BOARD',
-            choices: ['j722s-evm', 'beagley-ai', 'am62d'],
-            description: 'Target board for hardware build/deploy/test stages. Ignored by jobs named *-am62d, which always use am62d'
+            choices: ['j722s', 'beagley-ai', 'am62d'],
+            description: 'Target board for build/deploy/test stages (required, no default). Ignored by jobs named *-am62d, which always use am62d'
         )
         booleanParam(
             name: 'SKIP_LONG_TESTS',
@@ -197,8 +247,8 @@ pipeline {
         TI_SYSCONFIG_ROOT              = '/opt/ti/sysconfig'
         // AM62D: the FreeRTOS SDK installed on this node, which differs from
         // boards.cmake's am62d default (12.02). MMALIB_PATH is set in Init.
-        PSDK_INSTALL_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06'}"
-        MCU_PLUS_SDK_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d/freertos_sdk_am62dx_12_00_00_12' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12'}"
+        PSDK_INSTALL_PATH              = "${boardConfig(resolveBoard()).psdk}"
+        MCU_PLUS_SDK_PATH              = "${boardConfig(resolveBoard()).mcu}"
         C7X_MMA_TIDL_PATH             = "${WORKSPACE}/c7x-mma-tidl"
         // pytest-isolate defaults its state file to /tmp, shared across all
         // users on this build machine -- a stale file left by one user's
@@ -208,7 +258,7 @@ pipeline {
         // Scope it to this build's own workspace instead.
         PYTEST_ISOLATE_STATE_FOLDER    = "${WORKSPACE}/results"
         BOARD                          = "${resolveBoard()}"
-        BOARD_TARGET_HOST              = "${resolveBoard() == 'beagley-ai' ? 'beagley-ai' : (resolveBoard() == 'am62d' ? 'am62d' : 'am67a')}"
+        BOARD_TARGET_HOST              = "${boardConfig(resolveBoard()).host}"
         ENABLE_SDK_11_0_COMPATIBILITY  = '1'
         SMOLLM_MODEL_DIR               = "${HOME}/.cache/smollm/SmolLM-135M-Instruct"
         TIDL_BRANCH                    = "${params.TIDL_BRANCH}"
@@ -235,15 +285,11 @@ pipeline {
                     if (params.KEEP_TEMP_DIRS) {
                         env.DSP_KEEP_TEMP = '1'
                     }
-                    // beagley-ai has no TIDL linked at all. am62d has no TIDL
-                    // subgraph offload (it would need the AM62A importer from
-                    // c7x-mma-tidl's build_j722s.sh --soc am62a), but build.sh
-                    // links TIDL's standalone kernels for it by default -- see
-                    // AGENTS.md's board convention and relax-c7x:build.
-                    // j722s-evm uses build.sh's own default (--tidl ON,
-                    // forces --mmalib ON). Set here, not in the firmware
-                    // stage, because Deploy resolves the same build dir.
-                    env.FW_TIDL_ARGS = (env.BOARD in ['beagley-ai', 'am62d']) ? '--tidl OFF --mmalib ON' : ''
+                    // beagley-ai has no TIDL linked at all. j722s and am62d
+                    // use build.sh's own default (--tidl ON, forces --mmalib
+                    // ON). Set here, not in the firmware stage, because
+                    // Deploy resolves the same build dir.
+                    env.FW_TIDL_ARGS = (env.BOARD == 'beagley-ai') ? '--tidl OFF --mmalib ON' : ''
                     // MMALIB 11.02 is what is installed for am62d (the
                     // boards.cmake default is 12.01). Only set it there: an
                     // empty MMALIB_PATH would override the other boards'
@@ -262,6 +308,15 @@ pipeline {
             options {
                 timeout(time: 30, unit: 'MINUTES')
             }
+            // build_tvm.sh fills in its own defaults for any path that is
+            // unset, so pin what this node actually uses. MMALIB_PATH is the
+            // root CMake would otherwise derive from PSDK_INSTALL_PATH; the
+            // ARM client is built with the system aarch64 cross-compiler.
+            environment {
+                MMALIB_PATH    = "${boardConfig(env.BOARD).mmalib}"
+                ARM64_GCC_PATH = ''
+                CROSS_COMPILE  = 'aarch64-linux-gnu-'
+            }
             stages {
                 stage('Clean Workspace') {
                     when {
@@ -272,10 +327,15 @@ pipeline {
                         // The SCM checkout is re-done by Jenkins before
                         // this stage runs, so source files are intact.
                         sh '''
-                            rm -rf build .venv artifacts packaging/ti_dsp/staging
+                            # Empty build/ and build-ci-c7x/ but keep the
+                            # directories: build/ may be a real directory or a
+                            # symlink to build-ci-c7x. The .[!.]* globs catch
+                            # hidden files (.ninja_deps, .ninja_log).
+                            rm -rf build/* build/.[!.]* build-ci-c7x/* build-ci-c7x/.[!.]*
+                            rm -rf .venv artifacts packaging/ti_dsp/staging*
                             rm -rf src/runtime/ti_dsp/build-*
-                            rm -rf src/runtime/ti_dsp/firmware/c7x/dsp/build
-                            rm -rf src/runtime/ti_dsp/firmware/c7x/arm/build
+                            rm -rf src/runtime/ti_dsp/firmware/c7x/dsp/build-*
+                            rm -rf src/runtime/ti_dsp/firmware/c7x/arm/build-*
                             rm -rf c7x-mma-tidl
                         '''
                     }
@@ -283,34 +343,20 @@ pipeline {
 
                 stage('Python Setup') {
                     steps {
-                        // Venv creation, the pinned test dependencies and the
-                        // tvm-ffi patch/install live in setup_test_env.sh, shared
-                        // with the docker validate flow so the two cannot drift.
-                        // TORCH_HOME (pre-cached model weights) comes from the
-                        // environment block above; the script reports it if missing.
-                        sh 'bash tests/ti-dsp-runtime/setup_test_env.sh'
-                    }
-                }
-
-                stage('TVM Core') {
-                    steps {
+                        // The DSP tests load pretrained torchvision weights from
+                        // TORCH_HOME (set in the environment block), which this
+                        // node cannot download -- fail early if it is not cached.
                         sh '''
-                            mkdir -p build
-                            cp cmake/config.cmake build/
-                            cd build
-                            cmake -G Ninja ..
-                            ninja
+                            if [ ! -d "${TORCH_HOME}/hub/checkpoints" ]; then
+                                echo "ERROR: Torchvision model cache not found at ${TORCH_HOME}/hub/checkpoints" >&2
+                                echo "Pre-cache the weights on a machine with internet access and copy" >&2
+                                echo "them to ${TORCH_HOME} (see the Jenkins setup notes at the top)." >&2
+                                exit 1
+                            fi
                         '''
-                    }
-                }
-
-                stage('DSP Runtime') {
-                    steps {
-                        sh '''
-                            cd src/runtime/ti_dsp
-                            bash build_runtime.sh c7x_host
-                            bash build_runtime.sh c7x --board ${BOARD}
-                        '''
+                        // Venv creation and the pinned test dependencies. The
+                        // venv lives at ${WORKSPACE}/.venv (VIRTUAL_ENV above).
+                        sh './build_tvm.sh --setup-venv'
                     }
                 }
 
@@ -334,150 +380,80 @@ pipeline {
                 }
 
                 stage('TIDL Build (c7x-mma-tidl)') {
+                    // am62d TIDL libs are built against the AM62A firmware
+                    // builder PSDK, not the FreeRTOS SDK the later firmware
+                    // stages use. Other boards keep the pipeline-level values.
+                    environment {
+                        PSDK_INSTALL_PATH = "${env.BOARD == 'am62d' ? '/opt/ti/am62d/ti-firmware-builder-am62axx-evm-11_02_00_03' : boardConfig(env.BOARD).psdk}"
+                        MCU_PLUS_SDK_PATH = "${env.BOARD == 'am62d' ? '/opt/ti/am62d/ti-firmware-builder-am62axx-evm-11_02_00_03/mcu_plus_sdk' : boardConfig(env.BOARD).mcu}"
+                    }
                     steps {
                         // build_j722s.sh defaults TVM_HOME/RELAX_TVM_HOME to ~/ml/tvm;
                         // the Relax importer must be built against this workspace's
                         // TVM headers, so pass them explicitly.
                         script {
-                            if (env.BOARD == 'am62d') {
-                                // AM62D shares AM62A's TIDL device model. Only the
-                                // DSP libraries the firmware links are built; the
-                                // host importer and calibration tools are skipped.
-                                sh '''
-                                    cd ${C7X_MMA_TIDL_PATH}
-                                    TVM_HOME=${WORKSPACE} RELAX_TVM_HOME=${WORKSPACE} \
-                                        bash build_j722s.sh clean --soc am62a
-                                '''
-                            } else {
-                                sh '''
-                                    cd ${C7X_MMA_TIDL_PATH}
-                                    TVM_HOME=${WORKSPACE} RELAX_TVM_HOME=${WORKSPACE} \
-                                        bash build_j722s.sh clean
-                                '''
-                            }
+                            sh '''
+                                cd ${C7X_MMA_TIDL_PATH}
+                                TVM_HOME=${WORKSPACE} RELAX_TVM_HOME=${WORKSPACE} \
+                                    bash tvm_relax_tools.sh ${BOARD}
+                            '''
                         }
                     }
                 }
 
-                stage('TIDL Tools Directory') {
-                    when {
-                        expression { return env.BOARD != 'am62d' }
-                    }
+                stage('DSP Runtime & Firmware') {
                     steps {
-                        // Stages python/tvm/data/ti_dsp/tidl, the TIDL tools
-                        // directory every TIDL compile reads; the x86 wheel
-                        // packages the same files.
-                        sh '''
-                            cd src/runtime/ti_dsp
-                            bash build_runtime.sh tidl-tools
-                        '''
-                    }
-                }
-
-                stage('C7x Firmware') {
-                    steps {
-                        sh '''
-                            cd src/runtime/ti_dsp/firmware/c7x/dsp
-                            ./build.sh --board ${BOARD} ${FW_TIDL_ARGS}
-                        '''
-                    }
-                }
-
-                stage('ARM Client') {
-                    steps {
-                        sh '''
-                            cd src/runtime/ti_dsp/firmware/c7x/arm
-                            ./build.sh --board ${BOARD}
-                        '''
-                    }
-                }
-
-                stage('Build & Install Wheels') {
-                    steps {
-                        // The tests import tvm from the x86 wheel installed into
-                        // .venv, not from python/, so it has to be rebuilt on
-                        // every board, or a run tests the last build's code.
-                        // am62d: x86 only (its arm64 inference wheel is not
-                        // validated), packaged --tidl OFF --mmalib ON to match
-                        // its firmware.
+                        // Builds the c7x_host and c7x runtime libraries, the C7x
+                        // firmware and the ARM client. --firmware implies
+                        // --dsp-runtime. --tidl/--mmalib are left to the
+                        // script's per-board defaults (beagley-ai: TIDL OFF,
+                        // MMALIB ON; j722s, am62d: TIDL ON), which match
+                        // FW_TIDL_ARGS used by the wheel stage.
+                        //
+                        // With --evm-host the script also deploys the firmware
+                        // and the ARM client to the board. The reboots stay
+                        // here because the script has none: the first gets the
+                        // board into a known state, and the second makes
+                        // remoteproc autostart load the new firmware. Copying
+                        // while the board is running avoids the EBUSY error
+                        // from stopping remoteproc mid-vdev-negotiation.
                         script {
-                            if (env.BOARD == 'am62d') {
-                                sh '''
-                                    bash packaging/ti_dsp/build_wheel.sh --target x86 \
-                                        --board am62d ${FW_TIDL_ARGS}
-                                '''
+                            if (params.SKIP_DEPLOY) {
+                                sh './build_tvm.sh --board ${BOARD} --firmware'
                             } else {
-                                sh '''
-                                    bash packaging/ti_dsp/build_wheel.sh --target x86
-                                    bash packaging/ti_dsp/build_wheel.sh --target arm64
-                                '''
+                                rebootBoard()
+                                sh './build_tvm.sh --board ${BOARD} --firmware --evm-host ${BOARD_TARGET_HOST}'
+                                rebootBoard()
                             }
                         }
+                    }
+                }
+
+                stage('TVM Core & Wheels') {
+                    steps {
+                        // One call applies the vendored patches, builds TVM core
+                        // once into build-ci-c7x/ (linked as build/), stages the
+                        // TIDL tools directory for the x86 wheel, and builds the
+                        // x86 and arm64 wheels. --tidl/--mmalib are left to the
+                        // script's per-board defaults, as for the firmware.
+                        sh './build_tvm.sh --board ${BOARD} --x86 --aarch64'
+                        // The tests import tvm from the x86 wheel installed into
+                        // .venv, not from python/, so it has to be reinstalled on
+                        // every run, or a run tests the last build's code.
                         sh '''
                             uv pip install --force-reinstall --no-deps \
-                                packaging/ti_dsp/staging-x86/dist/tvm_ti_c7x_compile-*.whl
-                        '''
-                    }
-                }
-
-                stage('Deploy to Board') {
-                    when {
-                        expression { return !params.SKIP_DEPLOY }
-                    }
-                    steps {
-                        sh '''
-                            ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
-                                root@${BOARD_TARGET_HOST} reboot || true
-                            sleep 30
-                            for i in $(seq 1 12); do
-                                ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
-                                    root@${BOARD_TARGET_HOST} true 2>/dev/null && break
-                                echo "Waiting for EVM to come back up... ($i/12)"
-                                sleep 10
-                            done
-                            ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
-                                root@${BOARD_TARGET_HOST} true
-                        '''
-                        // build.sh deploy finds the firmware in the same
-                        // build-<board>[-tidl-*-mmalib-*] dir the C7x Firmware
-                        // stage wrote, so pass it the same flags.
-                        sh '''
-                            cd src/runtime/ti_dsp/firmware/c7x/dsp
-                            ./build.sh --board ${BOARD} ${FW_TIDL_ARGS} deploy
-                        '''
-                        sh '''
-                            cd src/runtime/ti_dsp/firmware/c7x/arm
-                            ./build.sh --board ${BOARD} deploy
-                        '''
-                        // Reboot so remoteproc autostart loads the new firmware.
-                        // Copying while the board is running avoids the EBUSY
-                        // error from stopping remoteproc mid-vdev-negotiation.
-                        sh '''
-                            ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
-                                root@${BOARD_TARGET_HOST} reboot || true
-                            sleep 30
-                            for i in $(seq 1 12); do
-                                ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
-                                    root@${BOARD_TARGET_HOST} true 2>/dev/null && break
-                                echo "Waiting for EVM to come back up... ($i/12)"
-                                sleep 10
-                            done
-                            ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
-                                root@${BOARD_TARGET_HOST} true
+                                packaging/ti_dsp/staging-x86/dist/ti_tvm-*x86_64.whl
                         '''
                     }
                 }
 
                 stage('Archive Build Artifacts') {
                     steps {
-                        // am62d builds no arm64 wheel (see Build & Install Wheels).
                         sh '''
                             rm -rf artifacts
                             mkdir -p artifacts
-                            cp packaging/ti_dsp/staging-x86/dist/tvm_ti_c7x_compile-*.whl    artifacts/
-                            if [ "${BOARD}" != "am62d" ]; then
-                                cp packaging/ti_dsp/staging-arm64/dist/tvm_ti_c7x_inference-*.whl artifacts/
-                            fi
+                            cp packaging/ti_dsp/staging-x86/dist/ti_tvm-*x86_64.whl    artifacts/
+                            cp packaging/ti_dsp/staging-arm64/dist/ti_tvm-*aarch64.whl artifacts/
                         '''
                         archiveArtifacts artifacts: 'artifacts/**', fingerprint: true
                     }
@@ -502,7 +478,7 @@ pipeline {
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. dsp-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} dsp-tests/ \
                                 -m "quick and not c66x_only and not c7x_only" \
                                 --dsp-mode=c7x_host \
                                 -v \
@@ -519,7 +495,7 @@ pipeline {
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. dsp-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} dsp-tests/ \
                                 -m "not c66x_only and not c7x_only and not quick" \
                                 --dsp-mode=c7x_host \
                                 -v \
@@ -536,7 +512,7 @@ pipeline {
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. unit-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} unit-tests/ \
                                 --dsp-mode=c7x_host \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/unit_tests.xml
@@ -552,12 +528,12 @@ pipeline {
                         script {
                             // am62d: the quick tier (all passed), linked
                             // against the C7504 MMALIB host libs via --board.
-                            env.MMALIB_BOARD_ARGS = (env.BOARD == 'am62d') ? '-m quick --board am62d' : ''
+                            env.MMALIB_BOARD_ARGS = (env.BOARD == 'am62d') ? '-m quick' : ''
                         }
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. mmalib-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} mmalib-tests/ \
                                 --dsp-mode=c7x_host \
                                 ${MMALIB_BOARD_ARGS} \
                                 -v \
@@ -574,7 +550,7 @@ pipeline {
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. pt2e-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} pt2e-tests/ \
                                 -m quick \
                                 --dsp-mode=c7x_host \
                                 -v \
@@ -589,12 +565,12 @@ pipeline {
                             // am62d is only validated with MMALIB; the
                             // torchvision sweep has not run there.
                             env.QUANT_HOST_BOARD_ARGS = (env.BOARD == 'am62d') ?
-                                '--board am62d --mmalib --ignore=quantized/test_quantized_torchvision.py' : ''
+                                '--mmalib --ignore=quantized/test_quantized_torchvision.py' : ''
                         }
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. quantized/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} quantized/ \
                                 --dsp-mode=c7x_host \
                                 --ignore=quantized/test_quantized_inception_v3.py \
                                 --ignore=quantized/test_quantized_resnext101.py \
@@ -617,7 +593,7 @@ pipeline {
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. tidl-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} tidl-tests/ \
                                 -m quick \
                                 --dsp-mode=c7x_host \
                                 --ignore=tidl-tests/test_tidl_import_e2e.py \
@@ -637,7 +613,7 @@ pipeline {
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. tidl-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} tidl-tests/ \
                                 -m "not quick" \
                                 --dsp-mode=c7x_host \
                                 --ignore=tidl-tests/test_tidl_import_e2e.py \
@@ -716,7 +692,7 @@ pipeline {
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
-                            pytest -p no:tvm.testing.plugin --rootdir=. wheel-tests/ \
+                            pytest -p no:tvm.testing.plugin --rootdir=. --board ${BOARD} wheel-tests/ \
                                 -m quick \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/wheel_tests.xml

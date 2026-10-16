@@ -1,4 +1,4 @@
-"""Tests for the tvm-ti-c7x-compile (x86) wheel.
+"""Tests for the ti_tvm (x86) wheel.
 
 Verifies that the installed wheel contains the expected artifacts
 and that core TVM functionality works through the wheel-installed

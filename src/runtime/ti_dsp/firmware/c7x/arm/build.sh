@@ -10,6 +10,7 @@
 #
 #   --board <j722s-evm|beagley-ai|am62d> - Target board (required)
 #   --ddr <4gb|8gb>                     - Shared-DMA DDR size (default: per-board)
+#   --host <[user@]name|ip>             - Deploy host, overriding the --board default
 #
 # --board/--ddr affect the cosmetic C7X_SHARED_PHYS_BASE sanity check in
 # c7x_compute_client.cpp (see cmake/boards.cmake), build-dir naming, and
@@ -26,12 +27,15 @@ CROSS_COMPILE="${CROSS_COMPILE:-aarch64-linux-gnu-}"
 SUBCOMMAND=""
 TVM_BOARD=""
 TVM_DDR=""
+TVM_HOST=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --board) TVM_BOARD="$2"; shift 2 ;;
         --board=*) TVM_BOARD="${1#*=}"; shift ;;
         --ddr) TVM_DDR="$2"; shift 2 ;;
         --ddr=*) TVM_DDR="${1#*=}"; shift ;;
+        --host) TVM_HOST="$2"; shift 2 ;;
+        --host=*) TVM_HOST="${1#*=}"; shift ;;
         *) SUBCOMMAND="$1"; shift ;;
     esac
 done
@@ -51,6 +55,7 @@ case "$TVM_BOARD" in
     am62d)      TARGET_HOST="am62d" ;;
     *)          TARGET_HOST="am67a" ;;
 esac
+[ -n "$TVM_HOST" ] && TARGET_HOST="$TVM_HOST"
 
 # Board/ddr -> build-dir suffix. Shared with build_runtime.sh and
 # firmware/c7x/dsp/build.sh so all three always agree on where a given
@@ -103,7 +108,7 @@ case "$SUBCOMMAND" in
                    /usr/local/lib/libc7x_arm_runtime.so.1"
         scp "${BUILD_DIR}/libc7x_arm_runtime.so" "${TARGET_HOST}:/usr/local/lib/"
         # c7x_runtime.h is intentionally not deployed to /usr/local/include —
-        # C++ consumers resolve it from the tvm-ti-c7x-inference wheel
+        # C++ consumers resolve it from the ti_tvm (aarch64) wheel
         # (tvm.data.ti_dsp.paths.find_c7x_include_dir()) or the source tree
         # instead. See python/tvm/contrib/c7x/README.md.
         # Deploy test binary if it was built

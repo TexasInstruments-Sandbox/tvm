@@ -13,16 +13,16 @@ End-to-end build covering all targets from TVM core through firmware deployment.
 
 | Flag | Values | Drives |
 |---|---|---|
-| `--board` | **required**: `j722s-evm`, `beagley-ai` or `am62d` | SDK root paths/versions, default `--ddr`, SoC (`TVM_SOC`: `j722s` or `am62dx`) |
+| `--board` | **required**: `j722s`, `beagley-ai` or `am62d` | SDK root paths/versions, default `--ddr`, SoC (`TVM_SOC`: `j722s` or `am62dx`) |
 | `--ddr` | `8gb`, `4gb` (per-board default; j722s boards only) | shared-DMA carveout physical base |
 
 **`--board` is a required flag, not a defaulted one, on every script that
 takes it** (`build_runtime.sh`, both firmware `build.sh` scripts,
-`arm/build.sh`, `deploy-c7x.sh`). `j722s-evm` being the *value* most other
+`arm/build.sh`, `deploy-c7x.sh`). `j722s` being the *value* most other
 defaults key off (SDK paths, `--ddr`) does not mean it's implied when the
 flag itself is omitted — a bare invocation exits 1 with `Error: --board
-<j722s-evm|beagley-ai|am62d> is required` instead of silently assuming
-`j722s-evm`. This changed at some point after this skill was first written;
+<j722s|beagley-ai|am62d> is required` instead of silently assuming
+`j722s`. This changed at some point after this skill was first written;
 older commands copied from memory or old scrollback that omit `--board`
 will fail this way. Never assume older documentation, memory, or habit is
 still accurate here — check the script's own `--help`/usage error if unsure.
@@ -31,24 +31,25 @@ Everything — SDK paths, MMALIB version, the shared-carveout physical base
 (`0x900000000` for 8gb, `0x8a0000000` for 4gb, `0xA3000000` identity-mapped on am62d) — is resolved by one CMake
 module, `src/runtime/ti_dsp/cmake/boards.cmake`, `include()`d by all three
 CMake projects. **`PSDK_INSTALL_PATH` has no default in `boards.cmake` —
-it must always be set via env or `-D`, for every board.** `--board` only
-selects which SDK-version subdirectory gets appended to it when deriving
-`MCU_PLUS_SDK_PATH`/`MMALIB_PATH` (`mcu_plus_sdk_j722s_11_02_01_05` +
-`mmalib_11_02_00_11` for beagley-ai vs `mcu_plus_sdk_j722s_11_00_00_12` +
-`mmalib_11_02_00_06` for j722s-evm, `freertos_sdk_am62dx_12_02_00_00` +
-`mmalib_12_01_00_09` for am62d) — set those two env vars directly
-instead if your SDK layout doesn't nest the board versions under one
-`PSDK_INSTALL_PATH` root. An explicit `MCU_PLUS_SDK_PATH`/`MMALIB_PATH`
+it must always be set via env or `-D`, for either board.** `--board` only
+selects the MMALIB subdirectory appended to it (`mmalib_11_02_00_11` for
+beagley-ai, `mmalib_12_01_00_01` for j722s, `mmalib_12_01_00_09` for am62d).
+`MCU_PLUS_SDK_PATH` is always `$PSDK_INSTALL_PATH/mcu_plus_sdk`, a symlink you
+point at the MCU+ SDK version in use (am62d falls back to
+`freertos_sdk_am62dx_12_02_00_00` if the link is absent), and
+`C7X_MMA_TIDL_PATH`/`IVISION_PATH` derive from `c7x-mma-tidl/` and `ivision/`
+under it. Set these env vars directly instead if your SDK layout differs. An explicit `MCU_PLUS_SDK_PATH`/`MMALIB_PATH`
 always wins over the derived path. On this dev machine both board versions
 happen to live side by side under the same root:
-`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06` (j722s-evm) and
+`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06` (j722s) and
 `/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_02_01_03` (beagley-ai,
 despite the `am67a` dirname) — `find /opt/ti/am67a -maxdepth 1 -iname
 '*11_02*'` if that's moved.
-
-Build dirs are keyed on board+ddr (e.g. `build-c7x-beagley-ai-4gb`; am62d,
-which has no `--ddr` axis, uses `-am62d`), so
-switching `--ddr` never reuses a stale build; omitting both flags is
+Build dirs are always keyed on board+ddr (e.g. `build-c7x-j722s-8gb`,
+`build-c7x-beagley-ai-4gb`; am62d, which has no `--ddr` axis, uses
+`-am62d`), so switching board or `--ddr` never reuses a stale build and a
+directory name says which board it targets. Board-independent host builds
+(`build-c7x-host`, `build-c66x-host`, `build-c66x`) are unsuffixed.
 byte-identical to the old am67a-only behavior (`build-c7x`, no suffix).
 
 **Both the runtime lib and firmware must be built with the same `--board`/
@@ -67,7 +68,7 @@ Linux-side DTB overlay requirement (separate from anything CMake controls).
 
 **Project convention: BeagleY-AI firmware must be built `--tidl OFF
 --mmalib ON`.** beagley-ai runs the MMALIB-direct-offload path only, never
-TIDL subgraph offload. am67a/j722s-evm and am62d link TIDL by default;
+TIDL subgraph offload. am67a/j722s and am62d link TIDL by default;
 am62d also needs `C7X_MMA_TIDL_PATH` pointing at a c7x-mma-tidl checkout
 built with `build_j722s.sh --soc am62a` (see AGENTS.md).
 
@@ -111,9 +112,9 @@ for the codegen side of `tidl-kernels`.
 |-----------|---------------|
 | TI C7000 compiler | `TI_CGT_C7000_PATH` (ti-cgt-c7000 v6.2.1+ LTS; board-independent) |
 | TI SysConfig | `TI_SYSCONFIG_ROOT` (default `/opt/ti/sysconfig-1.28`; **1.26.0 is too old** — the beagley-ai/11.02 SDK sysconfig run fails outright below 1.26.2) |
-| TI MCU+ SDK | `MCU_PLUS_SDK_PATH` — derived from `PSDK_INSTALL_PATH` + per-board subdir: j722s-evm→`mcu_plus_sdk_j722s_11_00_00_12`, beagley-ai→`mcu_plus_sdk_j722s_11_02_01_05`, am62d→`freertos_sdk_am62dx_12_02_00_00` (the FreeRTOS SDK, same layout) |
-| TI Processor SDK RTOS | `PSDK_INSTALL_PATH` — **no default, must always be exported** (see AGENTS.md); on this dev machine: j722s-evm→`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06`, beagley-ai→`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_02_01_03` |
-| MMALIB | `MMALIB_PATH` — derived from `PSDK_INSTALL_PATH` + per-board subdir: j722s-evm→`mmalib_11_02_00_06`, beagley-ai→`mmalib_11_02_00_11`, am62d→`mmalib_12_01_00_09` (C7504) |
+| TI MCU+ SDK | `MCU_PLUS_SDK_PATH` — derived as `$PSDK_INSTALL_PATH/mcu_plus_sdk` (symlink to the MCU+ SDK version in use; am62d falls back to `freertos_sdk_am62dx_12_02_00_00` if the link is absent) |
+| TI Processor SDK RTOS | `PSDK_INSTALL_PATH` — **no default, must always be exported** (see AGENTS.md); on this dev machine: j722s→`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_02_02_04`, beagley-ai→`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_02_01_03` |
+| MMALIB | `MMALIB_PATH` — derived from `PSDK_INSTALL_PATH` + per-board subdir: j722s→`mmalib_12_01_00_01`, beagley-ai→`mmalib_11_02_00_11`, am62d→`mmalib_12_01_00_09` (C7504) |
 | c7x-mma-tidl | `C7X_MMA_TIDL_PATH` (not board-keyed). Read only at build time: `--tidl ON` firmware, and `build_runtime.sh tidl-tools`, which stages the TIDL tools directory (`python/tvm/data/ti_dsp/tidl`) that TIDL compiles read. Compiling a model never reads it |
 | CMake | 3.16+ |
 | Ninja | any |
@@ -292,17 +293,17 @@ bash build_runtime.sh c66x_host
 export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS
 bash build_runtime.sh c7x_host
 
-# C7x cross-compilation (TI CGT + MCU+ SDK; am67a/j722s-evm). --board is
+# C7x cross-compilation (TI CGT + MCU+ SDK; am67a/j722s). --board is
 # required even for this default board -- see "Boards" above.
 export PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06
-bash build_runtime.sh c7x --board j722s-evm
+bash build_runtime.sh c7x --board j722s
 
 # C7x cross-compilation for BeagleY-AI (4gb DDR; PSDK_INSTALL_PATH still
 # required -- only the SDK-version subdir under it is picked automatically)
 export PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_02_01_03
 bash build_runtime.sh c7x --board beagley-ai
 
-# TIDL tools directory (j722s-evm): stages python/tvm/data/ti_dsp/tidl, which
+# TIDL tools directory (j722s): stages python/tvm/data/ti_dsp/tidl, which
 # every TIDL compile reads (import .so, tools, layout, c7x_host libs). Needs a
 # built c7x-mma-tidl tree (build_j722s.sh). Re-run after rebuilding it.
 export C7X_MMA_TIDL_PATH=$HOME/ml/c7x-mma-tidl
@@ -313,12 +314,12 @@ bash build_runtime.sh tidl-tools
 bash build_runtime.sh c66x
 ```
 
-Output libraries (board+ddr suffix omitted for the default j722s-evm/8gb):
+Output libraries (board+ddr suffix omitted for the default j722s/8gb):
 | Target | Output |
 |--------|--------|
 | c66x_host | `build-c66x-host/libtvm_dsp_runtime_host.a` |
 | c7x_host | `build-c7x-host/libtvm_dsp_runtime_c7x_host.a` |
-| c7x (j722s-evm) | `build-c7x/libtvm_dsp_runtime_c7x.a` |
+| c7x (j722s) | `build-c7x-j722s-8gb/libtvm_dsp_runtime_c7x.a` |
 | c7x (beagley-ai) | `build-c7x-beagley-ai-4gb/libtvm_dsp_runtime_c7x.a` |
 | c66x | `build-c66x/libtvm_dsp_runtime_c66x.a` |
 
@@ -327,7 +328,7 @@ Output libraries (board+ddr suffix omitted for the default j722s-evm/8gb):
 ```bash
 cd src/runtime/ti_dsp/firmware/c7x/dsp
 
-# am67a/j722s-evm (default) — TIDL ON by default; PSDK_INSTALL_PATH and
+# am67a/j722s (default) — TIDL ON by default; PSDK_INSTALL_PATH and
 # C7X_MMA_TIDL_PATH both required (see Prerequisites -- no default SDK root)
 PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06 \
 C7X_MMA_TIDL_PATH=$HOME/ml/c7x-mma-tidl ./build.sh
@@ -339,7 +340,7 @@ TI_SYSCONFIG_ROOT=/opt/ti/sysconfig-1.28 \
 ./build.sh --board beagley-ai --tidl OFF --mmalib ON
 ```
 
-Output: `build/c7x_compute.out` (j722s-evm) or
+Output: `build/c7x_compute.out` (j722s) or
 `build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out` (beagley-ai, per
 the no-TIDL convention — plain `build-beagley-ai-4gb/c7x_compute.out` if
 someone builds it with `--tidl ON` instead, which the codegen-side
@@ -357,7 +358,7 @@ Rebuild required when:
 
 ```bash
 cd src/runtime/ti_dsp/firmware/c7x
-./deploy-c7x.sh --board j722s-evm dsp/build/c7x_compute.out                                     # am67a
+./deploy-c7x.sh --board j722s dsp/build-j722s-8gb/c7x_compute.out                                   # am67a
 ./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out   # beagley-ai (no-TIDL convention)
 ```
 
@@ -371,7 +372,7 @@ does *not* try `--stop`/`--start` itself (the kernel returns EBUSY while
 virtio vdev negotiation from the board's own autostart is still settling,
 with no reliable way to know when that window has passed), so a real reboot
 is required to activate a newly-copied image, not just `--restart`.
-The deploy host comes from `--board` alone (`j722s-evm` -> `am67a`, `beagley-ai` -> `beagley-ai`,
+The deploy host comes from `--board` alone (`j722s` -> `am67a`, `beagley-ai` -> `beagley-ai`,
 `am62d` -> `am62d`); there is no environment override. For a board under another name or address,
 add an SSH-config alias.
 
@@ -380,7 +381,7 @@ add an SSH-config alias.
 ```bash
 export TVM_HOME=/path/to/tvm        # required; cmake configure fails silently-ish without it (see gotcha)
 cd src/runtime/ti_dsp/firmware/c7x/arm
-./build.sh --board j722s-evm                                     # Cross-compile for aarch64 (am67a)
+./build.sh --board j722s                                     # Cross-compile for aarch64 (am67a)
 ./build.sh --board beagley-ai                                    # Same, cosmetic board-check define only
 ./build.sh --board beagley-ai deploy                             # SCP to that board's host
 ```
@@ -393,7 +394,7 @@ subcommand) build case: it only checks that `${BUILD_DIR}/c7x_compute`
 already exists, then `scp`s it — it never invokes `cmake`/`make`, no matter
 how stale that file is. Two ways this bites:
 
-1. Running `./build.sh --board j722s-evm deploy` alone, expecting it to
+1. Running `./build.sh --board j722s deploy` alone, expecting it to
    build-then-deploy in one shot, silently ships whatever binary is already
    sitting in `build/` — which may be days or weeks old.
 2. Chaining a plain build immediately before a deploy
@@ -457,7 +458,7 @@ through `tvm.relax.backend.tidl._gate.load_relax_so`, which re-opens the compile
 ```
 1. Python env (uv pip install)
 2. TVM core (ninja)
-3. DSP runtime (build_runtime.sh c7x_host, c7x), plus `tidl-tools` for j722s-evm
+3. DSP runtime (build_runtime.sh c7x_host, c7x), plus `tidl-tools` for j722s
 4. TIDL import library (build_j722s.sh)  [if using TIDL]
 5. Firmware (build.sh)
 6. Deploy firmware (deploy-c7x.sh) + reboot the board
@@ -483,13 +484,13 @@ export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS  # board-independent
 # env/-D for build_runtime.sh c7x and firmware/c7x/dsp/build.sh. --board only
 # picks the SDK-version subdir appended to it (see Prerequisites table).
 export PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_02_01_03  # beagley-ai
-# export PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06  # am67a/j722s-evm
+# export PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06  # am67a/j722s
 export TI_SYSCONFIG_ROOT=/opt/ti/sysconfig-1.28  # beagley-ai/11.02 SDK needs >=1.26.2
 
 export C7X_MMA_TIDL_PATH=$HOME/ml/c7x-mma-tidl   # not board-keyed; only needed when --tidl ON
 
 # The deploy/test host is not an env var: every script and the test harness map
-# --board to a host (j722s-evm -> am67a, beagley-ai -> beagley-ai, am62d -> am62d).
+# --board to a host (j722s -> am67a, beagley-ai -> beagley-ai, am62d -> am62d).
 ```
 
 ## Troubleshooting
@@ -508,14 +509,14 @@ export C7X_MMA_TIDL_PATH=$HOME/ml/c7x-mma-tidl   # not board-keyed; only needed 
 | `c7x_compute status` reports `Protocol mismatch` | The ARM client and firmware were built from different trees (firmware v4.x vs client v3.x) | Rebuild and deploy both from the same tree; then reboot the board |
 | Linker: `unresolved symbol` in DLOAD module | New runtime API not in firmware exports | Add to `dyn_loader.c`, rebuild firmware |
 | `ninja: error: build.ninja not found` | Never ran cmake | `cd build && cmake -G Ninja ..` |
-| `Error: MCU+ SDK for J722S version 11.02.01 requires at least version 1.26.2 of SysConfig` | Default/old `TI_SYSCONFIG_ROOT` (1.26.0) too old for the beagley-ai/11.02 SDK | `export TI_SYSCONFIG_ROOT=/opt/ti/sysconfig-1.28` (or newer); verified no MMU option-key drift vs 1.26.0 for the j722s-evm path |
+| `Error: MCU+ SDK for J722S version 11.02.01 requires at least version 1.26.2 of SysConfig` | Default/old `TI_SYSCONFIG_ROOT` (1.26.0) too old for the beagley-ai/11.02 SDK | `export TI_SYSCONFIG_ROOT=/opt/ti/sysconfig-1.28` (or newer); verified no MMU option-key drift vs 1.26.0 for the j722s path |
 | Firmware `dsp/CMakeLists.txt` fails with `No rule to make target .../build-c7x-beagley-ai-4gb/libtvm_dsp_runtime_c7x.a` | Runtime lib for that board+ddr combo not built yet | `build_runtime.sh c7x --board beagley-ai` first |
 | `remoteproc: bad phdr da 0x... / Boot failed: -22` when starting the DSP on a fresh board | Linux-side DTB overlay not enabled — not a CMake/build issue at all | See `relax-c7x:firmware` DTB overlay section |
 | cmake error mentioning `PSDK_INSTALL_PATH=` empty, or `MCU_PLUS_SDK_PATH not found` | `PSDK_INSTALL_PATH` was never exported — it has no default for either board | Export `PSDK_INSTALL_PATH` (or `MCU_PLUS_SDK_PATH`/`MMALIB_PATH` directly) before `build_runtime.sh c7x` or firmware `build.sh` |
 | `USE_TIDL_IMPORT=ON requires MMALIB ... forcing USE_TI_MMALIB=ON` (cmake STATUS, not an error) | Passed `--tidl ON --mmalib OFF`; TIDL's algo lib needs MMALIB symbols | Informational only — MMALIB gets force-enabled; pass `--mmalib ON` explicitly to avoid the surprise |
 | DLOAD load fails on the board with an unresolved-symbol error for `c7x_int8_max_pool_tidl` (no compile-time error) | Firmware was built `--tidl OFF` but the model was compiled without `-tidl-kernels=0` | Add `-tidl-kernels=0` to the c_static_lib target string for any board whose firmware has TIDL off (beagley-ai, by convention) |
 | ARM client behavior on the board doesn't match the source you just changed, `c7x_compute status` reports an unexpectedly old version, or a client/firmware protocol-version mismatch appears out of nowhere despite both being "just rebuilt" | `arm/build.sh <board> deploy` shipped a stale `build/c7x_compute` — `deploy` never builds, and an earlier bare build attempt may have failed silently on missing `TVM_HOME` | Run `./build.sh --board <X>` (no subcommand) on its own, confirm `Building CXX object`/`Build complete:` actually appeared, *then* run `./build.sh --board <X> deploy` separately — see the ARM Client section's gotcha |
-| `Error: --board <j722s-evm\|beagley-ai> is required` from a command copied from older docs/memory/scrollback that omitted `--board` | `--board` is a required flag on `build_runtime.sh`, both firmware `build.sh` scripts, `arm/build.sh`, and `deploy-c7x.sh` — there is no bare-invocation default | Add `--board j722s-evm` (or `beagley-ai`) explicitly; don't trust a remembered command that lacks it |
+| `Error: --board <j722s\|beagley-ai\|am62d> is required` from a command copied from older docs/memory/scrollback that omitted `--board` | `--board` is a required flag on `build_runtime.sh`, both firmware `build.sh` scripts, `arm/build.sh`, and `deploy-c7x.sh` — there is no bare-invocation default | Add `--board j722s` (or `beagley-ai`) explicitly; don't trust a remembered command that lacks it |
 
 ## Related Skills
 

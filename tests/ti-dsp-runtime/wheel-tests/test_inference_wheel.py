@@ -1,4 +1,4 @@
-"""Tests for the tvm-ti-c7x-inference (aarch64) wheel.
+"""Tests for the ti_tvm (aarch64) wheel.
 
 These tests verify the inference wheel's bundled artifacts and path
 resolution.  Tests that load libc7x_arm_runtime.so or run inference
@@ -124,7 +124,7 @@ def _find_inference_wheel():
         search_dirs.append(Path(tvm_home) / "packaging" / "ti_dsp" / "staging-arm64" / "dist")
         search_dirs.append(Path(tvm_home) / "artifacts")
     for d in search_dirs:
-        wheels = list(d.glob("tvm_ti_c7x_inference-*.whl")) if d.is_dir() else []
+        wheels = list(d.glob("ti_tvm-*aarch64.whl")) if d.is_dir() else []
         if wheels:
             return wheels[0]
     return None
