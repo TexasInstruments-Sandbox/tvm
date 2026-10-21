@@ -73,19 +73,6 @@ if [[ "$TIDL" != "ON" && "$TIDL" != "OFF" ]]; then
     exit 1
 fi
 
-if [[ -n "$TVM_BOARD" && "$TVM_BOARD" != "j722s-evm" && "$TVM_BOARD" != "beagley-ai" \
-      && "$TVM_BOARD" != "am62d" ]]; then
-    echo "ERROR: --board must be j722s-evm, beagley-ai or am62d (got: $TVM_BOARD)"
-    exit 1
-fi
-
-# am62d: x86 compile wheel only. Its inference wheel (arm64) has not been
-# validated on the board.
-if [[ "$TVM_BOARD" == "am62d" && "$TARGET" != "x86" ]]; then
-    echo "ERROR: --board am62d supports only --target x86"
-    exit 1
-fi
-
 # Board/ddr -> build-dir suffix, shared with build_runtime.sh and the
 # firmware/c7x/{dsp,arm} build scripts so this always agrees on where a
 # given board's artifacts live. RUNTIME_SUFFIX (board+ddr only) matches

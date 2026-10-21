@@ -8,6 +8,7 @@
 #   ./build_runtime.sh c7x              # Build C7x cross-compiled only
 #   ./build_runtime.sh c7x_host         # Build C7x host emulation only
 #   ./build_runtime.sh tidl-tools       # Stage the TIDL tools directory
+#                                       # (--board am62d for AM62D; default J722S)
 #   ./build_runtime.sh clean            # Remove all build directories
 #
 #   --board <j722s-evm|beagley-ai|am62d> # Target board (required for c7x)
@@ -26,9 +27,9 @@
 #   MCU_PLUS_SDK_PATH    - MCU+ SDK for J722S (required for c7x DMA; default
 #                          is board-dependent, see cmake/boards.cmake)
 #   C7X_MMA_TIDL_PATH    - built c7x-mma-tidl tree (tidl-tools only)
-#   PSDK_INSTALL_PATH    - TI Processor SDK RTOS for J722S (tidl-tools only)
+#   PSDK_INSTALL_PATH    - TI Processor SDK holding ivision/ (tidl-tools only)
 #   MMALIB_PATH          - MMALIB root (tidl-tools only; default derives from
-#                          PSDK_INSTALL_PATH)
+#                          PSDK_INSTALL_PATH and the board)
 #
 # tidl-tools stages python/tvm/data/ti_dsp/tidl, the TIDL tools directory the
 # TIDL offload flow reads (see packaging/ti_dsp/stage_tidl_tools.sh). These
@@ -52,6 +53,8 @@ while [ $# -gt 0 ]; do
         *) TARGET="$1"; shift ;;
     esac
 done
+
+NPROC=$(nproc 2>/dev/null || echo 8)
 
 # --- Board/ddr -> build-dir suffix ---
 # Shared with firmware/c7x/dsp/build.sh and firmware/c7x/arm/build.sh so
@@ -146,7 +149,7 @@ build_c7x() {
           -DTVM_DSP_DEVICE="$device" \
           $CMAKE_BOARD_ARGS \
           ..
-    cmake --build .
+    cmake --build . -j${NPROC}
     echo "Output: $SCRIPT_DIR/build-c7x${BUILD_SUFFIX}/libtvm_dsp_runtime_c7x.a"
     cd "$SCRIPT_DIR"
 }
@@ -157,7 +160,7 @@ build_c7x_host() {
     rm -rf "build-c7x-host${BUILD_SUFFIX}"
     mkdir "build-c7x-host${BUILD_SUFFIX}" && cd "build-c7x-host${BUILD_SUFFIX}"
     cmake -DTVM_DSP_TARGET=c7x_host $CMAKE_BOARD_ARGS ..
-    cmake --build .
+    cmake --build . -j${NPROC}
     echo "Output: $SCRIPT_DIR/build-c7x-host${BUILD_SUFFIX}/libtvm_dsp_runtime_c7x_host.a"
     cd "$SCRIPT_DIR"
 }
@@ -166,10 +169,11 @@ build_tidl_tools() {
     echo ""
     echo "=== Staging TIDL tools directory ==="
     : "${C7X_MMA_TIDL_PATH:?tidl-tools needs C7X_MMA_TIDL_PATH (a built c7x-mma-tidl tree)}"
-    : "${PSDK_INSTALL_PATH:?tidl-tools needs PSDK_INSTALL_PATH (TI Processor SDK RTOS for J722S)}"
+    : "${PSDK_INSTALL_PATH:?tidl-tools needs PSDK_INSTALL_PATH (TI Processor SDK holding ivision/)}"
     local mmalib_args=""
     [ -n "${MMALIB_PATH:-}" ] && mmalib_args="--mmalib $MMALIB_PATH"
-    # shellcheck disable=SC2086  # mmalib_args is "" or "--mmalib <path>"
+    [ "$TVM_BOARD" = "am62d" ] && mmalib_args="$mmalib_args --board am62d"
+    # shellcheck disable=SC2086  # mmalib_args is "" or flags with simple values
     bash "$SCRIPT_DIR/../../../packaging/ti_dsp/stage_tidl_tools.sh" \
         --c7x-mma-tidl "$C7X_MMA_TIDL_PATH" --psdk "$PSDK_INSTALL_PATH" $mmalib_args \
         "$SCRIPT_DIR/../../../python/tvm/data/ti_dsp/tidl"

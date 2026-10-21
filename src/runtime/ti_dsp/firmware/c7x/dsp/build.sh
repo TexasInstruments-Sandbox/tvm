@@ -66,6 +66,7 @@ done
 # BUILD_HOST_TOOLS=1; --tidl OFF, which still links the standalone kernels,
 # needs only the DSP libs that build produces by default.
 TVM_TIDL="${TVM_TIDL:-ON}"
+NPROC=$(nproc 2>/dev/null || echo 8)
 
 if [ -z "$TVM_BOARD" ]; then
     echo "Error: --board <j722s-evm|beagley-ai|am62d> is required" >&2
@@ -128,7 +129,7 @@ case "$SUBCOMMAND" in
         cd "${BUILD_DIR}"
         cmake -DUSE_TIDL_IMPORT=$TVM_TIDL -DUSE_TIDL_KERNELS=$TIDL_KERNELS \
             -DUSE_TI_MMALIB=${TVM_MMALIB:-OFF} $CMAKE_BOARD_ARGS ..
-        make VERBOSE=1
+        make VERBOSE=1 -j${NPROC}
         echo ""
         echo "Build complete: ${BUILD_DIR}/${FIRMWARE_NAME}"
         if [ "$TIDL_KERNELS" != "ON" ]; then

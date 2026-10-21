@@ -36,6 +36,8 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+NPROC=$(nproc 2>/dev/null || echo 8)
+
 if [ -z "$TVM_BOARD" ]; then
     echo "Error: --board <j722s-evm|beagley-ai|am62d> is required" >&2
     exit 1
@@ -76,7 +78,7 @@ case "$SUBCOMMAND" in
         mkdir -p "${BUILD_DIR}"
         cd "${BUILD_DIR}"
         cmake $CMAKE_BOARD_ARGS ..
-        make ${VERBOSE:+VERBOSE=1}
+        make ${VERBOSE:+VERBOSE=1} -j${NPROC}
         echo ""
         echo "Build complete:"
         echo "  ${BUILD_DIR}/c7x_compute"

@@ -19,14 +19,18 @@
 # tools and the host algo libraries match.
 #
 # Usage:
-#   stage_tidl_tools.sh --c7x-mma-tidl <tree> --psdk <psdk> [--mmalib <mmalib>] <dest>
+#   stage_tidl_tools.sh --c7x-mma-tidl <tree> --psdk <psdk> [--mmalib <mmalib>]
+#                       [--board <j722s-evm|am62d>] <dest>
 #
-#   --c7x-mma-tidl  c7x-mma-tidl tree, already built (build_j722s.sh)
-#   --psdk          TI Processor SDK RTOS for J722S (for ivision.h)
-#   --mmalib        MMALIB root (default: <psdk>/mmalib_11_02_00_06)
+#   --c7x-mma-tidl  c7x-mma-tidl tree, already built (build_j722s.sh, build_am62d.sh)
+#   --psdk          TI Processor SDK holding ivision/ (for ivision.h)
+#   --mmalib        MMALIB root (default: <psdk>/mmalib_11_02_00_06 for
+#                   j722s-evm, <psdk>/mmalib_12_01_00_09 for am62d)
+#   --board         j722s-evm (default) or am62d. am62d uses the AM62A TIDL PC
+#                   libs and the C7504 MMALIB x86 libs (plus perfEst).
 #
 # Needs TVM_HOME (the TVM source tree) and TI_CGT_C7000_PATH (the host
-# emulation headers the glue compiles against). J722S only.
+# emulation headers the glue compiles against).
 
 set -euo pipefail
 
@@ -36,21 +40,36 @@ TVM_HOME="${TVM_HOME:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 C7X_TIDL=""
 PSDK=""
 MMALIB=""
+BOARD="j722s-evm"
 DEST=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --c7x-mma-tidl) C7X_TIDL="$2"; shift 2 ;;
         --psdk) PSDK="$2"; shift 2 ;;
         --mmalib) MMALIB="$2"; shift 2 ;;
+        --board) BOARD="$2"; shift 2 ;;
         -*) echo "Unknown argument: $1" >&2; exit 1 ;;
         *) DEST="$1"; shift ;;
     esac
 done
 if [ -z "$C7X_TIDL" ] || [ -z "$PSDK" ] || [ -z "$DEST" ]; then
-    echo "Usage: $0 --c7x-mma-tidl <tree> --psdk <psdk> [--mmalib <mmalib>] <dest>" >&2
+    echo "Usage: $0 --c7x-mma-tidl <tree> --psdk <psdk> [--mmalib <mmalib>] [--board <j722s-evm|am62d>] <dest>" >&2
     exit 1
 fi
-MMALIB="${MMALIB:-$PSDK/mmalib_11_02_00_06}"
+case "$BOARD" in
+    j722s-evm|am62d) ;;
+    *) echo "ERROR: --board must be j722s-evm or am62d (got: $BOARD)" >&2; exit 1 ;;
+esac
+if [ "$BOARD" = "am62d" ]; then
+    # AM62D shares the TIDL device model with AM62A (c7x-mma-tidl build_am62d.sh).
+    TIDL_SOC_DIR="AM62A"; MMALIB_SILICON="C7504"; BUILD_HINT="build_am62d.sh"
+    MMALIB="${MMALIB:-$PSDK/mmalib_12_01_00_09}"
+    GLUE_BOARD_ARGS=(-DTVM_BOARD=am62d)
+else
+    TIDL_SOC_DIR="J722S"; MMALIB_SILICON="C7524"; BUILD_HINT="build_j722s.sh"
+    MMALIB="${MMALIB:-$PSDK/mmalib_11_02_00_06}"
+    GLUE_BOARD_ARGS=()
+fi
 
 check_file() {
     if [ ! -f "$1" ]; then
@@ -65,28 +84,30 @@ IMPORT_SOS="tidl_model_import_relax.so tidl_model_custom_import.so"
 TOOLS="$C7X_TIDL/ti_dl/test/PC_dsp_test_dl_algo.out
 $C7X_TIDL/ti_dl/utils/perfsim/ti_cnnperfsim.out
 $C7X_TIDL/ti_dl/test/testvecs/config/import/device_config.cfg"
-TIDL_PC_LIB_DIR="$C7X_TIDL/ti_dl/lib/J722S/PC/algo/release"
+TIDL_PC_LIB_DIR="$C7X_TIDL/ti_dl/lib/$TIDL_SOC_DIR/PC/algo/release"
 # Names and order match TIDL_PC_LIB_NAMES / MMALIB_HOST_LIB_NAMES in
 # tests/ti-dsp-runtime/dsp-cpp/CMakeLists.txt.
 TIDL_PC_LIBS="tidl_algo tidl_ref tidl_priv tidl_kernels tidl_avx_kernels tidl_custom"
-MMALIB_DIR="$MMALIB/lib/C7524/release"
+MMALIB_DIR="$MMALIB/lib/$MMALIB_SILICON/release"
 MMALIB_LIBS="mmalib_x86_64 mmalib_cn_x86_64 common_x86_64"
+# The C7504 libmmalib_x86_64.a references *_exec_perf symbols from perfEst.
+[ "$BOARD" = "am62d" ] && MMALIB_LIBS="$MMALIB_LIBS perfEst_x86_64"
 
 for f in $IMPORT_SOS; do
-    check_file "$IMPORT_OUT/$f" "Build c7x-mma-tidl first (build_j722s.sh)"
+    check_file "$IMPORT_OUT/$f" "Build c7x-mma-tidl first ($BUILD_HINT)"
 done
 for f in $TOOLS; do
-    check_file "$f" "Build c7x-mma-tidl first (build_j722s.sh)"
+    check_file "$f" "Build c7x-mma-tidl first ($BUILD_HINT)"
 done
 for l in $TIDL_PC_LIBS; do
-    check_file "$TIDL_PC_LIB_DIR/lib$l.a" "Build the c7x-mma-tidl J722S PC libs (build_j722s.sh)"
+    check_file "$TIDL_PC_LIB_DIR/lib$l.a" "Build the c7x-mma-tidl $TIDL_SOC_DIR PC libs ($BUILD_HINT)"
 done
 for l in $MMALIB_LIBS; do
     check_file "$MMALIB_DIR/lib$l.a" "Pass --mmalib <MMALIB root>"
 done
-check_file "$PSDK/ivision/ivision.h" "Pass --psdk <TI Processor SDK RTOS for J722S>"
+check_file "$PSDK/ivision/ivision.h" "Pass --psdk <TI Processor SDK holding ivision/>"
 
-echo ">>> Staging TIDL tools into $DEST"
+echo ">>> Staging TIDL tools into $DEST (board: $BOARD)"
 # Remove only what this script writes: in a wheel, <dest> is also the DSP
 # runtime's tidl/ directory and holds tidl_api.h, which the bridge includes.
 mkdir -p "$DEST"
@@ -118,7 +139,7 @@ GLUE_BUILD="$(mktemp -d)"
 trap 'rm -rf "$GLUE_BUILD"' EXIT
 if ! (cd "$GLUE_BUILD" && \
       cmake -DTVM_DSP_TARGET=c7x_host -DTVM_HOME="$TVM_HOME" \
-            -DCMAKE_BUILD_TYPE=Release -DUSE_TIDL=ON \
+            -DCMAKE_BUILD_TYPE=Release -DUSE_TIDL=ON ${GLUE_BOARD_ARGS[@]+"${GLUE_BOARD_ARGS[@]}"} \
             -DTIDL_GLUE_ONLY=ON -DTIDL_GLUE_C7X_MMA_TIDL="$C7X_TIDL" \
             -DTIDL_GLUE_IVISION="$PSDK/ivision" \
             -DGENERATED_CODE_DIR="$GLUE_BUILD" \

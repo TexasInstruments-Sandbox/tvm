@@ -11,7 +11,7 @@
 #
 # Usage:
 #   src/runtime/ti_dsp/build_all.sh --board <j722s-evm|beagley-ai|am62d>
-#       [--ddr <4gb|8gb>] [--wheels]
+#       [--ddr <4gb|8gb>] [--tidl <ON|OFF>] [--wheels]
 #
 # --wheels additionally builds the x86/arm64 packaging wheels. Off by
 # default: packaging/ti_dsp/build_wheel.sh predates --board support and
@@ -30,9 +30,10 @@
 # ON too). --wheels is rejected for am62d, whose arm64 inference wheel is
 # not validated.
 #
-# j722s-evm also stages the TIDL tools directory (build_runtime.sh
+# j722s-evm and am62d also stage the TIDL tools directory (build_runtime.sh
 # tidl-tools) that TIDL offload reads when compiling, from C7X_MMA_TIDL_PATH
-# and PSDK_INSTALL_PATH. It is J722S-only, so am62d skips it.
+# and PSDK_INSTALL_PATH. am62d needs the AM62A PC libs (build_am62d.sh) and
+# its MMALIB (MMALIB_PATH); beagley-ai has no TIDL, so it skips this step.
 
 set -euo pipefail
 
@@ -41,11 +42,13 @@ export TVM_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 TVM_BOARD=""
 TVM_DDR=""
+TVM_TIDL=""
 BUILD_WHEELS=0
 # Deliberately not the plain `build/` name, so this script never
 # collides with a developer's own native (non-container) TVM build in
 # the same bind-mounted repo.
 TVM_BUILD_DIR="build-ci-c7x"
+NPROC=$(nproc 2>/dev/null || echo 8)
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -53,8 +56,10 @@ while [ $# -gt 0 ]; do
         --board=*) TVM_BOARD="${1#*=}"; shift ;;
         --ddr) TVM_DDR="$2"; shift 2 ;;
         --ddr=*) TVM_DDR="${1#*=}"; shift ;;
+        --tidl) TVM_TIDL="$2"; shift 2 ;;
+        --tidl=*) TVM_TIDL="${1#*=}"; shift ;;
         --wheels) BUILD_WHEELS=1; shift ;;
-        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; exit 1 ;;
     esac
 done
@@ -64,21 +69,22 @@ if [ -z "$TVM_BOARD" ]; then
     exit 1
 fi
 
-if [ "$TVM_BOARD" = "am62d" ] && [ "$BUILD_WHEELS" -eq 1 ]; then
-    echo "Error: --wheels is not supported for --board am62d yet" >&2
+if [ -n "$TVM_TIDL" ] && [ "$TVM_TIDL" != "ON" ] && [ "$TVM_TIDL" != "OFF" ]; then
+    echo "Error: --tidl must be ON or OFF (got: $TVM_TIDL)" >&2
     exit 1
 fi
 
 DDR_ARGS=()
 [ -n "$TVM_DDR" ] && DDR_ARGS=(--ddr "$TVM_DDR")
 
-# beagley-ai and am62d need an explicit TIDL/MMALIB override: neither
-# offloads subgraphs to TIDL. am62d still links TIDL's standalone kernels,
-# which build.sh enables for it by default.
+# Explicit --tidl wins; otherwise only beagley-ai needs an override
+# (TIDL OFF). beagley-ai always links MMALIB directly.
 FW_TIDL_ARGS=()
-case "$TVM_BOARD" in
-    beagley-ai|am62d) FW_TIDL_ARGS=(--tidl OFF --mmalib ON) ;;
-esac
+if [ "$TVM_BOARD" = "beagley-ai" ]; then
+    FW_TIDL_ARGS=(--tidl "${TVM_TIDL:-OFF}" --mmalib ON)
+elif [ -n "$TVM_TIDL" ]; then
+    FW_TIDL_ARGS=(--tidl "$TVM_TIDL")
+fi
 
 # Speeds up repeat TVM core builds (e.g. the GitHub Actions wheel-build
 # workflow, which persists CCACHE_DIR across runs) wherever ccache
@@ -94,7 +100,7 @@ bash patches/apply.sh
 echo "=== [2/5] TVM core ==="
 mkdir -p "$TVM_BUILD_DIR"
 cp cmake/config.cmake "$TVM_BUILD_DIR/"
-( cd "$TVM_BUILD_DIR" && cmake -G Ninja "${CCACHE_ARGS[@]}" .. && ninja )
+( cd "$TVM_BUILD_DIR" && cmake -G Ninja "${CCACHE_ARGS[@]}" .. && ninja -j${NPROC} )
 
 echo "=== [3/5] DSP runtime (c7x_host, board-independent emulation) ==="
 # c7x_host is host emulation and does not depend on board identity; build it
@@ -107,9 +113,9 @@ echo "=== [3/5] DSP runtime (c7x_host, board-independent emulation) ==="
 echo "=== [4/5] DSP runtime (c7x, board=$TVM_BOARD) ==="
 ( cd src/runtime/ti_dsp && bash build_runtime.sh c7x --board "$TVM_BOARD" "${DDR_ARGS[@]}" )
 
-if [ "$TVM_BOARD" = "j722s-evm" ]; then
-    echo "=== [4b/5] TIDL tools directory ==="
-    ( cd src/runtime/ti_dsp && bash build_runtime.sh tidl-tools )
+if { [ "$TVM_BOARD" = "j722s-evm" ] || [ "$TVM_BOARD" = "am62d" ]; } && [ "$TVM_TIDL" != "OFF" ]; then
+    echo "=== [4b/5] TIDL tools directory (board=$TVM_BOARD) ==="
+    ( cd src/runtime/ti_dsp && bash build_runtime.sh tidl-tools --board "$TVM_BOARD" )
 fi
 
 echo "=== [5/5] Firmware + ARM client (board=$TVM_BOARD) ==="
