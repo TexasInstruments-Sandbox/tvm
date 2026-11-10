@@ -46,6 +46,7 @@ from . import _gate, output_info
 from . import tools as tidl_tools
 from .constant_chains import fold_constant_only_chains
 from .patterns import get_tidl_patterns
+from .visualize import visualize_relax_graph
 
 logger = logging.getLogger(__name__)
 
@@ -477,6 +478,11 @@ class TIDLOffloadCompiler:
           it to keep the artifacts.
         - ``num_subgraphs`` (int): Max subgraphs to offload (0 = unlimited)
         - ``calibration_data`` (dict): Calibration inputs for quantized models
+        - ``dump_ir_dir`` (str): Where :meth:`partition` writes the Relax IR
+          before and after partitioning (``before_partition.py`` and
+          ``after_partition.py``), and :meth:`compile` writes the module after
+          every other stage (``00_input.py`` ... ``05_after_fix_output_dtypes.py``).
+          Defaults to ``artifacts_dir``.
 
     Not thread-safe: the TIDL import library keeps process-global state, so
     run concurrent compiles in separate processes.
@@ -506,7 +512,46 @@ class TIDLOffloadCompiler:
         if allow_fn is None:
             _gate.require_library(self.config, self._artifacts_dir)
         with _gate.active_allow_fn(allow_fn):
-            return self._partition(mod)
+            result = self._partition(mod)
+        self._visualize_partition(result)
+        return result
+
+    def _visualize_partition(self, mod: IRModule) -> None:
+        """Write ``partitioned_relax.{dot,svg}`` (TIDL subgraphs boxed). Best effort."""
+        try:
+            d = self.config.get("dump_ir_dir") or self._artifacts_dir
+            os.makedirs(d, exist_ok=True)
+            svg = visualize_relax_graph(mod, os.path.join(d, "partitioned_relax"))
+            if svg:
+                logger.info("Wrote partition graph to %s", svg)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Partition graph visualization failed: %s", e)
+
+    def dump_ir(self, mod: IRModule, tag: str, dump_dir: Optional[str] = None) -> str:
+        """Write *mod* as TVMScript to ``<dump_dir>/<tag>.py``.
+
+        Parameters
+        ----------
+        mod : IRModule
+            Module to dump.
+        tag : str
+            File stem, e.g. ``"before_partition"``.
+        dump_dir : str, optional
+            Output directory; defaults to ``config["dump_ir_dir"]``, then
+            to the artifacts directory.
+
+        Returns
+        -------
+        str
+            Path of the written file.
+        """
+        dump_dir = dump_dir or self.config.get("dump_ir_dir") or self._artifacts_dir
+        os.makedirs(dump_dir, exist_ok=True)
+        path = os.path.join(dump_dir, f"{tag}.py")
+        with open(path, "w") as f:
+            f.write(mod.script(show_meta=False))
+        logger.info("Dumped Relax IR to %s", path)
+        return path
 
     def _partition(self, mod: IRModule) -> IRModule:
         """Partition the Relax IR into TIDL and non-TIDL subgraphs.
@@ -1075,12 +1120,18 @@ class TIDLOffloadCompiler:
         artifacts : dict
             TIDL artifacts ``{sg_name: {"net_bin": path, "io_bin": path}}``.
         """
+        self.dump_ir(mod, "00_input")
         mod = self.prepare(mod, params)
+        self.dump_ir(mod, "01_after_prepare")
         mod = self.partition(mod)
+        self.dump_ir(mod, "02_after_partition")
         mod, artifacts = self.tidl_import(mod)
+        self.dump_ir(mod, "03_after_tidl_import")
         failed = getattr(self, "_last_failed_subgraphs", set())
         mod = self.lower_tidl(mod, artifacts=artifacts, failed_subgraphs=failed)
+        self.dump_ir(mod, "04_after_lower_tidl")
         mod = self._fix_output_dtype_mismatches(mod, artifacts)
+        self.dump_ir(mod, "05_after_fix_output_dtypes")
         return mod, artifacts
 
     def _fix_output_dtype_mismatches(self, mod: IRModule, artifacts: Dict) -> IRModule:
