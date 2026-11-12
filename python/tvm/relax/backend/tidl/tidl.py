@@ -191,6 +191,75 @@ def _find_tidl_subgraphs(mod: IRModule):
     return result
 
 
+@mutator
+class _GlobalCallRenamer(PyExprMutator):
+    """Redirect calls from old GlobalVars to their renamed replacements."""
+
+    def __init__(self, mod, gvar_map):
+        super().__init__(mod)
+        self._gvar_map = gvar_map
+
+    def visit_call_(self, call: relax.Call) -> relax.Expr:  # pyright: ignore[reportIncompatibleMethodOverride]
+        visited = super().visit_call_(call)
+        if isinstance(visited, relax.Call) and isinstance(visited.op, relax.GlobalVar):
+            new_gv = self._gvar_map.get(visited.op.name_hint)
+            if new_gv is not None:
+                return relax.Call(new_gv, visited.args, visited.attrs, visited.ty_args)
+        return visited
+
+
+def _rename_tidl_subgraphs(mod: IRModule) -> IRModule:
+    """Rename each ``Codegen="tidl"`` function to ``tidl_subgraph_<idx>``.
+
+    After partitioning, each TIDL subgraph function is named after the
+    operators it fuses (for example ``fused_relax_nn_conv2d_..._tidl``).  Those
+    names are long and change whenever the fused operators change.  Later steps
+    (TIDL import, the partition visualizer, the lowered TIR stub, logs and
+    artifacts) refer to the same subgraph as ``tidl_subgraph_<idx>``, so one
+    subgraph can be matched across artifacts, and a TIDL import failure names
+    the subgraph that failed.
+
+    ``idx`` is the position among TIDL functions in module order (the same
+    numbering ``tidl_import`` and the partition visualizer use).  Idempotent:
+    already-renamed functions keep their names.
+    """
+    subgraphs = _find_tidl_subgraphs(mod)
+    if not subgraphs:
+        return mod
+    renames = {}
+    for idx, (gv, _) in enumerate(subgraphs):
+        new_name = f"tidl_subgraph_{idx}"
+        if gv.name_hint != new_name:
+            renames[gv.name_hint] = new_name
+    if not renames:
+        return mod
+    taken = {gv.name_hint for gv in _module_functions(mod)}
+    clash = set(renames.values()) & (taken - set(renames))
+    if clash:
+        raise ValueError(f"Cannot rename TIDL subgraphs: names already in use: {sorted(clash)}")
+
+    builder = relax.BlockBuilder()
+    gvar_map = {}
+    for gv, func in subgraphs:
+        new_name = renames.get(gv.name_hint)
+        if new_name is None:
+            continue
+        # MergeCompositeFunctions sets global_symbol to the old name, and
+        # BlockBuilder.finalize() (NormalizeGlobalVar) renames public functions
+        # back to their global_symbol, so it must follow the new name too.
+        new_func = func.with_attr("global_symbol", new_name)
+        gvar_map[gv.name_hint] = builder.add_func(new_func, new_name)
+    renamer = _GlobalCallRenamer(mod, gvar_map)
+    for gv, func in _module_functions(mod).items():
+        name = gv.name_hint
+        if name in gvar_map:
+            continue
+        if isinstance(func, relax.Function):
+            func = cast(relax.Function, renamer.visit_expr(func))
+        builder.add_func(func, name)
+    return builder.finalize()
+
+
 def _extract_composite_calls(func):
     """Walk SeqExpr bindings and return composite call triples.
 
@@ -512,7 +581,7 @@ class TIDLOffloadCompiler:
         if allow_fn is None:
             _gate.require_library(self.config, self._artifacts_dir)
         with _gate.active_allow_fn(allow_fn):
-            result = self._partition(mod)
+            result = _rename_tidl_subgraphs(self._partition(mod))
         self._visualize_partition(result)
         return result
 
@@ -2201,6 +2270,15 @@ class _TIDLCallReplacer(PyExprMutator):
         return call
 
 
+def _stub_name(func_name: str, idx: int) -> str:
+    """Name of the TIR stub for a lowered subgraph.
+
+    Partitioned functions are already called ``tidl_subgraph_<n>``; reuse that
+    name so it stays unique against fallback functions that keep theirs.
+    """
+    return func_name if func_name.startswith("tidl_subgraph_") else f"tidl_subgraph_{idx}"
+
+
 def _lower_tidl_pass(
     mod: IRModule,
     failed_subgraphs=None,
@@ -2249,7 +2327,7 @@ def _lower_tidl_pass(
     tir_stubs = {}
     for idx, (name, (gv, func, input_sinfos, output_sinfo)) in enumerate(success_funcs.items()):
         sg_id = (artifacts or {}).get(name, {}).get("sg_id", idx)
-        sg_name = f"tidl_subgraph_{idx}"
+        sg_name = _stub_name(name, idx)
         tir_func = _make_tidl_tir_stub(sg_name, input_sinfos, output_sinfo, sg_id=sg_id)
         tir_stubs[name] = (tir_func, sg_name, input_sinfos, output_sinfo)
 
@@ -2323,7 +2401,7 @@ def _lower_tidl_pass(
     # than a compile error.
     storage_bytes = {}
     for idx, name in enumerate(success_funcs):
-        sg_name = f"tidl_subgraph_{idx}"
+        sg_name = _stub_name(name, idx)
         art = (artifacts or {}).get(name)
         if art is None:
             continue

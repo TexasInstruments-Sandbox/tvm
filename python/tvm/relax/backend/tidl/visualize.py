@@ -42,16 +42,16 @@ _INPUT_FILL = "#fff2cc"
 def _sinfo_label(var) -> str:
     """Short ``(1,64,56,56) f32`` style label for a Var's struct info."""
     try:
-        sinfo = var.struct_info
+        sinfo = var.ty
     except Exception:  # noqa: BLE001
         return ""
-    if isinstance(sinfo, relax.TensorStructInfo):
+    if isinstance(sinfo, relax.TensorType):
         dt = str(sinfo.dtype).replace("float", "f").replace("uint", "u").replace("int", "i")
         if sinfo.shape is None:
             return dt
         dims = ",".join(str(getattr(d, "value", d)) for d in sinfo.shape.values)
         return f"({dims}) {dt}"
-    if isinstance(sinfo, relax.TupleStructInfo):
+    if isinstance(sinfo, relax.TupleType):
         return f"Tuple[{len(sinfo.fields)}]"
     return ""
 
@@ -62,7 +62,7 @@ def _op_name(call: relax.Call, local_fns: Dict) -> str:
         fn = local_fns.get(op)
         if fn is not None and fn.attrs and "Composite" in fn.attrs:
             return str(fn.attrs["Composite"])
-        return str(op.name_hint)
+        return str(op.name)
     if isinstance(op, relax.GlobalVar):
         return str(op.name_hint)
     if isinstance(op, relax.ExternFunc):
@@ -110,7 +110,7 @@ class _Builder:
 
     def _node(self, nid, title, sub, fill, indent, border="#555555", tooltip=""):
         label = f"<<b>{html.escape(title)}</b>"
-        for line in sub:
+        for line in filter(None, sub):
             label += f'<br/><font point-size="9">{html.escape(line)}</font>'
         label += ">"
         self.lines.append(
@@ -214,7 +214,7 @@ class _Builder:
         self.lines.append('  edge [color="#666666"];')
         for p in main.params:
             nid = self._id()
-            self._node(nid, f"Input: {p.name_hint}", [_sinfo_label(p)], _INPUT_FILL, "  ")
+            self._node(nid, f"Input: {p.name}", [_sinfo_label(p)], _INPUT_FILL, "  ")
             self.lines[-1] = self.lines[-1].replace("rounded,filled", "filled")
             env[p] = [nid]
         outs, _ = self._walk(main, env, False, "  ")
