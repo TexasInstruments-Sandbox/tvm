@@ -22,6 +22,8 @@
 #   bash packaging/ti_dsp/build_wheel.sh --tidl OFF              # x86 wheel, no TIDL
 #   bash packaging/ti_dsp/build_wheel.sh --target arm64 \
 #        --board beagley-ai --tidl OFF --mmalib ON              # beagley-ai inference wheel
+#   bash packaging/ti_dsp/build_wheel.sh --board am62d \
+#        --tidl OFF --mmalib ON                                 # am62d compile wheel (x86 only)
 #
 # --board/--ddr (default: j722s-evm/8gb, same as the underlying build
 # scripts) select which board's pre-built artifacts get packaged -- see
@@ -71,8 +73,16 @@ if [[ "$TIDL" != "ON" && "$TIDL" != "OFF" ]]; then
     exit 1
 fi
 
-if [[ -n "$TVM_BOARD" && "$TVM_BOARD" != "j722s-evm" && "$TVM_BOARD" != "beagley-ai" ]]; then
-    echo "ERROR: --board must be j722s-evm or beagley-ai (got: $TVM_BOARD)"
+if [[ -n "$TVM_BOARD" && "$TVM_BOARD" != "j722s-evm" && "$TVM_BOARD" != "beagley-ai" \
+      && "$TVM_BOARD" != "am62d" ]]; then
+    echo "ERROR: --board must be j722s-evm, beagley-ai or am62d (got: $TVM_BOARD)"
+    exit 1
+fi
+
+# am62d: x86 compile wheel only. Its inference wheel (arm64) has not been
+# validated on the board.
+if [[ "$TVM_BOARD" == "am62d" && "$TARGET" != "x86" ]]; then
+    echo "ERROR: --board am62d supports only --target x86"
     exit 1
 fi
 

@@ -5,9 +5,11 @@
 //
 // BOARD=am62d builds the AM62D firmware without TIDL (--tidl OFF
 // --mmalib ON) and runs only the suites that have passed on that board:
-// MMALIB, quantized --mmalib and the c7x_dload quick tier. TIDL, wheels,
-// PT2E, SmolLM and the full tiers are skipped there (env.BOARD != 'am62d'
-// in their when blocks).
+// MMALIB, quantized --mmalib and the c7x_dload quick tier. TIDL, the arm64
+// wheel, wheel tests, PT2E, SmolLM and the full tiers are skipped there
+// (env.BOARD != 'am62d' in their when blocks). Run am62d from its own job
+// (BOARD defaulted to am62d) so its workspace, .venv and cycles history are
+// not shared with j722s-evm.
 //
 // Jenkins setup:
 //   1. Install plugins: Pipeline, JUnit, Lockable Resources,
@@ -363,13 +365,27 @@ pipeline {
                 }
 
                 stage('Build & Install Wheels') {
-                    when {
-                        expression { return env.BOARD != 'am62d' }
-                    }
                     steps {
+                        // The tests import tvm from the x86 wheel installed into
+                        // .venv, not from python/, so it has to be rebuilt on
+                        // every board, or a run tests the last build's code.
+                        // am62d: x86 only (its arm64 inference wheel is not
+                        // validated), packaged --tidl OFF --mmalib ON to match
+                        // its firmware.
+                        script {
+                            if (env.BOARD == 'am62d') {
+                                sh '''
+                                    bash packaging/ti_dsp/build_wheel.sh --target x86 \
+                                        --board am62d ${FW_TIDL_ARGS}
+                                '''
+                            } else {
+                                sh '''
+                                    bash packaging/ti_dsp/build_wheel.sh --target x86
+                                    bash packaging/ti_dsp/build_wheel.sh --target arm64
+                                '''
+                            }
+                        }
                         sh '''
-                            bash packaging/ti_dsp/build_wheel.sh --target x86
-                            bash packaging/ti_dsp/build_wheel.sh --target arm64
                             uv pip install --force-reinstall --no-deps \
                                 packaging/ti_dsp/staging-x86/dist/tvm_ti_c7x_compile-*.whl
                         '''
@@ -425,15 +441,15 @@ pipeline {
                 }
 
                 stage('Archive Build Artifacts') {
-                    when {
-                        expression { return env.BOARD != 'am62d' }
-                    }
                     steps {
+                        // am62d builds no arm64 wheel (see Build & Install Wheels).
                         sh '''
                             rm -rf artifacts
                             mkdir -p artifacts
                             cp packaging/ti_dsp/staging-x86/dist/tvm_ti_c7x_compile-*.whl    artifacts/
-                            cp packaging/ti_dsp/staging-arm64/dist/tvm_ti_c7x_inference-*.whl artifacts/
+                            if [ "${BOARD}" != "am62d" ]; then
+                                cp packaging/ti_dsp/staging-arm64/dist/tvm_ti_c7x_inference-*.whl artifacts/
+                            fi
                         '''
                         archiveArtifacts artifacts: 'artifacts/**', fingerprint: true
                     }
