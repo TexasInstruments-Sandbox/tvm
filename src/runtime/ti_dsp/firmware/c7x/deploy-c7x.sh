@@ -43,8 +43,11 @@ esac
 # Load shared helpers (ssh_cmd, find_rproc, colors)
 source "$SCRIPT_DIR/common.sh"
 
-# Configuration
-FIRMWARE_NAME="j722s-c71_0-fw"
+# Configuration: the remoteproc firmware name the board's kernel boots.
+case "$TVM_BOARD" in
+    am62d) FIRMWARE_NAME="am62d-c71_0-fw" ;;
+    *)     FIRMWARE_NAME="j722s-c71_0-fw" ;;
+esac
 FIRMWARE_PATH="/lib/firmware/${FIRMWARE_NAME}"
 
 info() { echo -e "${GREEN}[INFO]${NC} $*"; }
@@ -153,7 +156,7 @@ deploy_firmware() {
 }
 
 usage() {
-    echo "Deploy C7x firmware to AM67A via Linux remoteproc"
+    echo "Deploy C7x firmware to AM67A/AM62D via Linux remoteproc"
     echo ""
     echo "Usage:"
     echo "  $0 <firmware.out> [--trace]   Deploy firmware and optionally show trace"
@@ -163,9 +166,10 @@ usage() {
     echo "  $0 --status                   Show remoteproc status"
     echo "  $0 --trace                    Show trace buffer"
     echo ""
-    echo "  --board <j722s-evm|beagley-ai>  Target board (required)"
-    echo "                                  Selects the deploy host:"
-    echo "                                  beagley-ai -> beagley-ai, else am67a."
+    echo "  --board <j722s-evm|beagley-ai|am62d>  Target board (required)"
+    echo "                                  Selects the deploy host and firmware name:"
+    echo "                                  beagley-ai -> beagley-ai, am62d -> am62d"
+    echo "                                  (am62d-c71_0-fw), else am67a."
     echo "                                  If reachable under a different name,"
     echo "                                  add an SSH-config alias instead."
     echo ""
