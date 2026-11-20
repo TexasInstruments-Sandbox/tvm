@@ -92,6 +92,13 @@ case "$SUBCOMMAND" in
         fi
         echo "Deploying to ${TARGET_HOST}..."
         scp "${BUILD_DIR}/c7x_compute" "${TARGET_HOST}:/usr/local/bin/"
+        # Remove both library names first: scp follows an existing symlink,
+        # so a board where .so links to .so.1 would get the library written
+        # into .so.1, and the ln -sf below would then fail with "are the
+        # same file".
+        ssh "${TARGET_HOST}" \
+            "rm -f /usr/local/lib/libc7x_arm_runtime.so \
+                   /usr/local/lib/libc7x_arm_runtime.so.1"
         scp "${BUILD_DIR}/libc7x_arm_runtime.so" "${TARGET_HOST}:/usr/local/lib/"
         # c7x_runtime.h is intentionally not deployed to /usr/local/include —
         # C++ consumers resolve it from the tvm-ti-c7x-inference wheel
@@ -110,6 +117,20 @@ case "$SUBCOMMAND" in
              ln -sf /usr/local/lib/libc7x_arm_runtime.so \
                     /usr/local/lib/libc7x_arm_runtime.so.1 && \
              ldconfig"
+        # ldconfig repoints .so.1 at whichever file in /usr/local/lib carries
+        # the libc7x_arm_runtime.so.1 SONAME, so a stray old copy there (e.g.
+        # libc7x_arm_runtime.so.1.bak) silently wins over the library just
+        # deployed, and c7x_compute then reports a protocol mismatch with
+        # the firmware. Fail here instead.
+        LINK_TARGET=$(ssh "${TARGET_HOST}" \
+            "readlink -f /usr/local/lib/libc7x_arm_runtime.so.1")
+        if [ "${LINK_TARGET}" != "/usr/local/lib/libc7x_arm_runtime.so" ]; then
+            echo "Error: libc7x_arm_runtime.so.1 resolves to ${LINK_TARGET}," >&2
+            echo "  not the deployed /usr/local/lib/libc7x_arm_runtime.so." >&2
+            echo "  Remove the other copy with that SONAME from /usr/local/lib" >&2
+            echo "  on ${TARGET_HOST} and deploy again." >&2
+            exit 1
+        fi
         echo "Deployed to ${TARGET_HOST}:"
         echo "  /usr/local/bin/c7x_compute"
         echo "  /usr/local/lib/libc7x_arm_runtime.so"
