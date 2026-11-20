@@ -3,6 +3,12 @@
 // Builds all TVM artifacts for AM67A, deploys firmware, and runs
 // the full DSP + TIDL test matrix on host emulation and hardware.
 //
+// BOARD=am62d builds the AM62D firmware without TIDL (--tidl OFF
+// --mmalib ON) and runs only the suites that have passed on that board:
+// MMALIB, quantized --mmalib and the c7x_dload quick tier. TIDL, wheels,
+// PT2E, SmolLM and the full tiers are skipped there (env.BOARD != 'am62d'
+// in their when blocks).
+//
 // Jenkins setup:
 //   1. Install plugins: Pipeline, JUnit, Lockable Resources,
 //      Timestamper, Build Timeout, Pipeline Stage View, Copy Artifact
@@ -83,7 +89,7 @@ pipeline {
         )
         choice(
             name: 'BOARD',
-            choices: ['j722s-evm', 'beagley-ai'],
+            choices: ['j722s-evm', 'beagley-ai', 'am62d'],
             description: 'Target board for hardware build/deploy/test stages'
         )
         booleanParam(
@@ -174,8 +180,10 @@ pipeline {
         no_proxy                       = 'ti.com,.ti.com,localhost,127.0.0.1'
         TI_CGT_C7000_PATH             = '/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS'
         TI_SYSCONFIG_ROOT              = '/opt/ti/sysconfig'
-        PSDK_INSTALL_PATH              = '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06'
-        MCU_PLUS_SDK_PATH              = '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12'
+        // AM62D: the FreeRTOS SDK installed on this node, which differs from
+        // boards.cmake's am62d default (12.02). MMALIB_PATH is set in Init.
+        PSDK_INSTALL_PATH              = "${params.BOARD == 'am62d' ? '/opt/ti/am62d' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06'}"
+        MCU_PLUS_SDK_PATH              = "${params.BOARD == 'am62d' ? '/opt/ti/am62d/freertos_sdk_am62dx_12_00_00_12' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12'}"
         C7X_MMA_TIDL_PATH             = "${WORKSPACE}/c7x-mma-tidl"
         // pytest-isolate defaults its state file to /tmp, shared across all
         // users on this build machine -- a stale file left by one user's
@@ -185,7 +193,7 @@ pipeline {
         // Scope it to this build's own workspace instead.
         PYTEST_ISOLATE_STATE_FOLDER    = "${WORKSPACE}/results"
         BOARD                          = "${params.BOARD}"
-        BOARD_TARGET_HOST              = "${params.BOARD == 'beagley-ai' ? 'beagley-ai' : 'am67a'}"
+        BOARD_TARGET_HOST              = "${params.BOARD == 'beagley-ai' ? 'beagley-ai' : (params.BOARD == 'am62d' ? 'am62d' : 'am67a')}"
         ENABLE_SDK_11_0_COMPATIBILITY  = '1'
         SMOLLM_MODEL_DIR               = "${HOME}/.cache/smollm/SmolLM-135M-Instruct"
         TIDL_BRANCH                    = "${params.TIDL_BRANCH}"
@@ -204,6 +212,21 @@ pipeline {
                 script {
                     if (params.KEEP_TEMP_DIRS) {
                         env.DSP_KEEP_TEMP = '1'
+                    }
+                    // beagley-ai has no TIDL algo libs linked, and am62d is
+                    // validated without them (it would need the AM62A libs
+                    // from c7x-mma-tidl/build_am62d.sh) -- see AGENTS.md's
+                    // board convention and relax-c7x:build.
+                    // j722s-evm uses build.sh's own default (--tidl ON,
+                    // forces --mmalib ON). Set here, not in the firmware
+                    // stage, because Deploy resolves the same build dir.
+                    env.FW_TIDL_ARGS = (params.BOARD in ['beagley-ai', 'am62d']) ? '--tidl OFF --mmalib ON' : ''
+                    // MMALIB 11.02 is what is installed for am62d (the
+                    // boards.cmake default is 12.01). Only set it there: an
+                    // empty MMALIB_PATH would override the other boards'
+                    // MMALIB root in dsp-cpp/CMakeLists.txt.
+                    if (params.BOARD == 'am62d') {
+                        env.MMALIB_PATH = '/opt/ti/am62d/mmalib_11_02_00_06'
                     }
                 }
             }
@@ -269,6 +292,9 @@ pipeline {
                 }
 
                 stage('Clone c7x-mma-tidl') {
+                    when {
+                        expression { return env.BOARD != 'am62d' }
+                    }
                     steps {
                         sh '''
                             if [ -d c7x-mma-tidl/.git ]; then
@@ -288,6 +314,9 @@ pipeline {
                 }
 
                 stage('TIDL Build (c7x-mma-tidl)') {
+                    when {
+                        expression { return env.BOARD != 'am62d' }
+                    }
                     steps {
                         // build_j722s.sh defaults TVM_HOME/RELAX_TVM_HOME to ~/ml/tvm;
                         // the Relax importer must be built against this workspace's
@@ -301,6 +330,9 @@ pipeline {
                 }
 
                 stage('TIDL Tools Directory') {
+                    when {
+                        expression { return env.BOARD != 'am62d' }
+                    }
                     steps {
                         // Stages python/tvm/data/ti_dsp/tidl, the TIDL tools
                         // directory every TIDL compile reads; the x86 wheel
@@ -314,12 +346,6 @@ pipeline {
 
                 stage('C7x Firmware') {
                     steps {
-                        script {
-                            // beagley-ai has no TIDL algo libs linked -- see AGENTS.md's
-                            // board convention and relax-c7x:build. j722s-evm uses
-                            // build.sh's own default (--tidl ON, forces --mmalib ON).
-                            env.FW_TIDL_ARGS = (params.BOARD == 'beagley-ai') ? '--tidl OFF --mmalib ON' : ''
-                        }
                         sh '''
                             cd src/runtime/ti_dsp/firmware/c7x/dsp
                             ./build.sh --board ${BOARD} ${FW_TIDL_ARGS}
@@ -337,6 +363,9 @@ pipeline {
                 }
 
                 stage('Build & Install Wheels') {
+                    when {
+                        expression { return env.BOARD != 'am62d' }
+                    }
                     steps {
                         sh '''
                             bash packaging/ti_dsp/build_wheel.sh --target x86
@@ -347,7 +376,7 @@ pipeline {
                     }
                 }
 
-                stage('Deploy to AM67A') {
+                stage('Deploy to Board') {
                     when {
                         expression { return !params.SKIP_DEPLOY }
                     }
@@ -365,9 +394,12 @@ pipeline {
                             ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
                                 root@${BOARD_TARGET_HOST} true
                         '''
+                        // build.sh deploy finds the firmware in the same
+                        // build-<board>[-tidl-*-mmalib-*] dir the C7x Firmware
+                        // stage wrote, so pass it the same flags.
                         sh '''
-                            cd src/runtime/ti_dsp/firmware/c7x
-                            ./deploy-c7x.sh --board ${BOARD} dsp/build/c7x_compute.out
+                            cd src/runtime/ti_dsp/firmware/c7x/dsp
+                            ./build.sh --board ${BOARD} ${FW_TIDL_ARGS} deploy
                         '''
                         sh '''
                             cd src/runtime/ti_dsp/firmware/c7x/arm
@@ -393,6 +425,9 @@ pipeline {
                 }
 
                 stage('Archive Build Artifacts') {
+                    when {
+                        expression { return env.BOARD != 'am62d' }
+                    }
                     steps {
                         sh '''
                             rm -rf artifacts
@@ -416,6 +451,9 @@ pipeline {
             failFast true
             parallel {
                 stage('c7x_host Quick') {
+                    when {
+                        expression { return env.BOARD != 'am62d' }
+                    }
                     steps {
                         sh '''
                             mkdir -p results
@@ -431,7 +469,7 @@ pipeline {
 
                 stage('c7x_host Full') {
                     when {
-                        expression { return !params.SKIP_LONG_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_LONG_TESTS) }
                     }
                     steps {
                         sh '''
@@ -447,6 +485,9 @@ pipeline {
                 }
 
                 stage('Unit Tests') {
+                    when {
+                        expression { return env.BOARD != 'am62d' }
+                    }
                     steps {
                         sh '''
                             mkdir -p results
@@ -464,11 +505,17 @@ pipeline {
                         expression { return !params.SKIP_MMALIB_TESTS }
                     }
                     steps {
+                        script {
+                            // am62d: the quick tier (all passed), linked
+                            // against the C7504 MMALIB host libs via --board.
+                            env.MMALIB_BOARD_ARGS = (env.BOARD == 'am62d') ? '-m quick --board am62d' : ''
+                        }
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
                             pytest -p no:tvm.testing.plugin --rootdir=. mmalib-tests/ \
                                 --dsp-mode=c7x_host \
+                                ${MMALIB_BOARD_ARGS} \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/mmalib_host.xml
                         '''
@@ -477,7 +524,7 @@ pipeline {
 
                 stage('PT2E Host') {
                     when {
-                        expression { return !params.SKIP_PT2E_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_PT2E_TESTS) }
                     }
                     steps {
                         sh '''
@@ -494,6 +541,12 @@ pipeline {
 
                 stage('Quantized Host') {
                     steps {
+                        script {
+                            // am62d is only validated with MMALIB; the
+                            // torchvision sweep has not run there.
+                            env.QUANT_HOST_BOARD_ARGS = (env.BOARD == 'am62d') ?
+                                '--board am62d --mmalib --ignore=quantized/test_quantized_torchvision.py' : ''
+                        }
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
@@ -501,6 +554,7 @@ pipeline {
                                 --dsp-mode=c7x_host \
                                 --ignore=quantized/test_quantized_inception_v3.py \
                                 --ignore=quantized/test_quantized_resnext101.py \
+                                ${QUANT_HOST_BOARD_ARGS} \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/quantized_host.xml
                         '''
@@ -513,7 +567,7 @@ pipeline {
                 // trigger hardware tests concurrently with c7x_dload.
                 stage('TIDL Host Quick') {
                     when {
-                        expression { return !params.SKIP_TIDL_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_TIDL_TESTS) }
                     }
                     steps {
                         sh '''
@@ -533,7 +587,7 @@ pipeline {
 
                 stage('TIDL Host Full') {
                     when {
-                        expression { return !params.SKIP_LONG_TESTS && !params.SKIP_TIDL_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_LONG_TESTS && !params.SKIP_TIDL_TESTS) }
                     }
                     steps {
                         sh '''
@@ -612,7 +666,7 @@ pipeline {
 
                 stage('Wheel Tests') {
                     when {
-                        expression { return !params.SKIP_WHEEL_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_WHEEL_TESTS) }
                     }
                     steps {
                         sh '''
@@ -628,6 +682,12 @@ pipeline {
 
                 stage('c7x_dload Quick') {
                     steps {
+                        script {
+                            // am62d: no --board-target, so the remote
+                            // test_c7x_vm_dsp tests (not yet run on am62d)
+                            // skip as they do in a local run.
+                            env.BOARD_TARGET_ARGS = (env.BOARD == 'am62d') ? '' : "--board-target=${env.BOARD_TARGET_HOST}"
+                        }
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
@@ -635,7 +695,7 @@ pipeline {
                                 -m "quick and not c66x_only" \
                                 --dsp-mode=c7x_dload \
                                 --board ${BOARD} \
-                                --board-target=${BOARD_TARGET_HOST} \
+                                ${BOARD_TARGET_ARGS} \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/c7x_dload_quick.xml
                         '''
@@ -644,7 +704,7 @@ pipeline {
 
                 stage('c7x_dload Full') {
                     when {
-                        expression { return !params.SKIP_LONG_TESTS && !params.SKIP_DSP_FULL_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_LONG_TESTS && !params.SKIP_DSP_FULL_TESTS) }
                     }
                     options {
                         timeout(time: 4, unit: 'HOURS')
@@ -669,12 +729,17 @@ pipeline {
                         expression { return !params.SKIP_MMALIB_TESTS }
                     }
                     steps {
+                        script {
+                            // am62d: the quick tier, which has passed there.
+                            env.MMALIB_DLOAD_ARGS = (env.BOARD == 'am62d') ? '-m quick' : ''
+                        }
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
                             pytest -p no:tvm.testing.plugin --rootdir=. mmalib-tests/ \
                                 --dsp-mode=c7x_dload \
                                 --board ${BOARD} \
+                                ${MMALIB_DLOAD_ARGS} \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/mmalib_dload.xml
                         '''
@@ -683,7 +748,7 @@ pipeline {
 
                 stage('PT2E c7x_dload') {
                     when {
-                        expression { return !params.SKIP_PT2E_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_PT2E_TESTS) }
                     }
                     steps {
                         sh '''
@@ -701,7 +766,7 @@ pipeline {
 
                 stage('Quantized c7x_dload') {
                     when {
-                        expression { return !params.SKIP_QUANTIZED_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_QUANTIZED_TESTS) }
                     }
                     steps {
                         // InceptionV3/ResNeXt101 excluded here (but not from the
@@ -730,6 +795,13 @@ pipeline {
                         expression { return !params.SKIP_MMALIB_TESTS && !params.SKIP_QUANTIZED_TESTS }
                     }
                     steps {
+                        script {
+                            // am62d: the 8 per-model files (13 models) have
+                            // passed; the torchvision sweep has not been run.
+                            // resnext101 is the largest at ~90 MB of the
+                            // 112 MB DDR pool.
+                            env.QUANT_DLOAD_ARGS = (env.BOARD == 'am62d') ? '--ignore=quantized/test_quantized_torchvision.py' : ''
+                        }
                         sh '''
                             mkdir -p results
                             cd tests/ti-dsp-runtime
@@ -738,6 +810,7 @@ pipeline {
                                 --board ${BOARD} \
                                 --mmalib \
                                 --isolate \
+                                ${QUANT_DLOAD_ARGS} \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/quantized_mmalib_dload.xml
                         '''
@@ -746,7 +819,7 @@ pipeline {
 
                 stage('SmolLM Chat e2e') {
                     when {
-                        expression { return !params.SKIP_SMOLLM_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_SMOLLM_TESTS) }
                     }
                     options {
                         timeout(time: 30, unit: 'MINUTES')
@@ -767,7 +840,7 @@ pipeline {
 
                 stage('TIDL HW Quick') {
                     when {
-                        expression { return !params.SKIP_TIDL_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_TIDL_TESTS) }
                     }
                     steps {
                         sh '''
@@ -785,7 +858,7 @@ pipeline {
 
                 stage('TIDL HW Full') {
                     when {
-                        expression { return !params.SKIP_LONG_TESTS && !params.SKIP_TIDL_TESTS }
+                        expression { return env.BOARD != 'am62d' && (!params.SKIP_LONG_TESTS && !params.SKIP_TIDL_TESTS) }
                     }
                     options {
                         timeout(time: 3, unit: 'HOURS')
