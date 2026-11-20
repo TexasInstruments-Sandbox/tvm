@@ -108,7 +108,7 @@ for the codegen side of `tidl-kernels`.
 
 | Component | Path / Version |
 |-----------|---------------|
-| TI C7000 compiler | `TI_CGT_C7000_PATH` (ti-cgt-c7000 6.2.1.LTS; board-independent) |
+| TI C7000 compiler | `TI_CGT_C7000_PATH` (ti-cgt-c7000 v6.2.1+ LTS; board-independent) |
 | TI SysConfig | `TI_SYSCONFIG_ROOT` (default `/opt/ti/sysconfig-1.28`; **1.26.0 is too old** — the beagley-ai/11.02 SDK sysconfig run fails outright below 1.26.2) |
 | TI MCU+ SDK | `MCU_PLUS_SDK_PATH` — derived from `PSDK_INSTALL_PATH` + per-board subdir: j722s-evm→`mcu_plus_sdk_j722s_11_00_00_12`, beagley-ai→`mcu_plus_sdk_j722s_11_02_01_05`, am62d→`freertos_sdk_am62dx_12_02_00_00` (the FreeRTOS SDK, same layout) |
 | TI Processor SDK RTOS | `PSDK_INSTALL_PATH` — **no default, must always be exported** (see AGENTS.md); on this dev machine: j722s-evm→`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06`, beagley-ai→`/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_02_01_03` |

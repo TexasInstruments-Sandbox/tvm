@@ -201,3 +201,40 @@ def test_oc_tiled_kernel_call_keeps_status_check():
     total, checked = _extern_calls(mod_after["mmalib_conv2d"], ("mmalib_conv2d_i8_sliced",))
     assert total == 1, f"expected the OC-tiled path to emit one sliced call, found {total}"
     assert checked == 1, "mmalib_conv2d_i8_sliced is emitted without its status check"
+
+
+def _l2_alloc_sizes(mod):
+    sizes = []
+
+    def _visit(node):
+        if (
+            node.op.same_as(tvm.ir.Op.get("tirx.call_extern"))
+            and isinstance(node.args[0], tvm.ir.StringImm)
+            and node.args[0].value == "tvm_l2_alloc"
+        ):
+            sizes.append(int(node.args[1].value))
+
+    for _, func in mod.functions.items():
+        tvm_ffi.structural_walk(func.body, (tvm.ir.Call, _visit), order="post")
+    return sizes
+
+
+@pytest.mark.parametrize("device", ["j722s", "am62d"])
+def test_c7x_pipeline_l2_plan_fits_target_l2(device):
+    """The c7x TIR pipeline must size MMALIB's L2 prefetch from the target's
+    l2-sram-size. It used InjectMMALIBDMA's fixed 384 KB budget, so on AM62D
+    (240 KB of L2) the plan overflowed and the bump allocator moved the
+    buffers to DDR, a workspace allocation the generated code never frees."""
+    target = tvm.target.Target(f"c_static_lib -mcpu=c7x -device={device}")
+    func = _make_checked_conv2d_primfunc("mmalib_conv2d_i8", c_out=512)
+    func = func.with_attr("global_symbol", "mmalib_conv2d").with_attr("target", target)
+    pipeline, _, _ = tvm.tirx.get_default_tir_pipeline(target)
+    with target:
+        mod_after = pipeline(tvm.IRModule({"mmalib_conv2d": func}))
+
+    sizes = _l2_alloc_sizes(mod_after)
+    assert sizes, "expected InjectMMALIBDMA to plan L2 buffers"
+    # tvm_l2_alloc rounds every request up to 128 bytes.
+    planned = sum((n + 127) // 128 * 128 for n in sizes)
+    l2_size = int(target.attrs["l2-sram-size"])
+    assert planned <= l2_size, f"L2 plan {planned} B exceeds {device} L2 {l2_size} B: {sizes}"

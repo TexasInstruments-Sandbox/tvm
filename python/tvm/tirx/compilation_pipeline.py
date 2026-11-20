@@ -102,7 +102,7 @@ def tirx_pipeline():
     return _pipeline, finalize_host_passes, finalize_device_passes
 
 
-def _c7x_dma_tir_pipeline():
+def _c7x_dma_tir_pipeline(l2_sram_bytes: int):
     """TIR pipeline for c_static_lib -mcpu=c7x with async DMA lowering.
 
     Stripped-down fork of the default s_tir pipeline tailored for a
@@ -115,6 +115,11 @@ def _c7x_dma_tir_pipeline():
     loop indices to int32, which changes index arithmetic enough that
     ``IdentifyMemCpy`` (used by ``LowerAsyncDMA``) can no longer
     prove contiguity of the copy regions.
+
+    ``l2_sram_bytes`` is the target's ``l2-sram-size``: the L2 scratch the
+    generated code's bump allocator hands out (1.25 MB on J722S, 240 KB on
+    AM62D).  It bounds the MMALIB L2 prefetch and LowerL2SramAlloc's
+    grouping, so neither plans for more L2 than the device has.
     """
     # Imported here so that importing tvm.tirx does not require s_tir to be loaded.
     from tvm import s_tir  # pylint: disable=import-outside-toplevel
@@ -172,10 +177,16 @@ def _c7x_dma_tir_pipeline():
             InjectMMALIBDMA,
         )
 
-        passes.append(InjectMMALIBDMA())
+        # 384 KB is the budget the MMALIB prefetch was tuned with on J722S,
+        # well under its 1.25 MB L2.  Smaller devices get their whole L2 less
+        # 4 KB: the pass sizes input + weights against the budget, but the
+        # bump allocator also places the SE guard buffer and rounds each
+        # buffer up to 128 bytes, and anything that then doesn't fit falls
+        # back to DDR.
+        passes.append(InjectMMALIBDMA(min(393216, l2_sram_bytes - 4096)))
         # Lower global.l2sram allocations to inline bump allocator calls
         # before LowerTVMBuiltin converts them to TVMBackendAllocWorkspace.
-        passes.append(tirx.transform.LowerL2SramAlloc())
+        passes.append(tirx.transform.LowerL2SramAlloc(l2_sram_bytes))
         passes.extend(
             [
                 s_tir.transform.HoistIfThenElse(),
@@ -255,11 +266,11 @@ def get_tir_pipeline(name: str | None = None, **kwargs) -> tvm.transform.Pass:
 
 
 def get_default_tir_pipeline(
-    target: tvm.target.Target,  # pylint: disable=unused-argument
+    target: tvm.target.Target,
 ) -> tvm.transform.Pass:
     """Get the default TIR pipeline for the given target."""
     if target.kind.name == "c_static_lib" and getattr(target, "mcpu", "") == "c7x":
-        return _c7x_dma_tir_pipeline()
+        return _c7x_dma_tir_pipeline(int(target.attrs.get("l2-sram-size", 1280 * 1024)))
     if target.kind.name == "opencl" and "adreno" in target.keys:
         return get_tir_pipeline("adreno")
     else:

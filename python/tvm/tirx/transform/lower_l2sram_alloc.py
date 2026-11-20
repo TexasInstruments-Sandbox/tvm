@@ -81,8 +81,14 @@ logger = logging.getLogger(__name__)
 _L2_SRAM_BYTES = 1280 * 1024
 
 
-def LowerL2SramAlloc():
+def LowerL2SramAlloc(l2_budget: int = _L2_SRAM_BYTES):
     """Create a pass that lowers global.l2sram allocations to tvm_l2_alloc.
+
+    Parameters
+    ----------
+    l2_budget : int
+        L2 scratch size in bytes (the target's ``l2-sram-size``).  Default
+        1.25 MB, the J722S L2 SRAM.
 
     Returns
     -------
@@ -203,7 +209,7 @@ def LowerL2SramAlloc():
                 break
             total_bytes += n
 
-        if not all_static or total_bytes <= _L2_SRAM_BYTES:
+        if not all_static or total_bytes <= l2_budget:
             # Single group: everything fits in one shot.
             new_body = tirx.SeqStmt([reset_stmt, _build_decl_chain(alloc_list, inner_body)])
             logger.debug(
@@ -221,7 +227,7 @@ def LowerL2SramAlloc():
             "budget (%d bytes); scanning for sequential group boundaries",
             len(alloc_list),
             total_bytes,
-            _L2_SRAM_BYTES,
+            l2_budget,
         )
 
         # Flatten body to a statement list for scanning.
@@ -247,7 +253,7 @@ def LowerL2SramAlloc():
 
         for var, extents, dtype in alloc_list:
             n = _nbytes_static(extents, dtype) or 0
-            if cur_bytes + n > _L2_SRAM_BYTES and cur_group:
+            if cur_bytes + n > l2_budget and cur_group:
                 max_last = max(_last_use_idx(v) for v, _, _ in cur_group)
                 if max_last >= 0:
                     groups.append((list(cur_group), max_last + 1))
@@ -272,7 +278,7 @@ def LowerL2SramAlloc():
                 "LowerL2SramAlloc: could not split %d-byte allocation into groups "
                 "(budget %d bytes). Runtime may overflow L2 bump allocator.",
                 total_bytes,
-                _L2_SRAM_BYTES,
+                l2_budget,
             )
             new_body = tirx.SeqStmt([reset_stmt, _build_decl_chain(alloc_list, inner_body)])
             return func.with_body(new_body)
@@ -310,7 +316,7 @@ def LowerL2SramAlloc():
             "(budget %d bytes); sizes: %s",
             len(groups),
             max(group_sizes),
-            _L2_SRAM_BYTES,
+            l2_budget,
             group_sizes,
         )
         return func.with_body(new_body)

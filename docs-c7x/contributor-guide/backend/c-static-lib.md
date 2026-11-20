@@ -763,8 +763,20 @@ only for ungrouped conv2d.
 
 ### L2 SRAM Budget
 
-Default: 384 KB (half of 1.25 MB L2 SRAM, leaving room for double-buffering
-and other allocations). Configurable via `ScheduleC7xDMATiling(l2_budget)`.
+`ScheduleC7xDMATiling` takes the target's `l2-sram-size`. The C7x TIR
+pipeline (`_c7x_dma_tir_pipeline` in `python/tvm/tirx/compilation_pipeline.py`)
+derives the other two budgets from the same attribute:
+
+- `InjectMMALIBDMA`: `min(384 KB, l2-sram-size - 4 KB)`. That is 384 KB on
+  J722S (1.25 MB L2) and 236 KB on AM62D (240 KB L2 AUX). The 4 KB covers the
+  SE guard buffer and the bump allocator's 128-byte rounding, which the pass
+  does not count.
+- `LowerL2SramAlloc`: the full `l2-sram-size`, for splitting allocations
+  into sequential groups.
+
+A plan larger than the device's L2 doesn't fail to compile. `tvm_l2_alloc`
+falls back to a DDR workspace allocation, which loses the L2 speedup, and
+the generated code never frees that allocation.
 
 ### File Inventory
 
