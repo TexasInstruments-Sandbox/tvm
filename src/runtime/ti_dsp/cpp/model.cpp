@@ -63,7 +63,6 @@ Model::Model()
       initialized_(false),
       platform_initialized_(false),
       output_count_(0) {
-  std::memset(output_views_, 0, sizeof(output_views_));
 }
 
 Model::~Model() {
@@ -78,7 +77,9 @@ Model::Model(Model&& other) noexcept
       platform_initialized_(other.platform_initialized_),
       output_count_(other.output_count_) {
   /* Copy output views */
-  std::memcpy(output_views_, other.output_views_, sizeof(output_views_));
+  for (int i = 0; i < kMaxOutputs; i++) {
+    output_views_[i] = other.output_views_[i];
+  }
 
   /* Clear other to prevent double cleanup */
   other.constants_ = nullptr;
@@ -87,7 +88,9 @@ Model::Model(Model&& other) noexcept
   other.initialized_ = false;
   other.platform_initialized_ = false;
   other.output_count_ = 0;
-  std::memset(other.output_views_, 0, sizeof(other.output_views_));
+  for (int i = 0; i < kMaxOutputs; i++) {
+    other.output_views_[i] = NDArray();
+  }
 }
 
 Model& Model::operator=(Model&& other) noexcept {
@@ -102,7 +105,9 @@ Model& Model::operator=(Model&& other) noexcept {
     initialized_ = other.initialized_;
     platform_initialized_ = other.platform_initialized_;
     output_count_ = other.output_count_;
-    std::memcpy(output_views_, other.output_views_, sizeof(output_views_));
+    for (int i = 0; i < kMaxOutputs; i++) {
+      output_views_[i] = other.output_views_[i];
+    }
 
     /* Clear other */
     other.constants_ = nullptr;
@@ -111,7 +116,9 @@ Model& Model::operator=(Model&& other) noexcept {
     other.initialized_ = false;
     other.platform_initialized_ = false;
     other.output_count_ = 0;
-    std::memset(other.output_views_, 0, sizeof(other.output_views_));
+    for (int i = 0; i < kMaxOutputs; i++) {
+      other.output_views_[i] = NDArray();
+    }
   }
   return *this;
 }

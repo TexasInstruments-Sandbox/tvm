@@ -150,6 +150,10 @@ int32_t c7x_sdpa_decode(
     int32_t head_dim,
     int32_t max_cache_len)
 {
+    if (max_cache_len <= 0 || max_cache_len > 4096) {
+        return -1;
+    }
+
     const float* Q = (const float*)Q_ptr;
     const float* K_cache = (const float*)K_cache_ptr;
     const float* V_cache = (const float*)V_cache_ptr;
