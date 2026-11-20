@@ -34,10 +34,11 @@ python quantized/test_quantized_resnet.py --dsp-mode c7x_host --mmalib
 codegen target and the SSH deploy host both depend on it): run them one at
 a time, in the foreground, never in the background or concurrently (single
 DSP core; conflicts hang the firmware and require a board reboot/power
-cycle). BeagleY-AI's firmware has no TIDL kernels linked, so its `c_static_lib`
-target string needs `-tidl-kernels=0`; `get_target_string()` in
-`dsp-cpp/dsp_utils.py` adds this automatically whenever `--board
-beagley-ai` is passed.
+cycle). BeagleY-AI and AM62D firmware is built without TIDL kernels, so the
+`c_static_lib` target string needs `-tidl-kernels=0`; `get_target_string()` in
+`dsp-cpp/dsp_utils.py` adds this automatically for `--board beagley-ai` and
+`--board am62d`. Pass `--tidl-kernels=1` when the AM62D firmware was built
+`--tidl ON`.
 
 ## Test files
 

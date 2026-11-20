@@ -132,6 +132,16 @@ _current_board: Optional[str] = None
 # tests/ti-dsp-runtime/conftest.py). None means the one in the tvm package.
 _tidl_tools_dir: Optional[str] = None
 
+# TIDL-backed kernels in the deployed firmware, selected via --tidl-kernels
+# (set by tests/ti-dsp-runtime/conftest.py). None means the board default
+# (see _BOARDS_WITHOUT_TIDL_KERNELS).
+_tidl_kernels: Optional[bool] = None
+
+# Boards whose firmware is built --tidl OFF by default. beagley-ai has no
+# TIDL offload at all; the am62d firmware has no TIDL until the AM62A
+# c7x-mma-tidl libs are linked, so --tidl-kernels=1 opts in on that board.
+_BOARDS_WITHOUT_TIDL_KERNELS = ("beagley-ai", "am62d")
+
 # am67a is j722s-evm's default SSH hostname, not a distinct board.
 _BOARD_DEFAULT_HOSTNAME = {"j722s-evm": "am67a", "beagley-ai": "beagley-ai", "am62d": "am62d"}
 
@@ -155,6 +165,12 @@ def set_current_board(board: Optional[str]) -> None:
 def get_current_board() -> Optional[str]:
     """Get the target board selected via --board, or None if unspecified."""
     return _current_board
+
+
+def set_tidl_kernels(enabled: Optional[bool]) -> None:
+    """Set whether the firmware has TIDL-backed kernels (None: board default)."""
+    global _tidl_kernels
+    _tidl_kernels = enabled
 
 
 def set_tidl_tools_dir(path: Optional[str]) -> None:
@@ -281,13 +297,16 @@ def get_target_string(
                 "kernels depend on which board it was built for)"
             )
         target += f" -device={get_current_device()}"
-        if board == "beagley-ai":
-            # BeagleY-AI firmware is built --tidl OFF (no TIDL algo libs linked --
-            # see relax-c7x:build / firmware/c7x/dsp/build.sh). The default
-            # tidl-kernels=1 lowers max_pool2d to c7x_int8_max_pool_tidl, which
-            # isn't exported there and fails to resolve at DLOAD load time on
-            # the board (not at compile time). c7x_host emulation is unaffected
-            # -- it's a separate build, not the deployed board firmware.
+        tidl_kernels = _tidl_kernels
+        if tidl_kernels is None:
+            tidl_kernels = board not in _BOARDS_WITHOUT_TIDL_KERNELS
+        if not tidl_kernels:
+            # Firmware built --tidl OFF (see firmware/c7x/dsp/build.sh) does
+            # not export c7x_int8_max_pool_tidl, which the default
+            # tidl-kernels=1 lowers max_pool2d to. DLOAD does not reject the
+            # unresolved call: it jumps to address 0 at inference time.
+            # c7x_host emulation is unaffected -- it's a separate build, not
+            # the deployed board firmware.
             target += " -tidl-kernels=0"
     return target
 

@@ -40,7 +40,8 @@ libraries and the C7504 MMALIB:
 - TIDL's "L2" is the 240 KB L2 AUX bank and its "L3" the 1 MB L2 MAIN bank,
   the same assignment as on J722S (see [On-chip memory](#on-chip-memory)).
 - Verified on an AM62D EVM: MobileNetV2 (`test_tidl_mv2_e2e.py -k correctness
-  --board am62d --dsp-mode=c7x_dload`). On hardware the top two classes swap,
+  --board am62d --dsp-mode=c7x_dload --tidl-kernels=1`; without the flag the
+  harness assumes the default `--tidl OFF` AM62D firmware). On hardware the top two classes swap,
   which the test records as an xfail near-tie (`mean_diff` still checked).
   Other tidl-tests have not been run on AM62D yet.
 - Use per-board work directories; a CMake cache reused across boards keeps the

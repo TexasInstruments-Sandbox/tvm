@@ -156,13 +156,14 @@ test harness automates (next section).
 three functions. Reuse them rather than re-implementing the sequence:
 they're exercised by the full DSP pytest suite across every board/mode
 combination, so they already handle edge cases that are easy to miss
-writing it from scratch -- BeagleY-AI's `-tidl-kernels=0`, the DLOAD
+writing it from scratch -- `-tidl-kernels=0` for TIDL-less firmware, the DLOAD
 two-stage link, weights embedding.
 
 - **`get_target_string(dsp_mode, profile_layers=False, use_cpp_api=False)`**
   -- builds the target string for a given mode (`"c7x_host"` or
   `"c7x_dload"`), including the `c7x_dload`-only `-tidl-kernels=0` for
-  BeagleY-AI.
+  BeagleY-AI and AM62D (whose firmware is built `--tidl OFF`; pytest
+  `--tidl-kernels=1` overrides this for AM62D firmware built with TIDL).
 - **`compile_for_dsp(mod, target_string, output_dir)`** -- runs
   *Picking the pipeline* through *Exporting* above; returns the
   directory containing `lib0.c` / `weights.bin`.

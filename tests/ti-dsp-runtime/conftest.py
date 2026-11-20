@@ -24,6 +24,16 @@ def pytest_addoption(parser):
         "--dsp-mode=c7x_dload is used; ignored for c7x_host emulation.",
     )
     parser.addoption(
+        "--tidl-kernels",
+        action="store",
+        default=None,
+        choices=["0", "1"],
+        help="Whether the c7x_dload firmware exports TIDL-backed kernels "
+        "(c7x_int8_max_pool_tidl). Default: 0 on beagley-ai and am62d, whose "
+        "firmware is built --tidl OFF, 1 on j722s-evm. Pass 1 for am62d "
+        "firmware built --tidl ON.",
+    )
+    parser.addoption(
         "--tidl-tools-dir",
         action="store",
         default=None,
@@ -33,7 +43,9 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
-    from dsp_utils import set_current_board, set_tidl_tools_dir
+    from dsp_utils import set_current_board, set_tidl_kernels, set_tidl_tools_dir
 
     set_current_board(config.getoption("--board"))
+    tidl_kernels = config.getoption("--tidl-kernels")
+    set_tidl_kernels(None if tidl_kernels is None else tidl_kernels == "1")
     set_tidl_tools_dir(config.getoption("--tidl-tools-dir"))

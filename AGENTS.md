@@ -179,7 +179,8 @@ Not yet verified on AM62D hardware: the DMA path (DRU instance ID), conv2d
 DMA tiling, and the remoteproc firmware name used by `deploy-c7x.sh`. TIDL
 offload (firmware built with `--tidl ON`) has run on an AM62D EVM for
 MobileNetV2 (`tidl-tests/test_tidl_mv2_e2e.py`, `--board am62d
---dsp-mode=c7x_dload`); top-1/top-2 swap as an xfail near-tie, as in the test.
+--dsp-mode=c7x_dload --tidl-kernels=1`); top-1/top-2 swap as an xfail
+near-tie, as in the test.
 
 The runtime library and firmware are built by independent CMake invocations
 and statically linked — **the runtime and firmware builds must use identical
@@ -201,9 +202,12 @@ target = tvm.target.Target("c_static_lib -mcpu=c7x -mmalib=1")
   faster, for `c7x_dload`.**
 - `profile-layers` — per-layer DSP cycle profiling via the shared-memory trace
   buffer.
-- `tidl-kernels` (default `true`) — **must be `-tidl-kernels=0`** on BeagleY-AI,
-  whose firmware links `--tidl OFF`; otherwise codegen emits calls to symbols
-  the firmware doesn't export (fails only at DLOAD load time, not compile time).
+- `tidl-kernels` (default `true`) — **must be `-tidl-kernels=0`** for any
+  firmware linked `--tidl OFF` (BeagleY-AI always; AM62D until TIDL is built
+  in); otherwise codegen emits calls to symbols the firmware doesn't export.
+  DLOAD does not reject the unresolved call: the DSP jumps to address 0 at
+  inference (illegal-opcode exception, then a timeout). `get_target_string()`
+  adds it for `beagley-ai` and `am62d`; pytest `--tidl-kernels=1` overrides.
 - `tidl-runtime`, `skip-runtime-checks` (default `true`), `debug-alloc`.
 
 ## Testing
@@ -288,7 +292,7 @@ torch.export → from_exported_program → Relax IRModule
 - Reuse the harness helpers in `tests/ti-dsp-runtime/dsp-cpp/dsp_utils.py`
   (`get_target_string`, `compile_for_dsp`, `build_dsp_dynmod`,
   `build_dsp_c7x_host`, `run_dsp_host`) instead of re-implementing the
-  compile→build sequence — they already encode BeagleY-AI's `-tidl-kernels=0`,
+  compile→build sequence — they already encode the BeagleY-AI/AM62D `-tidl-kernels=0`,
   the two-stage DLOAD link, and weight embedding.
 
 Runtime deployment flow: compile on the dev host → `scp lib0.out` to the board
