@@ -147,6 +147,22 @@ static void build_buf_params(TIDL_bufParams3D_t* bp,
     bp->tensorZeroPointList = nullptr;
 }
 
+/* True for the int8 shapes TIDL_spatialMaxPool_ixX_oxX_init dispatches to
+ * its optimized C7x code (TIDL_spatialMaxPool_get_funcStyle). It runs every
+ * other shape in its natural-C reference code (TIDL_FUNCTION_NATC), which is
+ * slower than c7x_int8_max_pool: about 9x on the 5x5/stride-1 SPPF pool in
+ * YOLOv5/v8. The two UINT8-only cases there do not apply to int8. */
+static bool tidl_maxpool_optimized(int32_t kH, int32_t kW, int32_t sH, int32_t sW) {
+    if (sH == 2 && sW == 2) {
+        return (kH == 1 && kW == 1) || (kH == 2 && kW == 2) || (kH == 3 && kW == 3);
+    }
+    if (sH == 1 && sW == 1 && kH == 3 && kW == 3) return true;
+    if (kH == 1 && kW == 1) {
+        return (sH == 1 && sW <= 3) || sW == 1;
+    }
+    return sH == 1 && kH == 1 && sW == 2 && kW == 2;
+}
+
 #endif /* TIDL_MAXPOOL_USE_TIDL_KERNEL */
 
 /* =========================================================================
@@ -166,6 +182,11 @@ int32_t c7x_int8_max_pool_tidl(
     if (!in || !out) return -1;
 
 #ifdef TIDL_MAXPOOL_USE_TIDL_KERNEL
+    if (!tidl_maxpool_optimized(kH, kW, sH, sW)) {
+        return c7x_int8_max_pool(in, out, N, C, H_in, W_in, H_out, W_out,
+                                 kH, kW, sH, sW, pH, pW);
+    }
+
     /* Init overhead (~5K cycles) is negligible vs the kernel itself (~500K
      * cycles vectorised).  Allocating, initialising, and freeing per call
      * avoids any handle lifetime issues across model load/unload cycles. */
