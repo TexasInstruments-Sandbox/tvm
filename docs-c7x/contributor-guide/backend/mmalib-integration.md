@@ -119,16 +119,24 @@ Non-eligible ops fall through to the default loop-based legalization.
 
 BeagleY-AI firmware is built `--tidl OFF --mmalib ON`:
 
-- **`firmware/c7x/dsp/CMakeLists.txt`** has two independent CMake options,
-  `USE_TIDL_RUNTIME` and `USE_TI_MMALIB`. `--tidl <ON|OFF>` and
-  `--mmalib <ON|OFF>` on `build.sh` forward to them. `--tidl ON` still
-  forces `--mmalib ON` (TIDL's own algo lib has unresolved
-  `MMALIB_CNN_*`/`MMALIB_LINALG_*` symbols at link time), but the reverse
-  isn't true: `--tidl OFF --mmalib ON` links MMALIB without TIDL.
-- **`dyn_loader.c`** guards TIDL-only symbols (`c7x_int8_max_pool_tidl`,
-  `TIDL_VISION_FXNS`) behind `#ifdef USE_TIDL_RUNTIME` and MMALIB symbols
-  behind `#ifdef USE_TI_MMALIB`, so a no-TIDL firmware's export table
-  never references a TIDL symbol that isn't linked.
+- **`firmware/c7x/dsp/CMakeLists.txt`** has three independent CMake options:
+  `USE_TIDL_IMPORT` (TIDL subgraph offload: the TIDL runtime and the
+  `tidl_api.c` IALG wrapper), `USE_TIDL_KERNELS` (TIDL's standalone C7x
+  kernels, today `c7x_int8_max_pool_tidl`), and `USE_TI_MMALIB`.
+  `--tidl`, `--tidl-kernels` and `--mmalib` on `build.sh` forward to them.
+  `--tidl ON` forces `--mmalib ON` (TIDL's own algo lib has unresolved
+  `MMALIB_CNN_*`/`MMALIB_LINALG_*` symbols at link time) and
+  `--tidl-kernels ON`. `USE_TIDL_KERNELS` alone needs neither the TIDL
+  runtime nor MMALIB: from `tidl_algo.lib` it pulls in only
+  `tidl_commonUtils.obj`. `--tidl-kernels` defaults to ON for `am62d`,
+  which links the kernels from its c7x-mma-tidl package
+  (`tidl_obj_algo.lib` + `tidl_algo.lib`), and OFF for `beagley-ai`.
+- **`dyn_loader.c`** guards `c7x_int8_max_pool_tidl` behind
+  `#ifdef USE_TIDL_KERNELS`, the TIDL subgraph entry points
+  (`TIDL_VISION_FXNS`, `init/process/free_tidl_subgraph`) behind
+  `#ifdef USE_TIDL_IMPORT`, and MMALIB symbols behind
+  `#ifdef USE_TI_MMALIB`, so a firmware's export table never references a
+  symbol that isn't linked.
 - **Codegen**: `FuseQDQToTIDLMaxPool` — the one pass that unconditionally
   emitted a TIDL-backed kernel even outside TIDL-offload paths — now reads
   a `tidl-kernels` target attr (default `true`, preserving prior
@@ -522,7 +530,7 @@ build procedure.
 | `src/runtime/ti_dsp/kernels/c7x_residual_add.{cpp,h}` | Fixed-point residual add kernels (int8 + int16) |
 | `src/runtime/ti_dsp/dma/tvm_dsp_dma.c` | EDMA runtime (virt_to_phys for staging buffer) |
 | `src/target/target_kind.cc` | `mmalib` and `tidl-kernels` target attributes |
-| `src/runtime/ti_dsp/firmware/c7x/dsp/CMakeLists.txt` | `USE_TIDL_RUNTIME` / `USE_TI_MMALIB` build options |
+| `src/runtime/ti_dsp/firmware/c7x/dsp/CMakeLists.txt` | `USE_TIDL_IMPORT` / `USE_TIDL_KERNELS` / `USE_TI_MMALIB` build options |
 | `src/runtime/ti_dsp/firmware/c7x/dsp/src/dyn_loader.c` | Exports 10 MMALIB symbols + guards TIDL-only symbols |
 | `tests/ti-dsp-runtime/mmalib-tests/` | Unit tests (conv2d, dwconv2d, FC, residual add — i8 and i16) |
 | `tests/ti-dsp-runtime/quantized/` | Full model tests (ResNet, MobileNet, GoogLeNet, ShuffleNet) |

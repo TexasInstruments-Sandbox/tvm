@@ -10,10 +10,12 @@ execute as generated C code on the C7x scalar pipeline.
 > `--mmalib ON`, as does `am62d`, see below). BeagleY-AI firmware is always
 > built `--tidl OFF --mmalib ON` — no TIDL offload path exists on that board. See
 > [MMALIB Integration](mmalib-integration.md#firmware-decoupling-mmalib-from-tidl)
-> for the firmware-side `USE_TIDL_RUNTIME`/`USE_TI_MMALIB` split, and pass
-> `-tidl-kernels=0` when compiling for BeagleY-AI regardless of whether a
-> given model uses TIDL subgraph offload at all (it also controls whether
-> `max_pool2d` targets the TIDL-backed kernel).
+> for the firmware-side `USE_TIDL_IMPORT`/`USE_TIDL_KERNELS`/`USE_TI_MMALIB`
+> split, and pass `-tidl-kernels=0` when compiling for BeagleY-AI regardless
+> of whether a given model uses TIDL subgraph offload at all (it also
+> controls whether `max_pool2d` targets the TIDL-backed kernel). AM62D
+> firmware links the TIDL kernels without subgraph offload, so it needs no
+> `-tidl-kernels=0`.
 
 Target string: `c_static_lib -mcpu=c7x` (TIDL artifacts are embedded and
 `-tidl-runtime=1` is applied automatically by `TIDLOffloadCompiler.build()`

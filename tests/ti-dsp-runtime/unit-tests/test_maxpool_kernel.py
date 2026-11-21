@@ -11,7 +11,7 @@ shifts — no loop over the kernel window.  Expected: ~300–600K cycles for
 the ResNet-18 configuration (112×112×64 input, 3×3/stride=2).
 
 Note: c7x_host is NOT supported for this test — the TIDL max pool wrapper
-(tidl_maxpool_wrapper.cpp) is compiled into the firmware only (USE_TIDL_RUNTIME)
+(tidl_maxpool_wrapper.cpp) is compiled into the firmware only (USE_TIDL_KERNELS)
 and is not available in the host emulation build.
 
 Usage:

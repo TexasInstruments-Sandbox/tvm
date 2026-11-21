@@ -267,7 +267,7 @@ against.
 ### Wire up firmware
 
 The firmware build picks up `C7X_MMA_TIDL_PATH` directly -- no manual
-symlinking needed (see `USE_TIDL_RUNTIME` in
+symlinking needed (see `USE_TIDL_IMPORT` in
 `src/runtime/ti_dsp/firmware/c7x/dsp/CMakeLists.txt`). With the env
 vars above still exported:
 

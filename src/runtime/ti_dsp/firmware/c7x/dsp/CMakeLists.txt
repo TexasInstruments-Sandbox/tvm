@@ -317,12 +317,19 @@ target_link_directories(${PROJECT_NAME}.out PRIVATE
     ${TI_CGT_ROOT}/lib
 )
 
-# --- TIDL Runtime (optional) ---
-# When enabled, links TIDL algo libraries into the firmware. TIDL's own algo
-# library (tidl_algo.lib) has unresolved MMALIB_CNN_*/MMALIB_LINALG_*
-# symbol references, so USE_TIDL_RUNTIME=ON requires USE_TI_MMALIB=ON too --
-# enforced below rather than left as a user error that fails at link time.
-option(USE_TIDL_RUNTIME "Link TIDL algo libs into firmware" OFF)
+# --- TIDL (optional) ---
+# Two independent options:
+#   USE_TIDL_IMPORT   TIDL subgraph offload: the TIDL algo/IALG runtime and
+#                     the tidl_api.c wrapper (init/process/free_tidl_subgraph).
+#                     tidl_algo.lib has unresolved MMALIB_CNN_*/MMALIB_LINALG_*
+#                     references, so this forces USE_TI_MMALIB=ON. Implies
+#                     USE_TIDL_KERNELS.
+#   USE_TIDL_KERNELS  TIDL's standalone C7x kernels, exported to DLOAD modules
+#                     through tidl_maxpool_wrapper.cpp (c7x_int8_max_pool_tidl).
+#                     Needs no TIDL runtime and no MMALIB: of tidl_algo.lib the
+#                     kernels pull in only its common utility objects.
+option(USE_TIDL_IMPORT "Link the TIDL subgraph-offload runtime into firmware" OFF)
+option(USE_TIDL_KERNELS "Link TIDL's standalone C7x kernels into firmware" OFF)
 # --- MMALIB direct integration (optional) ---
 # When enabled, links MMALIB conv2d/matmul kernels into the firmware for
 # direct offload (independent of TIDL subgraph offload).
@@ -336,24 +343,27 @@ else()
     set(_TIDL_SOC_DIR "J722S")
     set(_MMALIB_SILICON "C7524")
 endif()
-if(USE_TIDL_RUNTIME AND NOT USE_TI_MMALIB)
-    message(STATUS "USE_TIDL_RUNTIME=ON requires MMALIB (tidl_algo.lib "
+if(USE_TIDL_IMPORT AND NOT USE_TIDL_KERNELS)
+    set(USE_TIDL_KERNELS ON CACHE BOOL "Link TIDL's standalone C7x kernels into firmware" FORCE)
+endif()
+if(USE_TIDL_IMPORT AND NOT USE_TI_MMALIB)
+    message(STATUS "USE_TIDL_IMPORT=ON requires MMALIB (tidl_algo.lib "
                     "has unresolved MMALIB_CNN_*/MMALIB_LINALG_* symbols) "
                     "-- forcing USE_TI_MMALIB=ON")
     set(USE_TI_MMALIB ON CACHE BOOL "Link MMALIB direct-integration libs into firmware" FORCE)
 endif()
 
-set(TIDL_RUNTIME_LIBS "")
-if(USE_TIDL_RUNTIME)
-    # PSDK_INSTALL_PATH resolved by boards.cmake (env override still wins).
-    # C7X_MMA_TIDL_PATH is not board-keyed -- same override semantics as
-    # before, just falling back to boards.cmake's SDK root.
-    if(DEFINED ENV{C7X_MMA_TIDL_PATH})
-        set(TIDL_LIB_PATH "$ENV{C7X_MMA_TIDL_PATH}/ti_dl/lib/${_TIDL_SOC_DIR}/dsp/algo/release")
-    else()
-        set(TIDL_LIB_PATH "${PSDK_INSTALL_PATH}/c7x-mma-tidl/ti_dl/lib/${_TIDL_SOC_DIR}/dsp/algo/release")
-    endif()
+# c7x-mma-tidl root: C7X_MMA_TIDL_PATH, else the copy in the board's SDK.
+if(DEFINED ENV{C7X_MMA_TIDL_PATH})
+    set(_C7X_MMA_TIDL_ROOT "$ENV{C7X_MMA_TIDL_PATH}")
+else()
+    set(_C7X_MMA_TIDL_ROOT "${PSDK_INSTALL_PATH}/c7x-mma-tidl")
+endif()
+set(_TIDL_SRC_ROOT "${_C7X_MMA_TIDL_ROOT}/ti_dl")
+set(TIDL_LIB_PATH "${_TIDL_SRC_ROOT}/lib/${_TIDL_SOC_DIR}/dsp/algo/release")
 
+set(TIDL_RUNTIME_LIBS "")
+if(USE_TIDL_IMPORT)
     set(_TIDL_LIB_NAMES tidl_algo tidl_ref tidl_priv tidl_kernels tidl_custom)
     foreach(_lib IN LISTS _TIDL_LIB_NAMES)
         if(NOT EXISTS "${TIDL_LIB_PATH}/${_lib}.lib")
@@ -363,33 +373,13 @@ if(USE_TIDL_RUNTIME)
         endif()
         list(APPEND TIDL_RUNTIME_LIBS ${TIDL_LIB_PATH}/${_lib}.lib)
     endforeach()
-    # Force the linker to retain TIDL_VISION_FXNS (IALG function table) and
-    # the TIDL maxpool entry point that DLOAD modules reference. Without
-    # --retain, the linker eliminates them as "unused" since nothing in the
-    # firmware calls them directly.
+    # Force the linker to retain TIDL_VISION_FXNS (IALG function table).
+    # Without --retain, the linker eliminates it as "unused" since nothing in
+    # the firmware calls it directly.
     target_link_options(${PROJECT_NAME}.out PRIVATE
         --retain=TIDL_VISION_FXNS
-        --retain=c7x_int8_max_pool_tidl
     )
-
-    # TIDL max pool wrapper: compiled into firmware, exported to DLOAD
-    # modules. Lives in mmalib/ (alongside the MMALIB wrappers) since it
-    # requires MMALIB at link (see force logic above).
-    # Resolve TIDL source root for include headers.  TIDL_LIB_PATH goes deep
-    # into the lib tree so we derive it from C7X_MMA_TIDL_PATH directly.
-    if(DEFINED ENV{C7X_MMA_TIDL_PATH})
-        set(_TIDL_SRC_ROOT "$ENV{C7X_MMA_TIDL_PATH}/ti_dl")
-        set(_TIDL_KERNELS_INC "$ENV{C7X_MMA_TIDL_PATH}/tidl-kernels/include")
-    else()
-        set(_TIDL_SRC_ROOT "${PSDK_INSTALL_PATH}/c7x-mma-tidl/ti_dl")
-        set(_TIDL_KERNELS_INC "${PSDK_INSTALL_PATH}/c7x-mma-tidl/tidl-kernels/include")
-    endif()
-    if(NOT EXISTS "${_TIDL_KERNELS_INC}/tidl_spatialMaxPool_ixX_oxX.h")
-        message(FATAL_ERROR "TIDL kernel headers not found at: ${_TIDL_KERNELS_INC} "
-                             "(tidl-kernels submodule not checked out/built?)")
-    endif()
     target_sources(${PROJECT_NAME}.out PRIVATE
-        ${TVM_DSP_RUNTIME_DIR}/mmalib/tidl_maxpool_wrapper.cpp
         # TIDL IALG wrapper (init/process/free_tidl_subgraph), exported to
         # DLOAD modules so a module build needs no TIDL or PSDK headers.
         ${TVM_DSP_RUNTIME_DIR}/tidl/tidl_api.c
@@ -417,20 +407,78 @@ if(USE_TIDL_RUNTIME)
             "--c99;-O3;--auto_inline=500;--preinclude=${CMAKE_CURRENT_SOURCE_DIR}/src/shm_printf.h;-Dprintf=shm_printf"
     )
     target_include_directories(${PROJECT_NAME}.out PRIVATE
-        ${TVM_DSP_RUNTIME_DIR}/mmalib
         ${TVM_DSP_RUNTIME_DIR}/tidl
+    )
+    target_compile_definitions(${PROJECT_NAME}.out PRIVATE USE_TIDL_IMPORT=1)
+
+    message(STATUS "TIDL import (subgraph offload): ENABLED")
+    message(STATUS "  TIDL libs: ${TIDL_LIB_PATH}")
+endif()
+
+if(USE_TIDL_KERNELS)
+    if(USE_TIDL_IMPORT)
+        # Linked above with the rest of the TIDL runtime.
+        set(_TIDL_KERNEL_LIBS "")
+    elseif(TVM_SOC STREQUAL "am62dx")
+        # The AM62A package ships the kernels in tidl_obj_algo.lib, alongside
+        # tidl_algo.lib for the common utilities they call.
+        set(_TIDL_KERNEL_LIBS tidl_obj_algo tidl_algo)
+    else()
+        set(_TIDL_KERNEL_LIBS tidl_kernels tidl_algo)
+    endif()
+    foreach(_lib IN LISTS _TIDL_KERNEL_LIBS)
+        if(NOT EXISTS "${TIDL_LIB_PATH}/${_lib}.lib")
+            message(FATAL_ERROR "TIDL library ${_lib}.lib not found in: ${TIDL_LIB_PATH} "
+                                "(USE_TIDL_KERNELS=ON; set C7X_MMA_TIDL_PATH or "
+                                "PSDK_INSTALL_PATH to this board's c7x-mma-tidl package)")
+        endif()
+        list(APPEND TIDL_RUNTIME_LIBS ${TIDL_LIB_PATH}/${_lib}.lib)
+    endforeach()
+
+    # tidl_spatialMaxPool_ixX_oxX.h must come from the same package as the
+    # kernel library it declares, since its init-args struct layout differs
+    # between releases. c7x-mma-tidl trees built from source keep it in the
+    # tidl-kernels submodule (a sibling of ti_dl/); the prebuilt AM62A package
+    # keeps it under ti_dl/algo/src/tidsp/inc.
+    set(_TIDL_KERNELS_INC "")
+    foreach(_dir "${_C7X_MMA_TIDL_ROOT}/tidl-kernels/include"
+                 "${_TIDL_SRC_ROOT}/algo/src/tidsp/inc")
+        if(NOT _TIDL_KERNELS_INC AND EXISTS "${_dir}/tidl_spatialMaxPool_ixX_oxX.h")
+            set(_TIDL_KERNELS_INC "${_dir}")
+        endif()
+    endforeach()
+    if(NOT _TIDL_KERNELS_INC)
+        message(FATAL_ERROR "tidl_spatialMaxPool_ixX_oxX.h not found under "
+                             "${_C7X_MMA_TIDL_ROOT} (tidl-kernels/include or "
+                             "ti_dl/algo/src/tidsp/inc)")
+    endif()
+
+    # Force the linker to retain the TIDL maxpool entry point that DLOAD
+    # modules reference; nothing in the firmware calls it directly.
+    target_link_options(${PROJECT_NAME}.out PRIVATE
+        --retain=c7x_int8_max_pool_tidl
+    )
+    # TIDL max pool wrapper: compiled into firmware, exported to DLOAD
+    # modules.
+    target_sources(${PROJECT_NAME}.out PRIVATE
+        ${TVM_DSP_RUNTIME_DIR}/mmalib/tidl_maxpool_wrapper.cpp
+    )
+    target_compile_definitions(${PROJECT_NAME}.out PRIVATE USE_TIDL_KERNELS=1)
+
+    message(STATUS "TIDL kernels: ENABLED")
+    message(STATUS "  TIDL kernel headers: ${_TIDL_KERNELS_INC}")
+endif()
+
+if(USE_TIDL_IMPORT OR USE_TIDL_KERNELS)
+    target_include_directories(${PROJECT_NAME}.out PRIVATE
+        ${TVM_DSP_RUNTIME_DIR}/mmalib
         # TIDL headers needed by tidl_maxpool_wrapper.cpp and tidl_api.c
         ${_TIDL_SRC_ROOT}/inc
         ${_TIDL_SRC_ROOT}/algo/inc
-        # tidl_spatialMaxPool_ixX_oxX.h lives in the tidl-kernels submodule
-        # (a sibling of ti_dl/, not nested under it) as of the AM62D tag's
-        # library restructure -- it used to be at algo/src/tidsp/inc, which
-        # no longer exists.
         ${_TIDL_KERNELS_INC}
         # ivision.h is included by itidl_ti.h (TI IVISION interface)
         ${PSDK_INSTALL_PATH}/ivision
     )
-    target_compile_definitions(${PROJECT_NAME}.out PRIVATE USE_TIDL_RUNTIME=1)
     if(TVM_SOC STREQUAL "am62dx")
         # itidl_ti.h sets TIDL_MAX_NUM_CORES from SOC_AM62A / SOC_J722S, neither
         # of which the firmware defines for AM62D.  Use the value the AM62A
@@ -438,9 +486,6 @@ if(USE_TIDL_RUNTIME)
         # the linked libraries.
         target_compile_definitions(${PROJECT_NAME}.out PRIVATE TIDL_MAX_NUM_CORES=1U)
     endif()
-
-    message(STATUS "TIDL Runtime: ENABLED")
-    message(STATUS "  TIDL libs: ${TIDL_LIB_PATH}")
 endif()
 
 if(USE_TI_MMALIB)
@@ -502,7 +547,7 @@ endif()
 # c7x_int8_channel_scale_multiply/c7x_int8_concat_rescale are always-compiled
 # native kernels (kernels/c7x_activation.cpp, kernels/c7x_concat.cpp) with no
 # TIDL/MMALIB dependency -- retained unconditionally so they survive linker GC
-# regardless of USE_TIDL_RUNTIME/USE_TI_MMALIB.
+# regardless of USE_TIDL_IMPORT/USE_TIDL_KERNELS/USE_TI_MMALIB.
 target_link_options(${PROJECT_NAME}.out PRIVATE
     --reread_libs
     --retain=c7x_int8_channel_scale_multiply

@@ -10,7 +10,13 @@
 #   --board <j722s-evm|beagley-ai|am62d> - Target board (required)
 #   --ddr <4gb|8gb>                     - Shared-DMA DDR size (default: per-board;
 #                                          not applicable to am62d)
-#   --tidl <ON|OFF>                     - Link TIDL algo libs (default: ON)
+#   --tidl <ON|OFF>                     - TIDL subgraph offload: link the TIDL
+#                                          runtime (USE_TIDL_IMPORT; default: ON)
+#   --tidl-kernels <ON|OFF>             - Link TIDL's standalone C7x kernels,
+#                                          e.g. c7x_int8_max_pool_tidl
+#                                          (USE_TIDL_KERNELS; forced ON with
+#                                          --tidl ON; default: ON for am62d,
+#                                          else follows --tidl)
 #   --mmalib <ON|OFF>                   - Link MMALIB direct-integration libs
 #                                          (default: OFF; forced ON if --tidl
 #                                          is ON, since TIDL requires MMALIB
@@ -18,7 +24,8 @@
 #
 # Board/ddr resolve to SDK paths and the shared-DMA physical base entirely
 # in cmake/boards.cmake -- this script only forwards the flags and picks a
-# build-dir name so switching --ddr/--tidl/--mmalib never reuses a stale
+# build-dir name so switching --ddr/--tidl/--tidl-kernels/--mmalib never
+# reuses a stale
 # build/sysconfig.
 #
 
@@ -34,6 +41,7 @@ SUBCOMMAND=""
 TVM_BOARD=""
 TVM_DDR=""
 TVM_TIDL=""
+TVM_TIDL_KERNELS=""
 TVM_MMALIB=""
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -43,6 +51,8 @@ while [ $# -gt 0 ]; do
         --ddr=*) TVM_DDR="${1#*=}"; shift ;;
         --tidl) TVM_TIDL="$2"; shift 2 ;;
         --tidl=*) TVM_TIDL="${1#*=}"; shift ;;
+        --tidl-kernels) TVM_TIDL_KERNELS="$2"; shift 2 ;;
+        --tidl-kernels=*) TVM_TIDL_KERNELS="${1#*=}"; shift ;;
         --mmalib) TVM_MMALIB="$2"; shift 2 ;;
         --mmalib=*) TVM_MMALIB="${1#*=}"; shift ;;
         *) SUBCOMMAND="$1"; shift ;;
@@ -59,12 +69,13 @@ if [ -z "$TVM_BOARD" ]; then
     exit 1
 fi
 
-# Board/ddr/tidl/mmalib -> build-dir suffix. Shared with build_runtime.sh
-# and firmware/c7x/arm/build.sh so all three always agree on where a
-# given board's artifacts live; cmake/boards.cmake remains the sole
-# source of truth for what actually gets built. Also sets MMALIB (the
-# CMakeLists force-enables MMALIB whenever TIDL is ON, so this mirrors
-# that here for the build-dir key and the banner below).
+# Board/ddr/tidl/tidl-kernels/mmalib -> build-dir suffix. Shared with
+# build_runtime.sh and firmware/c7x/arm/build.sh so all three always
+# agree on where a given board's artifacts live; cmake/boards.cmake
+# remains the sole source of truth for what actually gets built. Also
+# sets TIDL_KERNELS and MMALIB (the CMakeLists force-enables both
+# whenever TIDL is ON, so this mirrors that here for the build-dir key
+# and the banner below).
 source "${SCRIPT_DIR}/../../../board_build_dir.sh"
 resolve_board_build_dir
 BUILD_DIR="${SCRIPT_DIR}/build${BUILD_SUFFIX}"
@@ -97,15 +108,16 @@ case "$SUBCOMMAND" in
         "${DEPLOY_SCRIPT}" $DEPLOY_BOARD_ARGS "${BUILD_DIR}/${FIRMWARE_NAME}" --trace
         ;;
     *)
-        echo "Building C7x Compute Service firmware (board=$BOARD ddr=$DDR tidl=$TVM_TIDL mmalib=$MMALIB)..."
+        echo "Building C7x Compute Service firmware (board=$BOARD ddr=$DDR tidl=$TVM_TIDL tidl-kernels=$TIDL_KERNELS mmalib=$MMALIB)..."
         echo ""
         mkdir -p "${BUILD_DIR}"
         cd "${BUILD_DIR}"
-        cmake -DUSE_TIDL_RUNTIME=$TVM_TIDL -DUSE_TI_MMALIB=${TVM_MMALIB:-OFF} $CMAKE_BOARD_ARGS ..
+        cmake -DUSE_TIDL_IMPORT=$TVM_TIDL -DUSE_TIDL_KERNELS=$TIDL_KERNELS \
+            -DUSE_TI_MMALIB=${TVM_MMALIB:-OFF} $CMAKE_BOARD_ARGS ..
         make VERBOSE=1
         echo ""
         echo "Build complete: ${BUILD_DIR}/${FIRMWARE_NAME}"
-        if [ "$TVM_TIDL" != "ON" ]; then
+        if [ "$TIDL_KERNELS" != "ON" ]; then
             echo ""
             echo "NOTE: This firmware has no TIDL kernels. Compile models with"
             echo "      '-tidl-kernels=0' in the c_static_lib target so max_pool2d"

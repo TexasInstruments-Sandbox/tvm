@@ -29,9 +29,9 @@ def pytest_addoption(parser):
         default=None,
         choices=["0", "1"],
         help="Whether the c7x_dload firmware exports TIDL-backed kernels "
-        "(c7x_int8_max_pool_tidl). Default: 0 on beagley-ai and am62d, whose "
-        "firmware is built --tidl OFF, 1 on j722s-evm. Pass 1 for am62d "
-        "firmware built --tidl ON.",
+        "(c7x_int8_max_pool_tidl). Default: 0 on beagley-ai, whose firmware "
+        "is built without them, 1 on j722s-evm and am62d. Pass 0 for firmware "
+        "built --tidl-kernels OFF.",
     )
     parser.addoption(
         "--tidl-tools-dir",

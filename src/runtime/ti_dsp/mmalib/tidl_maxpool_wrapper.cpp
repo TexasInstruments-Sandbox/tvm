@@ -39,7 +39,8 @@
  *   The wrapper follows the same MMALIB wrapper pattern (mmalib_wrappers.cpp):
  *   runtime allocation via TVMBackendAllocWorkspace, RAII cleanup, static
  *   handle cache.  It lives alongside mmalib_wrappers.cpp and is compiled
- *   into the firmware under USE_TIDL_RUNTIME (which also links tidl_algo.lib).
+ *   into the firmware under USE_TIDL_KERNELS (which links TIDL's kernel
+ *   library; no TIDL runtime or MMALIB is needed).
  *
  * Handle caching:
  *   TIDL_spatialMaxPool_ixX_oxX_init is called once per unique pool config
@@ -78,7 +79,8 @@
 #define TIDL_OTF_FLAG_BIT 0x100U
 
 /* TIDL algo headers — only available when compiled into the firmware with
- * USE_TIDL_RUNTIME=ON (which links tidl_algo.lib and sets include paths).
+ * USE_TIDL_KERNELS=ON (which links TIDL's kernel library and sets include
+ * paths).
  *
  * CORE_DSP: suppresses the TI_platforms.h → vcop/vcop.h include chain.
  * vcop.h is a legacy C66/EVE header not present in C7x CGT; defining CORE_DSP

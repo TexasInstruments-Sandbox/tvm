@@ -67,19 +67,25 @@ build error).
 ## TIDL/MMALIB Linkage (`--tidl`/`--mmalib`)
 
 Orthogonal to `--board`/`--ddr`: `dsp/build.sh` also takes `--tidl <ON|OFF>`
-(default `ON`) and `--mmalib <ON|OFF>` (default `OFF`, forced `ON` whenever
-`--tidl ON` — TIDL's own algo lib has unresolved `MMALIB_CNN_*`/
-`MMALIB_LINALG_*` symbols at link time). Full flag reference and rationale:
-`relax-c7x:build`'s "TIDL/MMALIB linkage" section.
+(TIDL subgraph offload, CMake `USE_TIDL_IMPORT`; default `ON`),
+`--tidl-kernels <ON|OFF>` (TIDL's standalone C7x kernels such as
+`c7x_int8_max_pool_tidl`, CMake `USE_TIDL_KERNELS`; forced `ON` with `--tidl
+ON`, default `ON` for am62d) and `--mmalib <ON|OFF>` (default `OFF`, forced
+`ON` whenever `--tidl ON` — TIDL's own algo lib has unresolved `MMALIB_CNN_*`/
+`MMALIB_LINALG_*` symbols at link time; the kernels alone need no MMALIB).
+Full flag reference and rationale: `relax-c7x:build`'s "TIDL/MMALIB linkage"
+section.
 
-**Project convention: am67a/j722s-evm links TIDL; beagley-ai does not.**
-beagley-ai firmware must be built `--tidl OFF --mmalib ON` — MMALIB direct
-offload only, no TIDL subgraph offload on that board.
+**Project convention: am67a/j722s-evm links TIDL; beagley-ai does not; am62d
+links only TIDL's kernels.** beagley-ai firmware must be built `--tidl OFF
+--mmalib ON` — MMALIB direct offload only, no TIDL on that board. am62d is
+built `--tidl OFF --mmalib ON` too, and links the TIDL kernels from its
+c7x-mma-tidl package by default.
 
 This changes what the firmware actually exports: `dyn_loader.c` guards both
 the `c7x_int8_max_pool_tidl` `extern` declaration and its `SYM()`
-export-table entry behind `#ifdef USE_TIDL_RUNTIME`, so a `--tidl OFF` build
-genuinely has no such symbol (confirm with `nm7x c7x_compute.out | grep
+export-table entry behind `#ifdef USE_TIDL_KERNELS`, so a `--tidl-kernels OFF`
+build genuinely has no such symbol (confirm with `nm7x c7x_compute.out | grep
 max_pool`). The c_static_lib target's `tidl-kernels` attr defaults to `true`
 independent of what any given firmware binary links — codegen has no way to
 introspect the deployed firmware — so **every model compiled for beagley-ai
@@ -391,7 +397,7 @@ The firmware exports 116 symbols for DLOAD modules to import (`dsp_syms[]`):
 
 The 116 count predates the 3 wrapper entry points and is for a `--tidl ON` build. Some entries are conditional on
 build flags — e.g. `c7x_int8_max_pool_tidl`'s `extern` + `SYM()` entry are
-both wrapped in `#ifdef USE_TIDL_RUNTIME`, so a `--tidl OFF` build (the
+both wrapped in `#ifdef USE_TIDL_KERNELS`, so a `--tidl-kernels OFF` build (the
 beagley-ai convention — see "TIDL/MMALIB Linkage" above) exports fewer
 symbols and codegen must be told via `-tidl-kernels=0`. Don't assume the
 symbol table is identical across boards; check with `nm7x` if unsure.

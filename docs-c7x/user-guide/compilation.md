@@ -71,7 +71,7 @@ target attribute that tunes or extends what codegen does for that CPU.
 | `use-cpp-api` | Bool | `true` | Direct C++ calls for VM operations instead of FFI dispatch (~12% faster on DSP). **Required** (not just faster) for `c7x_dload` -- DLOAD needs the C++-API codegen path. |
 | `profile-layers` | Bool | `false` | Per-layer DSP cycle profiling, printed via the shared-memory trace buffer (see [Deploying Firmware](deploying-firmware.md)) |
 | `mmalib` | Bool | `false` | Route eligible conv2d/matmul ops to MMALIB kernels (requires `mcpu=c7x`; see [Quantization](quantization.md)) |
-| `tidl-kernels` | Bool | `true` | Firmware has TIDL-backed native kernels available (e.g. `c7x_int8_max_pool_tidl`). **Must be `0`** (`-tidl-kernels=0`) for BeagleY-AI, whose firmware links `--tidl OFF` -- otherwise codegen emits a call to a symbol the firmware doesn't export, which fails only at DLOAD load time on the board, not at compile time. |
+| `tidl-kernels` | Bool | `true` | Firmware has TIDL-backed native kernels available (e.g. `c7x_int8_max_pool_tidl`). **Must be `0`** (`-tidl-kernels=0`) for firmware built `--tidl-kernels OFF`, e.g. BeagleY-AI's -- otherwise codegen emits a call to a symbol the firmware doesn't export, which fails only at DLOAD load time on the board, not at compile time. |
 | `tidl-runtime` | Bool | `false` | Emit `tidl_bridge_init_all()` in `cg_main_dsp`; set automatically when TIDL subgraphs are present. Not used by either example in this repo -- both offload via MMALIB directly, not TIDL subgraphs. |
 | `skip-runtime-checks` | Bool | `true` | Skip tensor shape/type validation |
 | `debug-alloc` | Bool | `false` | Enable diagnostic allocation tracing |
@@ -156,14 +156,14 @@ test harness automates (next section).
 three functions. Reuse them rather than re-implementing the sequence:
 they're exercised by the full DSP pytest suite across every board/mode
 combination, so they already handle edge cases that are easy to miss
-writing it from scratch -- `-tidl-kernels=0` for TIDL-less firmware, the DLOAD
+writing it from scratch -- `-tidl-kernels=0` for BeagleY-AI firmware, the DLOAD
 two-stage link, weights embedding.
 
 - **`get_target_string(dsp_mode, profile_layers=False, use_cpp_api=False)`**
   -- builds the target string for a given mode (`"c7x_host"` or
   `"c7x_dload"`), including the `c7x_dload`-only `-tidl-kernels=0` for
-  BeagleY-AI and AM62D (whose firmware is built `--tidl OFF`; pytest
-  `--tidl-kernels=1` overrides this for AM62D firmware built with TIDL).
+  BeagleY-AI, whose firmware is built without TIDL's kernels (pytest
+  `--tidl-kernels=0|1` overrides the per-board default).
 - **`compile_for_dsp(mod, target_string, output_dir)`** -- runs
   *Picking the pipeline* through *Exporting* above; returns the
   directory containing `lib0.c` / `weights.bin`.

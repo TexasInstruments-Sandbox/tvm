@@ -7,11 +7,11 @@
 # agreeing with it.
 #
 # Usage: source this file, set TVM_BOARD/TVM_DDR (and, only for the
-# firmware dsp build, TVM_TIDL/TVM_MMALIB) as the caller already does
-# for its own --board/--ddr/--tidl/--mmalib flags, then call
-# `resolve_board_build_dir`. Sets (in the caller's scope, not a
-# subshell): BOARD, DDR, BUILD_SUFFIX, and -- only when TVM_TIDL is
-# set -- MMALIB.
+# firmware dsp build, TVM_TIDL/TVM_TIDL_KERNELS/TVM_MMALIB) as the caller
+# already does for its own --board/--ddr/--tidl/--tidl-kernels/--mmalib
+# flags, then call `resolve_board_build_dir`. Sets (in the caller's
+# scope, not a subshell): BOARD, DDR, BUILD_SUFFIX, and -- only when
+# TVM_TIDL is set -- TIDL_KERNELS and MMALIB.
 
 resolve_board_build_dir() {
     BOARD="${TVM_BOARD:-j722s-evm}"
@@ -37,8 +37,27 @@ resolve_board_build_dir() {
     if [ -n "${TVM_TIDL:-}" ]; then
         MMALIB="${TVM_MMALIB:-OFF}"
         [ "$TVM_TIDL" = "ON" ] && MMALIB="ON"
+        # TIDL's standalone kernels (USE_TIDL_KERNELS): implied by --tidl ON
+        # (USE_TIDL_IMPORT), and on by default for am62d, whose firmware
+        # links them from the board's c7x-mma-tidl package without the
+        # TIDL runtime.
+        if [ "$TVM_TIDL" = "ON" ]; then
+            TIDL_KERNELS="ON"
+        elif [ -n "${TVM_TIDL_KERNELS:-}" ]; then
+            TIDL_KERNELS="$TVM_TIDL_KERNELS"
+        elif [ "$BOARD" = "am62d" ]; then
+            TIDL_KERNELS="ON"
+        else
+            TIDL_KERNELS="OFF"
+        fi
         if [ "$TVM_TIDL" != "ON" ]; then
-            BUILD_SUFFIX="${BUILD_SUFFIX}-tidl-${TVM_TIDL}-mmalib-${MMALIB}"
+            # The kernels component only appears when it is on, so --tidl
+            # OFF builds without them keep their existing directory names.
+            if [ "$TIDL_KERNELS" = "ON" ]; then
+                BUILD_SUFFIX="${BUILD_SUFFIX}-tidl-${TVM_TIDL}-tidlkernels-ON-mmalib-${MMALIB}"
+            else
+                BUILD_SUFFIX="${BUILD_SUFFIX}-tidl-${TVM_TIDL}-mmalib-${MMALIB}"
+            fi
         fi
     fi
 }

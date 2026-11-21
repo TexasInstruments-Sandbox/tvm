@@ -88,7 +88,7 @@ default (`--tidl ON`, which forces MMALIB ON) keeps the plain
 **Codegen must match what the firmware was actually built with.** A
 no-TIDL firmware has no `c7x_int8_max_pool_tidl` symbol — `dyn_loader.c`
 guards both the `extern` declaration and its `SYM()` export-table entry
-behind `#ifdef USE_TIDL_RUNTIME`. The c_static_lib target's `tidl-kernels` attr
+behind `#ifdef USE_TIDL_KERNELS`. The c_static_lib target's `tidl-kernels` attr
 defaults to `true` regardless of what the firmware actually links (codegen
 cannot detect the firmware's capability), so **every beagley-ai compile
 must pass `-tidl-kernels=0` explicitly**, or `FuseQDQToTIDLMaxPool` emits a
@@ -97,8 +97,9 @@ time on the board, not at compile time. Verify what a given binary actually
 exports with:
 ```bash
 /opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS/bin/nm7x c7x_compute.out | grep max_pool
-# --tidl OFF build: only c7x_int8_max_pool
-# --tidl ON  build: both c7x_int8_max_pool and c7x_int8_max_pool_tidl
+# --tidl-kernels OFF build: only c7x_int8_max_pool
+# --tidl-kernels ON  build (and every --tidl ON build): both
+#                           c7x_int8_max_pool and c7x_int8_max_pool_tidl
 ```
 See `relax-c7x:firmware`'s Symbol Export Table section for the general
 export mechanism, and `relax-c7x:mmalib-offload`/`relax-c7x:tidl-offload`
@@ -511,7 +512,7 @@ export C7X_MMA_TIDL_PATH=$HOME/ml/c7x-mma-tidl   # not board-keyed; only needed 
 | Firmware `dsp/CMakeLists.txt` fails with `No rule to make target .../build-c7x-beagley-ai-4gb/libtvm_dsp_runtime_c7x.a` | Runtime lib for that board+ddr combo not built yet | `build_runtime.sh c7x --board beagley-ai` first |
 | `remoteproc: bad phdr da 0x... / Boot failed: -22` when starting the DSP on a fresh board | Linux-side DTB overlay not enabled — not a CMake/build issue at all | See `relax-c7x:firmware` DTB overlay section |
 | cmake error mentioning `PSDK_INSTALL_PATH=` empty, or `MCU_PLUS_SDK_PATH not found` | `PSDK_INSTALL_PATH` was never exported — it has no default for either board | Export `PSDK_INSTALL_PATH` (or `MCU_PLUS_SDK_PATH`/`MMALIB_PATH` directly) before `build_runtime.sh c7x` or firmware `build.sh` |
-| `USE_TIDL_RUNTIME=ON requires MMALIB ... forcing USE_TI_MMALIB=ON` (cmake STATUS, not an error) | Passed `--tidl ON --mmalib OFF`; TIDL's algo lib needs MMALIB symbols | Informational only — MMALIB gets force-enabled; pass `--mmalib ON` explicitly to avoid the surprise |
+| `USE_TIDL_IMPORT=ON requires MMALIB ... forcing USE_TI_MMALIB=ON` (cmake STATUS, not an error) | Passed `--tidl ON --mmalib OFF`; TIDL's algo lib needs MMALIB symbols | Informational only — MMALIB gets force-enabled; pass `--mmalib ON` explicitly to avoid the surprise |
 | DLOAD load fails on the board with an unresolved-symbol error for `c7x_int8_max_pool_tidl` (no compile-time error) | Firmware was built `--tidl OFF` but the model was compiled without `-tidl-kernels=0` | Add `-tidl-kernels=0` to the c_static_lib target string for any board whose firmware has TIDL off (beagley-ai, by convention) |
 | ARM client behavior on the board doesn't match the source you just changed, `c7x_compute status` reports an unexpectedly old version, or a client/firmware protocol-version mismatch appears out of nowhere despite both being "just rebuilt" | `arm/build.sh <board> deploy` shipped a stale `build/c7x_compute` — `deploy` never builds, and an earlier bare build attempt may have failed silently on missing `TVM_HOME` | Run `./build.sh --board <X>` (no subcommand) on its own, confirm `Building CXX object`/`Build complete:` actually appeared, *then* run `./build.sh --board <X> deploy` separately — see the ARM Client section's gotcha |
 | `Error: --board <j722s-evm\|beagley-ai> is required` from a command copied from older docs/memory/scrollback that omitted `--board` | `--board` is a required flag on `build_runtime.sh`, both firmware `build.sh` scripts, `arm/build.sh`, and `deploy-c7x.sh` — there is no bare-invocation default | Add `--board j722s-evm` (or `beagley-ai`) explicitly; don't trust a remembered command that lacks it |

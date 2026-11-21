@@ -609,4 +609,5 @@ standalone build targets.
 | `USE_TIDL` | dynmod + test CMakeLists.txt | Compile TIDL API, embed artifacts |
 | `TIDL_BRIDGE_SOURCES` | dynmod + test CMakeLists.txt | Bridge .c file path |
 | `TIDL_ARTIFACTS_DIR` | dynmod + test CMakeLists.txt | Directory with net.bin + io.bin |
-| `USE_TIDL_RUNTIME` | firmware `CMakeLists.txt` | Link TIDL algo + MMALIB into firmware |
+| `USE_TIDL_IMPORT` | firmware `CMakeLists.txt` | Link the TIDL subgraph-offload runtime (+ MMALIB) into firmware |
+| `USE_TIDL_KERNELS` | firmware `CMakeLists.txt` | Link TIDL's standalone C7x kernels (`c7x_int8_max_pool_tidl`) into firmware |

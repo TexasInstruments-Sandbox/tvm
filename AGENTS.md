@@ -148,9 +148,12 @@ bash build_runtime.sh all        # c66x + c7x + c7x_host
 - `beagley-ai` → `--tidl OFF --mmalib ON` (no TIDL subgraph offload on this
   board).
 - `j722s-evm` → firmware default (`--tidl ON`, which forces `--mmalib ON`).
-- `am62d` → firmware default (`--tidl ON`, which forces `--mmalib ON`); needs
-  the AM62A libs from `c7x-mma-tidl/build_am62d.sh`, `C7X_MMA_TIDL_PATH`, and
-  the C7504 MMALIB. `--tidl OFF --mmalib OFF` is still accepted.
+- `am62d` → validated as `--tidl OFF --mmalib ON`, which still links TIDL's
+  standalone kernels (`--tidl-kernels`, default ON for am62d) from
+  `${PSDK_INSTALL_PATH}/c7x-mma-tidl` (or `C7X_MMA_TIDL_PATH`). The firmware
+  default `--tidl ON` (subgraph offload, forces `--mmalib ON`) needs the AM62A
+  libs from `c7x-mma-tidl/build_am62d.sh`, `C7X_MMA_TIDL_PATH`, and the C7504
+  MMALIB. `--tidl OFF --tidl-kernels OFF --mmalib OFF` is still accepted.
 
 `build_all.sh` and the wheel build apply this convention automatically
 (`am62d` has no wheel support yet; `build_all.sh --wheels` rejects it).
@@ -203,11 +206,13 @@ target = tvm.target.Target("c_static_lib -mcpu=c7x -mmalib=1")
 - `profile-layers` — per-layer DSP cycle profiling via the shared-memory trace
   buffer.
 - `tidl-kernels` (default `true`) — **must be `-tidl-kernels=0`** for any
-  firmware linked `--tidl OFF` (BeagleY-AI always; AM62D until TIDL is built
-  in); otherwise codegen emits calls to symbols the firmware doesn't export.
-  DLOAD does not reject the unresolved call: the DSP jumps to address 0 at
-  inference (illegal-opcode exception, then a timeout). `get_target_string()`
-  adds it for `beagley-ai` and `am62d`; pytest `--tidl-kernels=1` overrides.
+  firmware built without TIDL's standalone kernels (`build.sh --tidl-kernels
+  OFF`, the BeagleY-AI default); otherwise codegen emits calls to symbols the
+  firmware doesn't export. DLOAD does not reject the unresolved call: the DSP
+  jumps to address 0 at inference (illegal-opcode exception, then a
+  timeout). AM62D firmware links the kernels even with `--tidl OFF`.
+  `get_target_string()` adds `-tidl-kernels=0` for `beagley-ai`; pytest
+  `--tidl-kernels=0|1` overrides.
 - `tidl-runtime`, `skip-runtime-checks` (default `true`), `debug-alloc`.
 
 ## Testing
@@ -292,7 +297,7 @@ torch.export → from_exported_program → Relax IRModule
 - Reuse the harness helpers in `tests/ti-dsp-runtime/dsp-cpp/dsp_utils.py`
   (`get_target_string`, `compile_for_dsp`, `build_dsp_dynmod`,
   `build_dsp_c7x_host`, `run_dsp_host`) instead of re-implementing the
-  compile→build sequence — they already encode the BeagleY-AI/AM62D `-tidl-kernels=0`,
+  compile→build sequence — they already encode BeagleY-AI's `-tidl-kernels=0`,
   the two-stage DLOAD link, and weight embedding.
 
 Runtime deployment flow: compile on the dev host → `scp lib0.out` to the board
