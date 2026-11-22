@@ -126,16 +126,23 @@ SECTIONS
      *
      * Memory hierarchy (matches vision_apps AM62A convention):
      *   L3 scratch: L2SRAM / L2RAM_C7x_1_MAIN @ 0x7E000000, 1 MB
-     *               (extended L2 used as L3; not used by TVM pools)
+     *               (extended L2 used as L3)
      *   L2 scratch: L2RAM_C7x_1_AUX @ 0x7F000000, 240 KB
      *   L1 scratch: L2RAM_C7x_1_AUX_AS_L1 @ 0x7F03C000, 16 KB
-     *   TVM fast pool: all 240 KB of L2RAM_C7x_1_AUX (via .bss:tvm_l2_heap);
-     *               also the L2 base/size used by generated code
+     *   TVM fast pool: all 240 KB of L2RAM_C7x_1_AUX (via .bss:tvm_l2_heap)
+     *   Generated-code L2 scratch: all 1 MB of L2SRAM (via
+     *               .bss:tvm_l2_scratch), the base/size behind
+     *               tvm_dsp_get_l2_base(). Per-kernel only, like TIDL's own
+     *               use of this bank as its L3 scratch on AM62A.
      *   TVM DDR pool:  DDR_C7X_1_PERSISTENT_HEAP (112 MB, cacheable)
      */
     .bss:tvm_l2_heap        (NOLOAD)(NOINIT) : { . = . + 0x3C000; } > L2RAM_C7x_1_AUX
         RUN_START(__TVM_DSP_L2_HEAP_START)
         RUN_END(__TVM_DSP_L2_HEAP_END)
+
+    .bss:tvm_l2_scratch     (NOLOAD)(NOINIT) : { . = . + 0x100000; } > L2SRAM
+        RUN_START(__TVM_DSP_L2_SCRATCH_START)
+        RUN_END(__TVM_DSP_L2_SCRATCH_END)
 
     .bss:tvm_ddr_heap       (NOLOAD)(NOINIT) : { . = . + 0x07000000; } > DDR_C7X_1_PERSISTENT_HEAP
         RUN_START(__TVM_DSP_DDR_HEAP_START)

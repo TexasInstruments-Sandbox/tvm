@@ -144,8 +144,15 @@ int tvm_dsp_platform_init(void) {
    * On real hardware, the bump allocator uses the full L2SRAM MAIN region
    * (1.25 MB at 0x7E000000 on J722S), separate from the runtime pool.
    * For host emulation, allocate a matching buffer from the heap. */
-#if defined(TVM_DSP_DEVICE_AM62DX)
-  /* AM62D: use the linker-defined L2 heap (or its host fallback) directly. */
+#if defined(TVM_DSP_DEVICE_AM62DX) && defined(__TI_COMPILER_VERSION__) && \
+    !defined(C7X_HOST_EMULATION)
+  /* AM62D: the 1 MB L2 MAIN bank (.bss:tvm_l2_scratch), not the 240 KB AUX
+   * bank the fast pool uses, so DMA-tiled kernels get 4x the scratch and
+   * cannot overwrite tensors stored in the pool. */
+  g_tvm_l2_base = (uint8_t*)__TVM_DSP_L2_SCRATCH_START;
+  g_tvm_l2_size = (uint32_t)(__TVM_DSP_L2_SCRATCH_END - __TVM_DSP_L2_SCRATCH_START);
+#elif defined(TVM_DSP_DEVICE_AM62DX)
+  /* AM62D host emulation: the L2 heap's host fallback, as before. */
   g_tvm_l2_base = g_l2_heap_base;
   g_tvm_l2_size = (uint32_t)g_l2_heap_size;
 #elif defined(__TI_COMPILER_VERSION__) && !defined(C7X_HOST_EMULATION)

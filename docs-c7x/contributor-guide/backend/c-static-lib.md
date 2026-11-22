@@ -768,11 +768,17 @@ pipeline (`_c7x_dma_tir_pipeline` in `python/tvm/tirx/compilation_pipeline.py`)
 derives the other two budgets from the same attribute:
 
 - `InjectMMALIBDMA`: `min(384 KB, l2-sram-size - 4 KB)`. That is 384 KB on
-  J722S (1.25 MB L2) and 236 KB on AM62D (240 KB L2 AUX). The 4 KB covers the
+  both J722S (1.25 MB L2 MAIN) and AM62D (1 MB L2 MAIN). The 4 KB covers the
   SE guard buffer and the bump allocator's 128-byte rounding, which the pass
   does not count.
 - `LowerL2SramAlloc`: the full `l2-sram-size`, for splitting allocations
   into sequential groups.
+
+The scratch is the L2 MAIN bank on both SoCs, which the firmware hands to
+generated code through `tvm_dsp_get_l2_base()`/`tvm_dsp_get_l2_size()`. On
+AM62D it is the linker section `.bss:tvm_l2_scratch`, separate from the
+runtime's fast pool in the 240 KB L2 AUX bank; the two banks are not
+contiguous (`0x7E000000` and `0x7F000000`).
 
 A plan larger than the device's L2 doesn't fail to compile. `tvm_l2_alloc`
 falls back to a DDR workspace allocation, which loses the L2 speedup, and

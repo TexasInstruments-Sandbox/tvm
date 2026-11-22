@@ -36,11 +36,14 @@ libraries and the C7504 MMALIB:
   `beagley-ai` or `am62d`; default `j722s-evm`) and maps it to a device
   (`j722s` or `am62d`). The `c_static_lib` target only knows the device: the
   default target gets `-device=<device>`, an explicit target's `-device=` wins,
-  and `-device=am62d` defaults `l2-sram-size` to 240 KB. The AM62D toolchain
+  and `-device=am62d` defaults `l2-sram-size` to 1 MB (the L2 MAIN bank the
+  firmware gives generated code as scratch). The AM62D toolchain
   and PC libs follow from the device. The dynmod build needs no SDK: the TIDL
   wrapper is in the firmware (see [Firmware-side wrapper](#firmware-side-wrapper)).
 - TIDL's "L2" is the 240 KB L2 AUX bank and its "L3" the 1 MB L2 MAIN bank,
   the same assignment as on J722S (see [On-chip memory](#on-chip-memory)).
+  TVM's generated-code L2 scratch also uses the MAIN bank, and the TVM fast
+  pool the AUX bank; each use lasts one kernel, as on J722S.
 - Verified on an AM62D EVM: MobileNetV2 (`test_tidl_mv2_e2e.py -k correctness
   --board am62d --dsp-mode=c7x_dload --tidl-kernels=1`; without the flag the
   harness assumes the default `--tidl OFF` AM62D firmware). On hardware the top two classes swap,

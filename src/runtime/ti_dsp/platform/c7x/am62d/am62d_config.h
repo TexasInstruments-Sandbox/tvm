@@ -28,9 +28,9 @@
  *
  * Memory Map (see firmware/c7x/dsp/configs/linker_am62d_c75_freertos.cmd):
  *
- *   L2 MAIN:      0x7E000000 - 0x7E0FFFFF (1MB)  <- not used by TVM pools
- *   L2 AUX:       0x7F000000 - 0x7F03BFFF (240KB) <- TVM L2 heap (pool and
- *                                                    generated-code L2 base)
+ *   L2 MAIN:      0x7E000000 - 0x7E0FFFFF (1MB)  <- generated-code L2 scratch
+ *                                                    (tvm_dsp_get_l2_base())
+ *   L2 AUX:       0x7F000000 - 0x7F03BFFF (240KB) <- TVM L2 heap (fast pool)
  *   DDR:          0xB2000000 - 0xB8FFFFFF (112MB) <- TVM DDR pool
  *
  * Only the L2 and DDR pools are provided here (the same two pools as every
@@ -55,6 +55,10 @@ extern char __TVM_DSP_L2_HEAP_START[];
 extern char __TVM_DSP_L2_HEAP_END[];
 extern char __TVM_DSP_DDR_HEAP_START[];
 extern char __TVM_DSP_DDR_HEAP_END[];
+/* Generated-code L2 scratch (L2 MAIN), separate from the fast pool in L2 AUX.
+ * Only firmware links these; host emulation keeps its malloc'd fallback. */
+extern char __TVM_DSP_L2_SCRATCH_START[];
+extern char __TVM_DSP_L2_SCRATCH_END[];
 #endif
 
 /*

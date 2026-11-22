@@ -157,9 +157,10 @@ ffi::Map<ffi::String, ffi::Any> UpdateCStaticLibAttrs(ffi::Map<ffi::String, ffi:
                                 << "'. Known devices: j722s, am62d, awrl6844";
     }
 
-    // AM62D: the 240 KB L2 AUX bank is the scratch memory, not the 1.25 MB J722S default.
+    // AM62D: generated code's L2 scratch is the 1 MB L2 MAIN bank, not the 1.25 MB J722S
+    // default.
     if (device_str == "am62d" && !target.count("l2-sram-size")) {
-      target.Set("l2-sram-size", int64_t(245760));
+      target.Set("l2-sram-size", int64_t(1048576));
     }
 
     // AWR L6844: TI radar processor with C66x DSP

@@ -185,8 +185,8 @@ weight_bytes = N * K bytes   (weights)
 
 ### When DMA Fires
 
-The pass skips DMA entirely if `input_bytes > l2_budget` (384 KB on J722S,
-236 KB on AM62D; see the L2 SRAM budget section of `c-static-lib.md`):
+The pass skips DMA entirely if `input_bytes > l2_budget` (384 KB on J722S
+and AM62D; see the L2 SRAM budget section of `c-static-lib.md`):
 
 | Scenario | M | K | N | input KB | weight KB | DMA fires? |
 |---|---|---|---|---|---|---|
