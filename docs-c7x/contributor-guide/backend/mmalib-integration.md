@@ -231,6 +231,14 @@ codegen — whenever any of the following hold:
   table).
 - For matmul/FC: weight isn't a 2D constant tensor, or K/N aren't multiples
   of the MMA alignment for that dtype.
+- For regular conv2d: the geometry fails MMALIB's row-kernel rules
+  (`_check_conv2d_row_kernel_geometry` in `ti_mmalib_legalize.py`). One
+  case is recovered instead of rejected: an unpadded or under-padded
+  stride-1 conv with an odd kernel, such as Inception_v3's 3x3 stem convs.
+  The int8 QDQ lowering runs it padded to SAME, where the rule passes, and
+  crops the result back with `strided_slice` (`_mmalib_crop_padding`): the
+  original output is the inner window of the padded one. The crop costs a
+  copy, about 1% of Inception_v3's cycles.
 
 ## Pipeline Pass Order (with `-mmalib=1`)
 

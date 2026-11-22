@@ -43,7 +43,7 @@ All MMALIB passes are registered in `ti_mmalib_passes.py` via `get_mmalib_qdq_pa
 
 | Op | Dtype | Path | Constraints |
 |----|-------|------|-------------|
-| conv2d (QDQ) | int8 | QDQ | N=1, symmetric stride, dilation=1, groups=1, C_out%64==0 |
+| conv2d (QDQ) | int8 | QDQ | N=1, symmetric stride, dilation=1, groups=1, C_out%64==0; an unpadded stride-1 odd kernel (MMALIB row kernel rejects it) runs padded to SAME and is cropped |
 | conv2d (QDQ) | int16 | QDQ | N=1, symmetric stride, dilation=1, groups=1, C_out%32==0; d_zp=o_zp=0 |
 | depthwise conv2d (QDQ) | int8 | QDQ | N=1, groups=C_in, kernel 3x3/5x5/7x7, stride 1-2 |
 | depthwise conv2d (QDQ) | int16 | QDQ | N=1, groups=C_in, **3x3 only** (MMALIB-882), stride 1-2; d_zp=o_zp=0 |

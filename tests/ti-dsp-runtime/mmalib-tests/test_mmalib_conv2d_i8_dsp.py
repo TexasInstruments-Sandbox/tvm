@@ -270,3 +270,44 @@ def test_mmalib_conv2d_i8_odd_input_size(dsp_mode):
 
     max_diff = int(np.abs(dsp_output_i8.astype(np.int32) - ref_output.astype(np.int32)).max())
     assert max_diff <= 2, f"MMALIB int8 conv2d mismatch on odd-sized input: max_diff={max_diff}"
+
+
+@pytest.mark.quick
+@pytest.mark.parametrize(
+    "c_in, h, c_out",
+    [(32, 37, 32), (80, 23, 192)],
+    ids=["inception_stem2_shape", "inception_stem4_shape"],
+)
+def test_mmalib_conv2d_i8_valid_pad_then_crop(dsp_mode, c_in, h, c_out):
+    """Unpadded ("VALID") 3x3 stride-1 conv, as in Inception_v3's stem.
+
+    MMALIB's row kernel rejects this geometry, so the int8 QDQ lowering runs
+    the conv padded to SAME on MMALIB and crops the result to the VALID
+    output. Channel counts match the two Inception_v3 stem convs this
+    affects (32->32 and 80->192), at a smaller spatial size.
+    """
+    if dsp_mode not in ("c7x_host", "c7x_dload"):
+        pytest.skip("MMALIB test requires c7x_host or c7x_dload")
+
+    kh = kw = 3
+    padding = 0
+    mod, input_data, kernel_data, d_scale, w_scale, o_scale, bias_data = (
+        _create_qdq_conv2d_model(c_in, h, h, c_out, kh, kw, padding)
+    )
+    ref_output = _numpy_qdq_conv2d_i8(
+        input_data, kernel_data, d_scale, w_scale, o_scale, bias_data, padding
+    )
+
+    results = compile_and_run_dsp(
+        mod=mod,
+        input_data=input_data,
+        target_string=get_target_string(dsp_mode, use_cpp_api=True) + " -mmalib=1",
+        execution_mode=dsp_mode,
+    )
+    dsp_output = results.get(f"{dsp_mode}_result")
+    assert dsp_output is not None, f"No {dsp_mode}_result returned"
+    h_out = h - kh + 1
+    dsp_output_i8 = dsp_output.astype(np.int8).reshape(1, c_out, h_out, h_out)
+
+    max_diff = int(np.abs(dsp_output_i8.astype(np.int32) - ref_output.astype(np.int32)).max())
+    assert max_diff <= 2, f"MMALIB int8 VALID conv2d mismatch: max_diff={max_diff}"

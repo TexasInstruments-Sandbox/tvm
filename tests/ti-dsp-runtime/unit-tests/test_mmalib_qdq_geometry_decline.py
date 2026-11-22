@@ -157,13 +157,27 @@ class TestMMALIBConv2dGeometryDecline:
         out = FuseMMALIBQDQConv2d()(mod)
         assert "mmalib_conv2d_i8" in out.script()
 
-    def test_valid_stride1_wide_kernel_declines(self):
+    def test_valid_stride1_wide_kernel_pads_then_crops(self):
         """Inception_v3's exact second-stem-conv shape: 3x3/stride1,
         zero padding ("VALID"). MMALIB's own validColsOut formula is
-        padding-agnostic, so this trips validColsOut > H_out*W_out --
-        must decline."""
+        padding-agnostic, so this trips validColsOut > H_out*W_out and
+        must not reach MMALIB as is. It runs padded to SAME instead, and the
+        149x149 result is cropped to the 147x147 VALID output."""
         mod = _build_qdq_conv2d_model(
             c_in=32, h=149, w=149, c_out=32, kh=3, kw=3, stride=1, padding=(0, 0, 0, 0)
+        )
+        out = FuseMMALIBQDQConv2d()(mod)
+        script = out.script()
+        assert "mmalib_conv2d_i8" in script
+        assert "R.strided_slice" in script
+        assert [int(d) for d in out["main"].body.ty.shape] == [1, 32, 147, 147]
+
+    def test_valid_stride1_even_kernel_declines(self):
+        """Pad-then-crop needs an odd kernel: an unpadded stride-1 2x2
+        conv has no SAME padding to run instead, so it must still
+        decline."""
+        mod = _build_qdq_conv2d_model(
+            c_in=32, h=56, w=56, c_out=32, kh=2, kw=2, stride=1, padding=(0, 0, 0, 0)
         )
         out = FuseMMALIBQDQConv2d()(mod)
         assert "mmalib_conv2d_i8" not in out.script()

@@ -50,6 +50,8 @@ from .ti_c7x_span_utils import propagate_span
 from .ti_mmalib_legalize import (
     _call_extern_checked,
     _check_conv2d_mmalib_constraints,
+    _check_conv2d_row_kernel_geometry,
+    _mmalib_crop_padding,
     _resolve_constant_tensor,
     _scale_value,
     _MMALIB_CONV_MAX_SCALE,
@@ -283,7 +285,9 @@ def _check_mmalib_qdq_conv2d(ctx) -> bool:
     except Exception:
         return False
 
-    return _check_conv2d_mmalib_constraints(conv.attrs, data_sinfo, kernel_sinfo, allow_groups=True)
+    return _check_conv2d_mmalib_constraints(
+        conv.attrs, data_sinfo, kernel_sinfo, allow_groups=True, allow_crop=True
+    )
 
 
 # =========================================================================
@@ -406,6 +410,19 @@ class _MMALIBQDQLowerer(PyExprMutator):
         H_out = (H_in + pad_top + pad_bottom - KH) // stride_h + 1
         W_out = (W_in + pad_left + pad_right - KW) // stride_w + 1
 
+        # A stride-1 geometry the MMALIB row kernel rejects (e.g. Inception_v3's
+        # unpadded 3x3 stem convs) runs padded to SAME, and the result is
+        # cropped back to this conv's output (see _mmalib_crop_padding).
+        crop = None
+        crop_padding = None
+        if not _check_conv2d_row_kernel_geometry(attrs, KH, KW, H_in, W_in, stride_h):
+            crop_padding = _mmalib_crop_padding(attrs, KH, KW, H_in, W_in)
+        if crop_padding is not None:
+            crop = (crop_padding[0] - pad_top, crop_padding[1] - pad_left, H_out, W_out)
+            pad_top, pad_left, pad_bottom, pad_right = crop_padding
+            H_out = H_in + pad_top + pad_bottom - KH + 1
+            W_out = W_in + pad_left + pad_right - KW + 1
+
         # --- Compute MMALIB parameters ---
 
         # Per-channel weight sum for zero-point correction
@@ -503,12 +520,17 @@ class _MMALIBQDQLowerer(PyExprMutator):
         # visualizer's source lookup on the MMALIB conv2d node it actually
         # highlights would come up empty.
         result = propagate_span(result, roles["conv_call"])
+        if crop is not None:
+            top, left, h, w = crop
+            result = relax.op.strided_slice(
+                self.builder_.emit(result), axes=[2, 3], begin=[top, left], end=[top + h, left + w]
+            )
         if has_relu:
             result = relax.op.clip(result, relax.prim_value(0), relax.prim_value(127))
 
         self.count += 1
         logger.info(
-            "MMALIB QDQ fusion #%d: conv2d %dx%dx%d->%d (stride=%d)%s%s",
+            "MMALIB QDQ fusion #%d: conv2d %dx%dx%d->%d (stride=%d)%s%s%s",
             self.count,
             C_in,
             KH,
@@ -517,6 +539,7 @@ class _MMALIBQDQLowerer(PyExprMutator):
             stride_h,
             " +bias" if has_bias else "",
             " +relu" if has_relu else "",
+            " +pad-then-crop" if crop is not None else "",
         )
         return result
 

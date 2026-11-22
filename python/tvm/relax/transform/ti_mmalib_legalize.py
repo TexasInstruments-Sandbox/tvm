@@ -147,7 +147,7 @@ def _mmalib_matmul_legalize(bb: relax.BlockBuilder, call: relax.Call) -> relax.E
 
 
 def _check_conv2d_mmalib_constraints(
-    attrs, data_sinfo, kernel_sinfo, allow_groups: bool = False
+    attrs, data_sinfo, kernel_sinfo, allow_groups: bool = False, allow_crop: bool = False
 ) -> bool:
     """Shared MMALIB conv2d eligibility check for both int8 and int16.
 
@@ -178,6 +178,11 @@ def _check_conv2d_mmalib_constraints(
     ti_mmalib_qdq_dwconv.py's job, not this path's. Defaults to False so
     every other existing caller (int16 QDQ conv, int16 plain-legalize)
     keeps rejecting groups>1 unchanged.
+
+    allow_crop: when True, a stride-1 conv the row-kernel geometry rule
+    rejects is still accepted if padding it to SAME passes the rule; the
+    caller then runs that padded conv and crops its output (see
+    _mmalib_crop_padding). Only the int8 QDQ lowering does that.
     """
     if list(attrs.dilation) != [1, 1]:
         return False
@@ -223,13 +228,49 @@ def _check_conv2d_mmalib_constraints(
     H_in = int(data_sinfo.shape[data_layout.index_of("H")])
     W_in = int(data_sinfo.shape[data_layout.index_of("W")])
     if not _check_conv2d_row_kernel_geometry(attrs, KH, KW, H_in, W_in, strides[0]):
-        return False
+        if not (allow_crop and _mmalib_crop_padding(attrs, KH, KW, H_in, W_in) is not None):
+            return False
 
     return True
 
 
+def _conv2d_padding(attrs):
+    """(pad_top, pad_left, pad_bottom, pad_right) of a conv2d's attrs."""
+    padding = [int(p) for p in attrs.padding]
+    if len(padding) == 2:
+        return padding[0], padding[1], padding[0], padding[1]
+    return tuple(padding)
+
+
+def _mmalib_crop_padding(attrs, KH: int, KW: int, H_in: int, W_in: int):
+    """Padding for running a rejected stride-1 conv on MMALIB and cropping.
+
+    The row kernel rejects a stride-1 conv that is unpadded or under-padded
+    ("VALID"), such as Inception_v3's 3x3 stem convs (see
+    _check_conv2d_row_kernel_geometry). Padded to SAME, the same conv passes,
+    and its output contains the original one: output (oh, ow) of the original
+    is output (oh + extra_top, ow + extra_left) of the padded conv, whose
+    window covers the same input pixels. So the original conv is the padded
+    conv cropped to its own output size.
+
+    Returns the padded conv's (pad_top, pad_left, pad_bottom, pad_right), or
+    None if the conv is not stride 1 with an odd kernel, already has SAME
+    padding, or still fails the geometry rule when padded.
+    """
+    if [int(s) for s in attrs.strides] != [1, 1] or KH % 2 == 0 or KW % 2 == 0:
+        return None
+    pad_top, pad_left, pad_bottom, pad_right = _conv2d_padding(attrs)
+    ph, pw = (KH - 1) // 2, (KW - 1) // 2
+    padded = (max(pad_top, ph), max(pad_left, pw), max(pad_bottom, ph), max(pad_right, pw))
+    if padded == (pad_top, pad_left, pad_bottom, pad_right):
+        return None
+    if not _check_conv2d_row_kernel_geometry(attrs, KH, KW, H_in, W_in, 1, padding=padded):
+        return None
+    return padded
+
+
 def _check_conv2d_row_kernel_geometry(
-    attrs, KH: int, KW: int, H_in: int, W_in: int, stride: int
+    attrs, KH: int, KW: int, H_in: int, W_in: int, stride: int, padding=None
 ) -> bool:
     """MMALIB_CNN_convolveBias_row_ixX_ixX_oxX_init_checkParams's two
     stride-dependent geometry rules (dilation is always 1x1 here per the
@@ -253,13 +294,13 @@ def _check_conv2d_row_kernel_geometry(
     real c7x_dload hardware for Inception_v3's second stem conv
     (32,149,149,32, 3x3, stride=1, pad=0), the exact geometry that
     aborted the DSP before this check existed.
+
+    padding: (pad_top, pad_left, pad_bottom, pad_right) to check instead of
+    attrs.padding.
     """
-    padding = [int(p) for p in attrs.padding]
-    if len(padding) == 2:
-        pad_top, pad_left = padding[0], padding[1]
-        pad_bottom, pad_right = padding[0], padding[1]
-    else:
-        pad_top, pad_left, pad_bottom, pad_right = padding
+    if padding is None:
+        padding = _conv2d_padding(attrs)
+    pad_top, pad_left, pad_bottom, pad_right = padding
 
     if stride > 1:
         if not (pad_top == 0 or pad_bottom in (0, (KH - 1) // 2)):
