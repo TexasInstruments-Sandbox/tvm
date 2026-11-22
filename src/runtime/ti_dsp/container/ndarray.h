@@ -90,7 +90,11 @@ typedef struct TVMDSPNDArray {
   uint32_t flags;
   uint32_t _pad;
 
-  /* Reference to backing storage (for storage views created via TVMDSPStorageAllocNDArray) */
+  /* The object that owns this array's data, holding one reference to it. Its
+   * type depends on the deleter: a TVMDSPStorage for an array created by
+   * TVMDSPStorageAllocNDArray, the source TVMDSPNDArray for a reshape view
+   * (ReshapeViewDeleter). NULL when the array owns its data or views memory it
+   * doesn't manage. */
   void* storage_ref;
 } TVMDSPNDArray;
 
