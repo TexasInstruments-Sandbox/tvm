@@ -152,11 +152,14 @@ bash build_runtime.sh all        # c66x + c7x + c7x_host
   standalone kernels (`--tidl-kernels`, default ON for am62d) from
   `${PSDK_INSTALL_PATH}/c7x-mma-tidl` (or `C7X_MMA_TIDL_PATH`). The firmware
   default `--tidl ON` (subgraph offload, forces `--mmalib ON`) needs the AM62A
-  libs from `c7x-mma-tidl/build_am62d.sh`, `C7X_MMA_TIDL_PATH`, and the C7504
-  MMALIB. `--tidl OFF --tidl-kernels OFF --mmalib OFF` is still accepted.
+  libs from the prebuilt AM62A `c7x-mma-tidl` package (`C7X_MMA_TIDL_PATH`) and
+  the C7504 MMALIB. `build.sh` rejects `--tidl-kernels OFF` for am62d: its
+  generated code and tests rely on the kernels' symbols being in the firmware.
 
-`build_all.sh` and the wheel build apply this convention automatically
-(`am62d` has no wheel support yet; `build_all.sh --wheels` rejects it).
+`build_all.sh` and the wheel build apply this convention automatically.
+`am62d` builds only the x86 compile wheel (`build_wheel.sh --board am62d
+--target x86`); its arm64 inference wheel is not validated, and
+`build_all.sh --wheels` rejects it.
 
 `am62d` is a different SoC (C7504 core, FreeRTOS SDK, identity-mapped 172 MB
 shared carveout at `0xA3000000`) from the two j722s boards. `boards.cmake`
@@ -170,17 +173,16 @@ export PSDK_INSTALL_PATH=/opt/ti/am62d TI_SYSCONFIG_ROOT=/opt/ti/sysconfig
 export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS
 cd src/runtime/ti_dsp
 bash build_runtime.sh c7x --board am62d
-# TIDL + MMALIB (links c7x-mma-tidl's ti_dl/lib/AM62A and MMALIB C7504):
-(cd firmware/c7x/dsp && C7X_MMA_TIDL_PATH=~/tvm-relax/c7x-mma-tidl \
-   ./build.sh --board am62d)
+# TIDL kernels + MMALIB (links ti_dl/lib/AM62A from the AM62A c7x-mma-tidl
+# package, and MMALIB C7504; C7X_MMA_TIDL_PATH defaults to
+# ${PSDK_INSTALL_PATH}/c7x-mma-tidl):
+(cd firmware/c7x/dsp && ./build.sh --board am62d --tidl OFF --mmalib ON)
 # ARM client needs an aarch64 toolchain, e.g. the TI arm-gnu-toolchain:
 (cd firmware/c7x/arm && TVM_HOME=$(git rev-parse --show-toplevel) \
    CROSS_COMPILE=aarch64-none-linux-gnu- ./build.sh --board am62d)
 ```
 
-Not yet verified on AM62D hardware: the DMA path (DRU instance ID), conv2d
-DMA tiling, and the remoteproc firmware name used by `deploy-c7x.sh`. TIDL
-offload (firmware built with `--tidl ON`) has run on an AM62D EVM for
+TIDL offload (firmware built with `--tidl ON`) has run on an AM62D EVM for
 MobileNetV2 (`tidl-tests/test_tidl_mv2_e2e.py`, `--board am62d
 --dsp-mode=c7x_dload --tidl-kernels=1`); top-1/top-2 swap as an xfail
 near-tie, as in the test.
