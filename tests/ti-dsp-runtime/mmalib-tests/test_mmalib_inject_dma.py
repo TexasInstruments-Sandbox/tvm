@@ -301,3 +301,48 @@ def test_dwconv_i16_weight_bytes_uses_groups_not_channels_squared():
         f"Found the quadratic-in-channels wrong weight size {wrong_weight_bytes}. "
         f"Allocations: {sorted(sizes)}."
     )
+
+
+def _l2_rounded(nbytes):
+    return (nbytes + 127) // 128 * 128
+
+
+def test_l2_plan_fits_budget_with_guard():
+    """Every L2 plan the pass picks must fit the budget as the bump allocator
+    lays it out: the guard buffer (pad_top * W_in bytes) plus each buffer
+    rounded up to 128 bytes. The pass used to size only input + weights, so
+    a heavily padded, wide input could pick a plan that overflowed L2 and
+    fell back to DDR at run time."""
+    C_in, H_in, W_in, C_out, KH, KW = 64, 30, 2000, 64, 7, 7
+    pad = 3  # guard = 3 * 2000 = 6000 bytes
+    input_bytes = C_in * H_in * W_in
+    weight_bytes = C_out * C_in * KH * KW
+    # Room for input + weights, but not for the guard on top.
+    budget = input_bytes + weight_bytes + 1024
+
+    func = _make_conv2d_primfunc(
+        "mmalib_conv2d_i8", C_in, H_in, W_in, C_out, KH, KW,
+        1, 1, pad, pad, pad, pad,
+    )
+    mod_after = InjectMMALIBDMA(budget)(tvm.IRModule({"mmalib_conv2d": func}))
+    sizes = _collect_allocate_sizes(mod_after["mmalib_conv2d"])
+
+    assert sizes, "the input still fits with its guard, so it must be staged"
+    assert sum(_l2_rounded(n) for n in sizes) <= budget, (
+        f"L2 plan {sizes} exceeds the {budget}-byte budget"
+    )
+    assert weight_bytes not in sizes, "whole weights no longer fit beside the guard"
+
+
+def test_input_skipped_when_only_the_guard_overflows():
+    """An input that fits L2 alone but not with its guard must not be
+    staged at all."""
+    C_in, H_in, W_in, C_out, KH, KW = 16, 16, 2048, 16, 3, 3
+    pad = 2  # guard = 2 * 2048 = 4096 bytes
+    input_bytes = C_in * H_in * W_in
+    func = _make_conv2d_primfunc(
+        "mmalib_conv2d_i8", C_in, H_in, W_in, C_out, KH, KW,
+        1, 1, pad, pad, 0, 0,
+    )
+    mod_after = InjectMMALIBDMA(input_bytes + 1024)(tvm.IRModule({"mmalib_conv2d": func}))
+    assert _collect_allocate_sizes(mod_after["mmalib_conv2d"]) == []

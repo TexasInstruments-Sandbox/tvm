@@ -282,6 +282,11 @@ def _extract_dims_fc_i16(call_args):
     }
 
 
+def _l2_bytes(nbytes):
+    """Bytes tvm_l2_alloc takes for an nbytes buffer (128-byte aligned)."""
+    return (int(nbytes) + 127) // 128 * 128
+
+
 def _l2_buffer(name, nbytes):
     """Create an int8 ``global.l2sram`` buffer variable of ``nbytes`` bytes."""
     return tirx.decl_buffer([int(nbytes)], "int8", name=name, scope="global.l2sram")
@@ -368,38 +373,6 @@ def _inject_dma(func, l2_budget):
     # C_in here would over-read past the actual weight buffer.
     weight_bytes = c_out * (c_in // groups) * kh * kw * elem_bytes
 
-    if input_bytes > l2_budget:
-        logger.debug(
-            "MMALIB input %d KB exceeds L2 %d KB, skipping",
-            input_bytes // 1024,
-            l2_budget // 1024,
-        )
-        return func
-
-    cache_weight = (input_bytes + weight_bytes) <= l2_budget
-
-    # OC-tiling: when weights don't fit whole but input fits and we can tile
-    # by output channel.  Only for int8 conv2d (not i16, dwconv, or FC):
-    # mmalib_conv2d_i8_sliced hardcodes int8 element sizes for output (1 byte)
-    # and int32 bias (4 bytes); i16 uses different sizes and needs its own
-    # sliced wrapper before OC-tiling can be enabled for it.
-    oc_tile = None
-    weight_tile_bytes = None
-    if not cache_weight and extern_name == _MMALIB_CONV2D_I8:
-        weight_per_oc = c_in * kh * kw * elem_bytes
-        avail = l2_budget - input_bytes
-        if avail > 0 and weight_per_oc > 0:
-            raw_tile = avail // weight_per_oc
-            raw_tile = (raw_tile // MMA_SIZE_I8) * MMA_SIZE_I8
-            if raw_tile >= MMA_SIZE_I8:
-                oc_tile = min(raw_tile, c_out)
-                weight_tile_bytes = oc_tile * weight_per_oc
-
-    queue_id = tirx.const(0, "int32")
-    bypass = tirx.const(0, "int32")
-    zero_inflight = tirx.const(0, "int32")
-    stmts = []
-
     # Guard: prevents SE backward prefetch from underflowing L2 start.
     # For conv2d kernels (i8, i16, and grouped_loop), pad_top is at args[15]
     # in all three (grouped_loop's args[0..18] match mmalib_conv2d_i8's
@@ -415,6 +388,44 @@ def _inject_dma(func, l2_budget):
     else:
         pad_top = 0
     guard_bytes = pad_top * w_in * elem_bytes if pad_top > 0 else 128
+
+    # Size every plan as the bump allocator will lay it out: the guard
+    # buffer comes first, and tvm_l2_alloc rounds each buffer up to 128
+    # bytes. A plan that doesn't fit falls back to DDR at run time.
+    guarded_input = _l2_bytes(guard_bytes) + _l2_bytes(input_bytes)
+    if guarded_input > l2_budget:
+        logger.debug(
+            "MMALIB input %d KB exceeds L2 %d KB, skipping",
+            input_bytes // 1024,
+            l2_budget // 1024,
+        )
+        return func
+
+    cache_weight = guarded_input + _l2_bytes(weight_bytes) <= l2_budget
+
+    # OC-tiling: when weights don't fit whole but input fits and we can tile
+    # by output channel.  Only for int8 conv2d (not i16, dwconv, or FC):
+    # mmalib_conv2d_i8_sliced hardcodes int8 element sizes for output (1 byte)
+    # and int32 bias (4 bytes); i16 uses different sizes and needs its own
+    # sliced wrapper before OC-tiling can be enabled for it.
+    oc_tile = None
+    weight_tile_bytes = None
+    if not cache_weight and extern_name == _MMALIB_CONV2D_I8:
+        weight_per_oc = c_in * kh * kw * elem_bytes
+        # One 128-byte rounding for the weight tile buffer itself.
+        avail = l2_budget - guarded_input - 127
+        if avail > 0 and weight_per_oc > 0:
+            raw_tile = avail // weight_per_oc
+            raw_tile = (raw_tile // MMA_SIZE_I8) * MMA_SIZE_I8
+            if raw_tile >= MMA_SIZE_I8:
+                oc_tile = min(raw_tile, c_out)
+                weight_tile_bytes = oc_tile * weight_per_oc
+
+    queue_id = tirx.const(0, "int32")
+    bypass = tirx.const(0, "int32")
+    zero_inflight = tirx.const(0, "int32")
+    stmts = []
+
     l2_guard_var = _l2_buffer("l2_guard", guard_bytes)
 
     l2_vars = {}  # arg_idx -> (l2_var, nbytes)

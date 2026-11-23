@@ -178,12 +178,10 @@ def _c7x_dma_tir_pipeline(l2_sram_bytes: int):
         )
 
         # 384 KB is the budget the MMALIB prefetch was tuned with on J722S,
-        # well under its 1.25 MB L2.  Smaller devices get their whole L2 less
-        # 4 KB: the pass sizes input + weights against the budget, but the
-        # bump allocator also places the SE guard buffer and rounds each
-        # buffer up to 128 bytes, and anything that then doesn't fit falls
-        # back to DDR.
-        passes.append(InjectMMALIBDMA(min(393216, l2_sram_bytes - 4096)))
+        # well under its 1.25 MB L2; smaller devices get their whole L2. The
+        # pass counts the SE guard buffer and the allocator's 128-byte
+        # rounding itself.
+        passes.append(InjectMMALIBDMA(min(393216, l2_sram_bytes)))
         # Lower global.l2sram allocations to inline bump allocator calls
         # before LowerTVMBuiltin converts them to TVMBackendAllocWorkspace.
         passes.append(tirx.transform.LowerL2SramAlloc(l2_sram_bytes))
