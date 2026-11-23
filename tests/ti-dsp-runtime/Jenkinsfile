@@ -197,7 +197,9 @@ pipeline {
         // boards.cmake's am62d default (12.02). MMALIB_PATH is set in Init.
         PSDK_INSTALL_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06'}"
         MCU_PLUS_SDK_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d/freertos_sdk_am62dx_12_00_00_12' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12'}"
-        C7X_MMA_TIDL_PATH             = "${WORKSPACE}/c7x-mma-tidl"
+        // AM62D skips the Clone/TIDL Build stages, so there is no workspace
+        // copy; use the AM62A TIDL package installed alongside its SDK.
+        C7X_MMA_TIDL_PATH             = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d/c7x-mma-tidl' : WORKSPACE + '/c7x-mma-tidl'}"
         // pytest-isolate defaults its state file to /tmp, shared across all
         // users on this build machine -- a stale file left by one user's
         // pytest run (e.g. local testing as a different Linux user) makes
