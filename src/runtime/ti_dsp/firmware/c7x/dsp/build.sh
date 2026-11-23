@@ -16,7 +16,8 @@
 #                                          e.g. c7x_int8_max_pool_tidl
 #                                          (USE_TIDL_KERNELS; forced ON with
 #                                          --tidl ON; default: ON for am62d,
-#                                          else follows --tidl)
+#                                          else follows --tidl; OFF is
+#                                          rejected for am62d)
 #   --mmalib <ON|OFF>                   - Link MMALIB direct-integration libs
 #                                          (default: OFF; forced ON if --tidl
 #                                          is ON, since TIDL requires MMALIB
@@ -60,12 +61,24 @@ while [ $# -gt 0 ]; do
 done
 
 # Backward-compat: TIDL defaulted ON unconditionally before --tidl existed.
-# On am62d, --tidl ON needs the AM62A c7x-mma-tidl libs (build_am62d.sh) and
-# C7X_MMA_TIDL_PATH.
+# On am62d, --tidl ON needs the AM62A TIDL runtime libs, which the prebuilt
+# AM62A c7x-mma-tidl package (C7X_MMA_TIDL_PATH) does not ship; build it with
+# --tidl OFF, which still links the standalone kernels.
 TVM_TIDL="${TVM_TIDL:-ON}"
 
 if [ -z "$TVM_BOARD" ]; then
     echo "Error: --board <j722s-evm|beagley-ai|am62d> is required" >&2
+    exit 1
+fi
+
+# am62d's generated code calls TIDL's standalone kernels (e.g.
+# c7x_int8_max_pool_tidl), and its tests are compiled to expect them, so its
+# firmware always links them. Without them DLOAD does not reject the
+# unresolved call: the DSP jumps to address 0 at inference.
+if [ "$TVM_BOARD" = "am62d" ] && [ "$TVM_TIDL_KERNELS" = "OFF" ]; then
+    echo "Error: --tidl-kernels OFF is not supported for --board am62d:" \
+         "its firmware must export TIDL's standalone kernels, which the" \
+         "AM62D tests rely on (USE_TIDL_KERNELS)." >&2
     exit 1
 fi
 

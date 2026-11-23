@@ -21,10 +21,14 @@
 #
 # Board-specific TIDL/MMALIB linkage follows this project's convention:
 # beagley-ai always builds --tidl OFF --mmalib ON (no TIDL subgraph
-# offload on that board); j722s-evm/am67a uses firmware/c7x/dsp/build.sh's
-# own default (--tidl ON, which forces --mmalib ON too), as does am62d (which
-# also needs the AM62A TIDL libs from c7x-mma-tidl/build_am62d.sh and
-# C7X_MMA_TIDL_PATH); am62d has no --wheels support yet.
+# offload on that board); am62d builds the same way, so USE_TIDL_IMPORT is
+# off, but build.sh turns USE_TIDL_KERNELS on for it, linking TIDL's
+# standalone kernels from the prebuilt AM62A c7x-mma-tidl package (located
+# by C7X_MMA_TIDL_PATH, else ${PSDK_INSTALL_PATH}/c7x-mma-tidl) -- the same
+# firmware the am62d Jenkins job builds. j722s-evm/am67a uses
+# firmware/c7x/dsp/build.sh's own default (--tidl ON, which forces --mmalib
+# ON too). --wheels is rejected for am62d, whose arm64 inference wheel is
+# not validated.
 #
 # j722s-evm also stages the TIDL tools directory (build_runtime.sh
 # tidl-tools) that TIDL offload reads when compiling, from C7X_MMA_TIDL_PATH
@@ -68,9 +72,13 @@ fi
 DDR_ARGS=()
 [ -n "$TVM_DDR" ] && DDR_ARGS=(--ddr "$TVM_DDR")
 
-# Only beagley-ai needs an explicit TIDL/MMALIB override.
+# beagley-ai and am62d need an explicit TIDL/MMALIB override: neither
+# offloads subgraphs to TIDL. am62d still links TIDL's standalone kernels,
+# which build.sh enables for it by default.
 FW_TIDL_ARGS=()
-[ "$TVM_BOARD" = "beagley-ai" ] && FW_TIDL_ARGS=(--tidl OFF --mmalib ON)
+case "$TVM_BOARD" in
+    beagley-ai|am62d) FW_TIDL_ARGS=(--tidl OFF --mmalib ON) ;;
+esac
 
 # Speeds up repeat TVM core builds (e.g. the GitHub Actions wheel-build
 # workflow, which persists CCACHE_DIR across runs) wherever ccache
