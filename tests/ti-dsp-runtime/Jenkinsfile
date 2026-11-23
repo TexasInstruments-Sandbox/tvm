@@ -4,8 +4,9 @@
 // the full DSP + TIDL test matrix on host emulation and hardware.
 //
 // BOARD=am62d builds the AM62D firmware without TIDL subgraph offload
-// (--tidl OFF --mmalib ON; TIDL's standalone kernels are linked from
-// PSDK_INSTALL_PATH/c7x-mma-tidl) and runs only the suites that have
+// (--tidl OFF --mmalib ON; TIDL's standalone kernels are linked from the
+// workspace c7x-mma-tidl, built with build_j722s.sh --soc am62a) and runs
+// only the suites that have
 // passed on that board:
 // MMALIB, quantized --mmalib and the c7x_dload quick tier, plus the QuartzNet
 // audio test, which runs only there. TIDL, the arm64
@@ -99,7 +100,7 @@ pipeline {
         string(
             name: 'TIDL_BRANCH',
             defaultValue: 'tvm-relax-am62d-12.00.00.00',
-            description: 'c7x-mma-tidl branch providing the TIDL import library and algo libs; must match the TVM version of BRANCH (tvm-relax-am62d-12.00.00.00 for TVM 0.27)'
+            description: 'c7x-mma-tidl branch providing the TIDL import library and algo libs; must match the TVM version of BRANCH (tvm-relax-am62d-12.00.00.00 for TVM 0.27). The AM62D build needs build_j722s.sh --soc am62a'
         )
         choice(
             name: 'BOARD',
@@ -198,9 +199,7 @@ pipeline {
         // boards.cmake's am62d default (12.02). MMALIB_PATH is set in Init.
         PSDK_INSTALL_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06'}"
         MCU_PLUS_SDK_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d/freertos_sdk_am62dx_12_00_00_12' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12'}"
-        // AM62D skips the Clone/TIDL Build stages, so there is no workspace
-        // copy; use the AM62A TIDL package installed alongside its SDK.
-        C7X_MMA_TIDL_PATH             = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d/c7x-mma-tidl' : WORKSPACE + '/c7x-mma-tidl'}"
+        C7X_MMA_TIDL_PATH             = "${WORKSPACE}/c7x-mma-tidl"
         // pytest-isolate defaults its state file to /tmp, shared across all
         // users on this build machine -- a stale file left by one user's
         // pytest run (e.g. local testing as a different Linux user) makes
@@ -237,10 +236,10 @@ pipeline {
                         env.DSP_KEEP_TEMP = '1'
                     }
                     // beagley-ai has no TIDL linked at all. am62d has no TIDL
-                    // subgraph offload (it would need the AM62A libs from
-                    // c7x-mma-tidl/build_am62d.sh), but build.sh links TIDL's
-                    // standalone kernels for it by default -- see AGENTS.md's
-                    // board convention and relax-c7x:build.
+                    // subgraph offload (it would need the AM62A importer from
+                    // c7x-mma-tidl's build_j722s.sh --soc am62a), but build.sh
+                    // links TIDL's standalone kernels for it by default -- see
+                    // AGENTS.md's board convention and relax-c7x:build.
                     // j722s-evm uses build.sh's own default (--tidl ON,
                     // forces --mmalib ON). Set here, not in the firmware
                     // stage, because Deploy resolves the same build dir.
@@ -316,9 +315,6 @@ pipeline {
                 }
 
                 stage('Clone c7x-mma-tidl') {
-                    when {
-                        expression { return env.BOARD != 'am62d' }
-                    }
                     steps {
                         sh '''
                             if [ -d c7x-mma-tidl/.git ]; then
@@ -338,18 +334,28 @@ pipeline {
                 }
 
                 stage('TIDL Build (c7x-mma-tidl)') {
-                    when {
-                        expression { return env.BOARD != 'am62d' }
-                    }
                     steps {
                         // build_j722s.sh defaults TVM_HOME/RELAX_TVM_HOME to ~/ml/tvm;
                         // the Relax importer must be built against this workspace's
                         // TVM headers, so pass them explicitly.
-                        sh '''
-                            cd ${C7X_MMA_TIDL_PATH}
-                            TVM_HOME=${WORKSPACE} RELAX_TVM_HOME=${WORKSPACE} \
-                                bash build_j722s.sh clean
-                        '''
+                        script {
+                            if (env.BOARD == 'am62d') {
+                                // AM62D shares AM62A's TIDL device model. Only the
+                                // DSP libraries the firmware links are built; the
+                                // host importer and calibration tools are skipped.
+                                sh '''
+                                    cd ${C7X_MMA_TIDL_PATH}
+                                    TVM_HOME=${WORKSPACE} RELAX_TVM_HOME=${WORKSPACE} \
+                                        bash build_j722s.sh clean --soc am62a
+                                '''
+                            } else {
+                                sh '''
+                                    cd ${C7X_MMA_TIDL_PATH}
+                                    TVM_HOME=${WORKSPACE} RELAX_TVM_HOME=${WORKSPACE} \
+                                        bash build_j722s.sh clean
+                                '''
+                            }
+                        }
                     }
                 }
 
