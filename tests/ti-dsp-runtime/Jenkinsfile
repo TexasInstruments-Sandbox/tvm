@@ -10,8 +10,10 @@
 // MMALIB, quantized --mmalib and the c7x_dload quick tier. TIDL, the arm64
 // wheel, wheel tests, PT2E, SmolLM and the full tiers are skipped there
 // (env.BOARD != 'am62d' in their when blocks). Run am62d from its own job
-// (BOARD defaulted to am62d) so its workspace, .venv and cycles history are
-// not shared with j722s-evm.
+// (named *-am62d) so its workspace, .venv and cycles history are not shared
+// with j722s-evm. A job whose name ends in -am62d always builds for am62d,
+// whatever its BOARD parameter says, so a run with the default parameters
+// (timer, or a manual build) cannot reach the j722s-evm board.
 //
 // Jenkins setup:
 //   1. Install plugins: Pipeline, JUnit, Lockable Resources,
@@ -66,6 +68,13 @@
 //        "
 //        scp -r /tmp/SmolLM-135M-Instruct sdomcbuild@<node>:~/.cache/smollm/SmolLM-135M-Instruct
 
+// The board this run targets. The BOARD parameter is shared by every job
+// that uses this Jenkinsfile and defaults to j722s-evm, so the am62d job's
+// name decides instead of its parameters.
+def resolveBoard() {
+    return env.JOB_NAME.endsWith('-am62d') ? 'am62d' : params.BOARD
+}
+
 pipeline {
     agent { label 'relax-c7x' }
 
@@ -94,7 +103,7 @@ pipeline {
         choice(
             name: 'BOARD',
             choices: ['j722s-evm', 'beagley-ai', 'am62d'],
-            description: 'Target board for hardware build/deploy/test stages'
+            description: 'Target board for hardware build/deploy/test stages. Ignored by jobs named *-am62d, which always use am62d'
         )
         booleanParam(
             name: 'SKIP_LONG_TESTS',
@@ -134,7 +143,7 @@ pipeline {
         booleanParam(
             name: 'KEEP_TEMP_DIRS',
             defaultValue: false,
-            description: 'Retain /tmp/dsp_build_* directories for post-mortem debugging'
+            description: 'Keep the per-build temp directory (<workspace>/tmp: dsp_test_*, cmake logs) for post-mortem debugging'
         )
         booleanParam(
             name: 'SKIP_MMALIB_TESTS',
@@ -186,8 +195,8 @@ pipeline {
         TI_SYSCONFIG_ROOT              = '/opt/ti/sysconfig'
         // AM62D: the FreeRTOS SDK installed on this node, which differs from
         // boards.cmake's am62d default (12.02). MMALIB_PATH is set in Init.
-        PSDK_INSTALL_PATH              = "${params.BOARD == 'am62d' ? '/opt/ti/am62d' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06'}"
-        MCU_PLUS_SDK_PATH              = "${params.BOARD == 'am62d' ? '/opt/ti/am62d/freertos_sdk_am62dx_12_00_00_12' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12'}"
+        PSDK_INSTALL_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06'}"
+        MCU_PLUS_SDK_PATH              = "${resolveBoard() == 'am62d' ? '/opt/ti/am62d/freertos_sdk_am62dx_12_00_00_12' : '/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06/mcu_plus_sdk_j722s_11_00_00_12'}"
         C7X_MMA_TIDL_PATH             = "${WORKSPACE}/c7x-mma-tidl"
         // pytest-isolate defaults its state file to /tmp, shared across all
         // users on this build machine -- a stale file left by one user's
@@ -196,8 +205,8 @@ pipeline {
         // for every subsequent run, on every stage, not just --isolate ones.
         // Scope it to this build's own workspace instead.
         PYTEST_ISOLATE_STATE_FOLDER    = "${WORKSPACE}/results"
-        BOARD                          = "${params.BOARD}"
-        BOARD_TARGET_HOST              = "${params.BOARD == 'beagley-ai' ? 'beagley-ai' : (params.BOARD == 'am62d' ? 'am62d' : 'am67a')}"
+        BOARD                          = "${resolveBoard()}"
+        BOARD_TARGET_HOST              = "${resolveBoard() == 'beagley-ai' ? 'beagley-ai' : (resolveBoard() == 'am62d' ? 'am62d' : 'am67a')}"
         ENABLE_SDK_11_0_COMPATIBILITY  = '1'
         SMOLLM_MODEL_DIR               = "${HOME}/.cache/smollm/SmolLM-135M-Instruct"
         TIDL_BRANCH                    = "${params.TIDL_BRANCH}"
@@ -213,7 +222,14 @@ pipeline {
             steps {
                 // Clear stale test results so JUnit only sees this run's XMLs
                 sh 'rm -rf results && mkdir -p results'
+                // Per-job temp dir. Every job runs as the same user on the
+                // same node, so a shared /tmp let one job's cleanup delete
+                // another job's live dsp_test_* build dirs. Set via env here
+                // rather than in the environment block: the SCM checkout runs
+                // before this stage, when the directory does not exist yet.
+                sh 'mkdir -p "${WORKSPACE}/tmp"'
                 script {
+                    env.TMPDIR = "${env.WORKSPACE}/tmp"
                     if (params.KEEP_TEMP_DIRS) {
                         env.DSP_KEEP_TEMP = '1'
                     }
@@ -225,12 +241,12 @@ pipeline {
                     // j722s-evm uses build.sh's own default (--tidl ON,
                     // forces --mmalib ON). Set here, not in the firmware
                     // stage, because Deploy resolves the same build dir.
-                    env.FW_TIDL_ARGS = (params.BOARD in ['beagley-ai', 'am62d']) ? '--tidl OFF --mmalib ON' : ''
+                    env.FW_TIDL_ARGS = (env.BOARD in ['beagley-ai', 'am62d']) ? '--tidl OFF --mmalib ON' : ''
                     // MMALIB 11.02 is what is installed for am62d (the
                     // boards.cmake default is 12.01). Only set it there: an
                     // empty MMALIB_PATH would override the other boards'
                     // MMALIB root in dsp-cpp/CMakeLists.txt.
-                    if (params.BOARD == 'am62d') {
+                    if (env.BOARD == 'am62d') {
                         env.MMALIB_PATH = '/opt/ti/am62d/mmalib_11_02_00_06'
                     }
                 }
@@ -956,12 +972,10 @@ pipeline {
         cleanup {
             script {
                 if (!params.KEEP_TEMP_DIRS) {
-                    // Clean up temp build dirs from DSP test runs, but only
-                    // those owned by the Jenkins user.
-                    sh 'find /tmp -maxdepth 1 -name "dsp_*" -user "$(id -un)" -exec rm -rf {} + 2>/dev/null || true'
-                    sh 'find /tmp -maxdepth 1 -name "tvm_dsp_*" -user "$(id -un)" -exec rm -rf {} + 2>/dev/null || true'
-                    sh 'find /tmp -maxdepth 1 -name "wheel_e2e_*" -user "$(id -un)" -exec rm -rf {} + 2>/dev/null || true'
-                    sh 'find /tmp -maxdepth 1 -name "c7x_vm_*" -user "$(id -un)" -exec rm -rf {} + 2>/dev/null || true'
+                    // Everything the tests put in TMPDIR (dsp_test_*, tvm_dsp_*,
+                    // wheel_e2e_*, c7x_vm_*, pytest-of-*) is under this job's
+                    // workspace, so this cannot touch another job's files.
+                    sh 'rm -rf "${WORKSPACE}/tmp"/* 2>/dev/null || true'
                 }
             }
         }
