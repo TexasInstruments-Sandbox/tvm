@@ -129,8 +129,9 @@ BeagleY-AI firmware is built `--tidl OFF --mmalib ON`:
   `--tidl-kernels ON`. `USE_TIDL_KERNELS` alone needs neither the TIDL
   runtime nor MMALIB: from `tidl_algo.lib` it pulls in only
   `tidl_commonUtils.obj`. `--tidl-kernels` defaults to ON for `am62d`,
-  which links the kernels from its c7x-mma-tidl package
-  (`tidl_obj_algo.lib` + `tidl_algo.lib`), and OFF for `beagley-ai`.
+  which links the kernels from a c7x-mma-tidl tree built with
+  `build_j722s.sh --soc am62a` (`tidl_kernels.lib` + `tidl_algo.lib`, as on
+  J722S), and OFF for `beagley-ai`.
 - **`dyn_loader.c`** guards `c7x_int8_max_pool_tidl` behind
   `#ifdef USE_TIDL_KERNELS`, the TIDL subgraph entry points
   (`TIDL_VISION_FXNS`, `init/process/free_tidl_subgraph`) behind

@@ -149,11 +149,11 @@ bash build_runtime.sh all        # c66x + c7x + c7x_host
   board).
 - `j722s-evm` → firmware default (`--tidl ON`, which forces `--mmalib ON`).
 - `am62d` → validated as `--tidl OFF --mmalib ON`, which still links TIDL's
-  standalone kernels (`--tidl-kernels`, default ON for am62d) from
-  `${PSDK_INSTALL_PATH}/c7x-mma-tidl` (or `C7X_MMA_TIDL_PATH`). The firmware
-  default `--tidl ON` (subgraph offload, forces `--mmalib ON`) needs the AM62A
-  libs from the prebuilt AM62A `c7x-mma-tidl` package (`C7X_MMA_TIDL_PATH`) and
-  the C7504 MMALIB. `build.sh` rejects `--tidl-kernels OFF` for am62d: its
+  standalone kernels (`--tidl-kernels`, default ON for am62d) from a
+  `c7x-mma-tidl` tree built with `build_j722s.sh --soc am62a`
+  (`C7X_MMA_TIDL_PATH`, else `${PSDK_INSTALL_PATH}/c7x-mma-tidl`). The firmware
+  default `--tidl ON` (subgraph offload, forces `--mmalib ON`) also needs the
+  AM62A importer from that tree and the C7504 MMALIB. `build.sh` rejects `--tidl-kernels OFF` for am62d: its
   generated code and tests rely on the kernels' symbols being in the firmware.
 
 `build_all.sh` and the wheel build apply this convention automatically.
@@ -173,9 +173,9 @@ export PSDK_INSTALL_PATH=/opt/ti/am62d TI_SYSCONFIG_ROOT=/opt/ti/sysconfig
 export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS
 cd src/runtime/ti_dsp
 bash build_runtime.sh c7x --board am62d
-# TIDL kernels + MMALIB (links ti_dl/lib/AM62A from the AM62A c7x-mma-tidl
-# package, and MMALIB C7504; C7X_MMA_TIDL_PATH defaults to
-# ${PSDK_INSTALL_PATH}/c7x-mma-tidl):
+# TIDL kernels + MMALIB (links ti_dl/lib/AM62A from a c7x-mma-tidl tree built
+# with `build_j722s.sh --soc am62a`, and MMALIB C7504; C7X_MMA_TIDL_PATH
+# defaults to ${PSDK_INSTALL_PATH}/c7x-mma-tidl):
 (cd firmware/c7x/dsp && ./build.sh --board am62d --tidl OFF --mmalib ON)
 # ARM client needs an aarch64 toolchain, e.g. the TI arm-gnu-toolchain:
 (cd firmware/c7x/arm && TVM_HOME=$(git rev-parse --show-toplevel) \

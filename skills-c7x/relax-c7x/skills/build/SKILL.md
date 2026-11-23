@@ -62,14 +62,14 @@ Linux-side DTB overlay requirement (separate from anything CMake controls).
 
 | Flag | Values (default) | Effect |
 |---|---|---|
-| `--tidl` | `ON` (default), `OFF` | Links TIDL algo libs (`tidl_algo.lib`, `tidl_obj_algo.lib`, ...) into the firmware, enabling TIDL-backed kernels (e.g. `c7x_int8_max_pool_tidl`) |
+| `--tidl` | `ON` (default), `OFF` | Links TIDL algo libs (`tidl_algo.lib`, `tidl_kernels.lib`, ...) into the firmware, enabling TIDL-backed kernels (e.g. `c7x_int8_max_pool_tidl`) |
 | `--mmalib` | `OFF` (default), `ON` | Links MMALIB direct-integration libs (conv2d/matmul offload kernels). Forced `ON` whenever `--tidl ON` — TIDL's own algo lib has unresolved `MMALIB_CNN_*`/`MMALIB_LINALG_*` symbols at link time |
 
 **Project convention: BeagleY-AI firmware must be built `--tidl OFF
 --mmalib ON`.** beagley-ai runs the MMALIB-direct-offload path only, never
 TIDL subgraph offload. am67a/j722s-evm and am62d link TIDL by default;
 am62d also needs `C7X_MMA_TIDL_PATH` pointing at a c7x-mma-tidl checkout
-with the AM62A libs from `build_am62d.sh` (see AGENTS.md).
+built with `build_j722s.sh --soc am62a` (see AGENTS.md).
 
 ```bash
 cd src/runtime/ti_dsp/firmware/c7x/dsp

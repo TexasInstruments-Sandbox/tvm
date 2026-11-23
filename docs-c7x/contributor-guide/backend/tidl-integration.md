@@ -26,8 +26,9 @@ whenever a model actually produces TIDL subgraphs).
 On `--board am62d` (C7504) the same flow applies with AM62A-flavoured TIDL
 libraries and the C7504 MMALIB:
 
-- Build the importer and TIDL libs with `c7x-mma-tidl/build_am62d.sh`
-  (`TARGET_SOC=AM62A`), then build the firmware with
+- Build the TIDL libs with `build_j722s.sh --soc am62a` in c7x-mma-tidl
+  (`TARGET_SOC=AM62A`; it skips the importer and other host tools unless
+  `BUILD_HOST_TOOLS=1`), then build the firmware with
   `firmware/c7x/dsp/build.sh --board am62d` (`--tidl ON` is the default; it
   needs `C7X_MMA_TIDL_PATH`). The [TIDL tools directory](#tidl-tools-directory)
   is J722S-only so far, so AM62D compiles need a `tidl_tools_dir` staged from
