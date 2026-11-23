@@ -39,7 +39,12 @@ _DSP_CPP_DIR = _THIS_DIR.parent / "dsp-cpp"
 sys.path.insert(0, str(_DSP_CPP_DIR))
 sys.path.insert(0, str(_THIS_DIR))
 
-from dsp_utils import add_board_arg, compile_and_run_dsp, get_target_string  # noqa: E402
+from dsp_utils import (  # noqa: E402
+    add_board_arg,
+    compile_and_run_dsp,
+    get_current_board,
+    get_target_string,
+)
 from quartznet_c7x import (  # noqa: E402
     DEFAULT_T,
     calibration_inputs,
@@ -149,6 +154,8 @@ def test_quartznet_c7x_dload(dsp_mode, dtype, record_cycles):
     """QuartzNet deployed via DLOAD to real AM67A hardware."""
     if dsp_mode != "c7x_dload":
         pytest.skip("test_quartznet_c7x_dload requires --dsp-mode=c7x_dload")
+    if dtype == "float32" and get_current_board() == "am62d":
+        pytest.skip("float32 QuartzNet does not fit AM62D's DSP memory pool")
     results = _run_quartznet_dsp_test("c7x_dload", dtype)
     _assert_passed(results, "c7x_dload", dtype)
     if results["cycles"]:

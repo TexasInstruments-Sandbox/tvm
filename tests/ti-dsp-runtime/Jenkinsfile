@@ -7,7 +7,8 @@
 // (--tidl OFF --mmalib ON; TIDL's standalone kernels are linked from
 // PSDK_INSTALL_PATH/c7x-mma-tidl) and runs only the suites that have
 // passed on that board:
-// MMALIB, quantized --mmalib and the c7x_dload quick tier. TIDL, the arm64
+// MMALIB, quantized --mmalib and the c7x_dload quick tier, plus the QuartzNet
+// audio test, which runs only there. TIDL, the arm64
 // wheel, wheel tests, PT2E, SmolLM and the full tiers are skipped there
 // (env.BOARD != 'am62d' in their when blocks). Run am62d from its own job
 // (named *-am62d) so its workspace, .venv and cycles history are not shared
@@ -850,6 +851,32 @@ pipeline {
                                 ${QUANT_DLOAD_ARGS} \
                                 -v \
                                 --junit-xml=${WORKSPACE}/results/quantized_mmalib_dload.xml
+                        '''
+                    }
+                }
+
+                // am62d only: the audio models. Currently QuartzNet speech
+                // recognition, float32 and int8, which downloads the NeMo
+                // checkpoint and LibriSpeech test-clean on first use into the
+                // Jenkins user's torch hub and Hugging Face caches, so those
+                // need to be reachable or pre-populated.
+                stage('Audio c7x_dload') {
+                    when {
+                        expression { return env.BOARD == 'am62d' }
+                    }
+                    options {
+                        timeout(time: 45, unit: 'MINUTES')
+                    }
+                    steps {
+                        sh '''
+                            mkdir -p results
+                            cd tests/ti-dsp-runtime
+                            pytest -p no:tvm.testing.plugin --rootdir=. \
+                                audio/test_quartznet_e2e.py::test_quartznet_c7x_dload \
+                                --dsp-mode=c7x_dload \
+                                --board ${BOARD} \
+                                -v \
+                                --junit-xml=${WORKSPACE}/results/audio_dload.xml
                         '''
                     }
                 }
