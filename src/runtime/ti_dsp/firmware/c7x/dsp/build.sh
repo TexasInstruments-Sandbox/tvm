@@ -61,9 +61,10 @@ while [ $# -gt 0 ]; do
 done
 
 # Backward-compat: TIDL defaulted ON unconditionally before --tidl existed.
-# On am62d, --tidl ON needs the AM62A TIDL runtime libs, which the prebuilt
-# AM62A c7x-mma-tidl package (C7X_MMA_TIDL_PATH) does not ship; build it with
-# --tidl OFF, which still links the standalone kernels.
+# On am62d, --tidl ON needs the AM62A importer from a c7x-mma-tidl tree
+# (C7X_MMA_TIDL_PATH) built with build_j722s.sh --soc am62a and
+# BUILD_HOST_TOOLS=1; --tidl OFF, which still links the standalone kernels,
+# needs only the DSP libs that build produces by default.
 TVM_TIDL="${TVM_TIDL:-ON}"
 
 if [ -z "$TVM_BOARD" ]; then

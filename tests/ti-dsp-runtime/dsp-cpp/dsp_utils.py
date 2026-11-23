@@ -215,7 +215,7 @@ def get_current_device() -> Optional[str]:
 def get_tidl_soc_dir() -> str:
     """Name of the c7x-mma-tidl ``ti_dl/lib/<SOC>`` directory for the current board.
 
-    am62d is built with TARGET_SOC=AM62A (see c7x-mma-tidl/build_am62d.sh);
+    am62d is built with TARGET_SOC=AM62A (c7x-mma-tidl: build_j722s.sh --soc am62a);
     every other board, and an unspecified board, uses J722S.
     """
     return "AM62A" if get_current_device() == "am62d" else "J722S"

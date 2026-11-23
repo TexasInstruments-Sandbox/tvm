@@ -12,7 +12,7 @@
  *
  * These are exported via the DLOAD symbol table (dsp_syms[] in dyn_loader.c).
  *
- * Architecture: TIDL algo libraries (tidl_algo.lib, tidl_obj_algo.lib,
+ * Architecture: TIDL algo libraries (tidl_algo.lib, tidl_kernels.lib,
  * MMALIB) are linked into the FIRMWARE.  The model DLOAD module only
  * links tidl_api.lib (thin IALG wrapper).  This follows the neo-tvm
  * architecture and avoids symbol resolution issues during cross-compilation.

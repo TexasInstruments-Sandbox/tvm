@@ -335,7 +335,7 @@ option(USE_TIDL_KERNELS "Link TIDL's standalone C7x kernels into firmware" OFF)
 # direct offload (independent of TIDL subgraph offload).
 option(USE_TI_MMALIB "Link MMALIB direct-integration libs into firmware" OFF)
 # c7x-mma-tidl ti_dl/lib/<SOC> directory and MMALIB silicon directory.  am62d
-# is built with TARGET_SOC=AM62A (see c7x-mma-tidl/build_am62d.sh).
+# is built with TARGET_SOC=AM62A (c7x-mma-tidl: build_j722s.sh --soc am62a).
 if(TVM_SOC STREQUAL "am62dx")
     set(_TIDL_SOC_DIR "AM62A")
     set(_MMALIB_SILICON "C7504")
@@ -419,10 +419,6 @@ if(USE_TIDL_KERNELS)
     if(USE_TIDL_IMPORT)
         # Linked above with the rest of the TIDL runtime.
         set(_TIDL_KERNEL_LIBS "")
-    elseif(TVM_SOC STREQUAL "am62dx")
-        # The AM62A package ships the kernels in tidl_obj_algo.lib, alongside
-        # tidl_algo.lib for the common utilities they call.
-        set(_TIDL_KERNEL_LIBS tidl_obj_algo tidl_algo)
     else()
         set(_TIDL_KERNEL_LIBS tidl_kernels tidl_algo)
     endif()
@@ -437,20 +433,13 @@ if(USE_TIDL_KERNELS)
 
     # tidl_spatialMaxPool_ixX_oxX.h must come from the same package as the
     # kernel library it declares, since its init-args struct layout differs
-    # between releases. c7x-mma-tidl trees built from source keep it in the
-    # tidl-kernels submodule (a sibling of ti_dl/); the prebuilt AM62A package
-    # keeps it under ti_dl/algo/src/tidsp/inc.
-    set(_TIDL_KERNELS_INC "")
-    foreach(_dir "${_C7X_MMA_TIDL_ROOT}/tidl-kernels/include"
-                 "${_TIDL_SRC_ROOT}/algo/src/tidsp/inc")
-        if(NOT _TIDL_KERNELS_INC AND EXISTS "${_dir}/tidl_spatialMaxPool_ixX_oxX.h")
-            set(_TIDL_KERNELS_INC "${_dir}")
-        endif()
-    endforeach()
-    if(NOT _TIDL_KERNELS_INC)
-        message(FATAL_ERROR "tidl_spatialMaxPool_ixX_oxX.h not found under "
-                             "${_C7X_MMA_TIDL_ROOT} (tidl-kernels/include or "
-                             "ti_dl/algo/src/tidsp/inc)")
+    # between releases. c7x-mma-tidl keeps it in the tidl-kernels submodule
+    # (a sibling of ti_dl/).
+    set(_TIDL_KERNELS_INC "${_C7X_MMA_TIDL_ROOT}/tidl-kernels/include")
+    if(NOT EXISTS "${_TIDL_KERNELS_INC}/tidl_spatialMaxPool_ixX_oxX.h")
+        message(FATAL_ERROR "tidl_spatialMaxPool_ixX_oxX.h not found in "
+                             "${_TIDL_KERNELS_INC} (is the tidl-kernels "
+                             "submodule of ${_C7X_MMA_TIDL_ROOT} checked out?)")
     endif()
 
     # Force the linker to retain the TIDL maxpool entry point that DLOAD
