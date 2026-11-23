@@ -172,6 +172,15 @@ class TestMMALIBConv2dGeometryDecline:
         assert "R.strided_slice" in script
         assert [int(d) for d in out["main"].body.ty.shape] == [1, 32, 147, 147]
 
+    def test_valid_stride1_grouped_declines(self):
+        """Pad-then-crop is only used for ungrouped convs: a grouped
+        unpadded stride-1 3x3 conv must still decline."""
+        mod = _build_qdq_conv2d_model(
+            c_in=64, h=56, w=56, c_out=64, kh=3, kw=3, stride=1, padding=(0, 0, 0, 0), groups=4
+        )
+        out = FuseMMALIBQDQConv2d()(mod)
+        assert "mmalib_conv2d_i8" not in out.script()
+
     def test_valid_stride1_even_kernel_declines(self):
         """Pad-then-crop needs an odd kernel: an unpadded stride-1 2x2
         conv has no SAME padding to run instead, so it must still

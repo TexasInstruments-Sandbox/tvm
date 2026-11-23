@@ -415,7 +415,9 @@ class _MMALIBQDQLowerer(PyExprMutator):
         # cropped back to this conv's output (see _mmalib_crop_padding).
         crop = None
         crop_padding = None
-        if not _check_conv2d_row_kernel_geometry(attrs, KH, KW, H_in, W_in, stride_h):
+        if groups == 1 and not _check_conv2d_row_kernel_geometry(
+            attrs, KH, KW, H_in, W_in, stride_h
+        ):
             crop_padding = _mmalib_crop_padding(attrs, KH, KW, H_in, W_in)
         if crop_padding is not None:
             crop = (crop_padding[0] - pad_top, crop_padding[1] - pad_left, H_out, W_out)

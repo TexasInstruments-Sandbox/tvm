@@ -179,7 +179,7 @@ def _check_conv2d_mmalib_constraints(
     every other existing caller (int16 QDQ conv, int16 plain-legalize)
     keeps rejecting groups>1 unchanged.
 
-    allow_crop: when True, a stride-1 conv the row-kernel geometry rule
+    allow_crop: when True, an ungrouped stride-1 conv the row-kernel geometry rule
     rejects is still accepted if padding it to SAME passes the rule; the
     caller then runs that padded conv and crops its output (see
     _mmalib_crop_padding). Only the int8 QDQ lowering does that.
@@ -228,7 +228,13 @@ def _check_conv2d_mmalib_constraints(
     H_in = int(data_sinfo.shape[data_layout.index_of("H")])
     W_in = int(data_sinfo.shape[data_layout.index_of("W")])
     if not _check_conv2d_row_kernel_geometry(attrs, KH, KW, H_in, W_in, strides[0]):
-        if not (allow_crop and _mmalib_crop_padding(attrs, KH, KW, H_in, W_in) is not None):
+        # Pad-then-crop is only validated for ungrouped convs; a grouped conv
+        # with this geometry keeps the scalar fallback.
+        if not (
+            allow_crop
+            and attrs.groups == 1
+            and _mmalib_crop_padding(attrs, KH, KW, H_in, W_in) is not None
+        ):
             return False
 
     return True
