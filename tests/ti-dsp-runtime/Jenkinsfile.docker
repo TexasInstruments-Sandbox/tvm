@@ -8,7 +8,7 @@
 //
 // Deliberately a separate pipeline/job from that Jenkinsfile rather than a
 // branch inside it: this covers beagley-ai only (docker/Dockerfile.ci_c7x
-// has no TIDL/c7x-mma-tidl toolchain, so it can't build the am67a/j722s-evm
+// has no TIDL/c7x-mma-tidl toolchain, so it can't build the am67a/j722s
 // path yet), and both pipelines reach the SAME physical beagley-ai board --
 // see "Do not run concurrently" below.
 //

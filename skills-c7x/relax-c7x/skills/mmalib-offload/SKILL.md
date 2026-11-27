@@ -281,7 +281,7 @@ pytest --rootdir=. pt2e-tests/ -m quick --dsp-mode=c7x_host -v
 
 # Full model
 pytest --rootdir=. quantized/test_quantized_resnet.py -v \
-    --dsp-mode=c7x_dload --board j722s-evm --mmalib --profile
+    --dsp-mode=c7x_dload --board j722s --mmalib --profile
 ```
 
 For fixtures, markers, and debugging, see `relax-c7x:testing`.

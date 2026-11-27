@@ -1571,12 +1571,18 @@ class TIDLOffloadCompiler:
 # ------------------------------------------------------------------
 
 
-_DEFAULT_BOARD = "j722s-evm"
+_DEFAULT_BOARD = "j722s"
 
 # Board -> device (the c_static_lib ``-device=`` value, same as the runtime's
 # TVM_DSP_DEVICE).  Boards sharing an SoC share a device; the compiler only
-# needs the device, the board matters for deployment.
-_BOARD_DEVICE = {"j722s-evm": "j722s", "beagley-ai": "j722s", "am62d": "am62d"}
+# needs the device, the board matters for deployment.  "j722s-evm" stays a
+# key so configs written against the older canonical name keep working.
+_BOARD_DEVICE = {
+    "j722s": "j722s",
+    "j722s-evm": "j722s",
+    "beagley-ai": "j722s",
+    "am62d": "am62d",
+}
 
 
 def board_to_device(board: str) -> str:
@@ -1590,7 +1596,7 @@ def board_to_device(board: str) -> str:
 
 
 def _resolve_board(config: Optional[Dict[str, Any]] = None) -> str:
-    """Board from ``config["board"]``, else ``"j722s-evm"``."""
+    """Board from ``config["board"]``, else ``"j722s"``."""
     return (config or {}).get("board") or _DEFAULT_BOARD
 
 

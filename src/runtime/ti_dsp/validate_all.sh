@@ -16,7 +16,7 @@
 # source tree via PYTHONPATH.
 #
 # Usage:
-#   src/runtime/ti_dsp/validate_all.sh --board <j722s-evm|beagley-ai>
+#   src/runtime/ti_dsp/validate_all.sh --board <j722s|beagley-ai>
 #       [--ddr <4gb|8gb>] [--skip-deploy]
 #       [--x86-wheel <path>] [--arm64-wheel <path>]
 #
@@ -60,7 +60,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$TVM_BOARD" ]; then
-    echo "Error: --board <j722s-evm|beagley-ai> is required" >&2
+    echo "Error: --board <j722s|beagley-ai> is required" >&2
     exit 1
 fi
 if [ "$TVM_BOARD" = "am62d" ]; then

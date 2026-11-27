@@ -797,7 +797,7 @@ physical address translated through that one linear mapping.
 (468 + 12 + 32 = 512 MB against `common/c7x_compute_protocol.h`'s
 `C7X_STAGING_SIZE`/`C7X_KV_SIZE` defines and the ~32 MB remaining for
 `printf_buf`/`input_buf`/`output_buf`. The physical base above
-[0x900000000] is an 8 GB-board value (e.g. `j722s-evm`); 4 GB boards like
+[0x900000000] is an 8 GB-board value (e.g. `j722s`); 4 GB boards like
 BeagleY-AI use 0x8a0000000 instead, via `C7X_SHARED_PHYS_BASE`.)
 
 #### Extended DDR (above 4 GB, MMU-translated)

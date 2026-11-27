@@ -12,7 +12,7 @@ Output is INT8-quantized by TIDL, so the comparison is against the reference's
 dynamic range, not bit-exact. Run serially, one board:
 
     pytest --rootdir=. tidl-tests/test_tidl_declines_hw.py --dsp-mode=c7x_dload \
-        --board j722s-evm -v
+        --board j722s -v
 """
 
 

@@ -20,13 +20,13 @@
 #
 # Usage:
 #   stage_tidl_tools.sh --c7x-mma-tidl <tree> --psdk <psdk> [--mmalib <mmalib>]
-#                       [--board <j722s-evm|am62d>] <dest>
+#                       [--board <j722s|am62d>] <dest>
 #
 #   --c7x-mma-tidl  c7x-mma-tidl tree, already built (build_j722s.sh, build_am62d.sh)
 #   --psdk          TI Processor SDK holding ivision/ (for ivision.h)
 #   --mmalib        MMALIB root (default: <psdk>/mmalib_12_01_00_01 for
-#                   j722s-evm, <psdk>/mmalib_12_01_00_09 for am62d)
-#   --board         j722s-evm (default) or am62d. am62d uses the AM62A TIDL PC
+#                   j722s, <psdk>/mmalib_12_01_00_09 for am62d)
+#   --board         j722s (default) or am62d. am62d uses the AM62A TIDL PC
 #                   libs and the C7504 MMALIB x86 libs (plus perfEst).
 #
 # Needs TVM_HOME (the TVM source tree) and TI_CGT_C7000_PATH (the host
@@ -40,7 +40,7 @@ TVM_HOME="${TVM_HOME:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 C7X_TIDL=""
 PSDK=""
 MMALIB=""
-BOARD="j722s-evm"
+BOARD="j722s"
 DEST=""
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -53,12 +53,12 @@ while [ $# -gt 0 ]; do
     esac
 done
 if [ -z "$C7X_TIDL" ] || [ -z "$PSDK" ] || [ -z "$DEST" ]; then
-    echo "Usage: $0 --c7x-mma-tidl <tree> --psdk <psdk> [--mmalib <mmalib>] [--board <j722s-evm|am62d>] <dest>" >&2
+    echo "Usage: $0 --c7x-mma-tidl <tree> --psdk <psdk> [--mmalib <mmalib>] [--board <j722s|am62d>] <dest>" >&2
     exit 1
 fi
 case "$BOARD" in
-    j722s-evm|am62d) ;;
-    *) echo "ERROR: --board must be j722s-evm or am62d (got: $BOARD)" >&2; exit 1 ;;
+    j722s|am62d) ;;
+    *) echo "ERROR: --board must be j722s or am62d (got: $BOARD)" >&2; exit 1 ;;
 esac
 
 BUILD_HINT="tvm_relax_tools.sh"
@@ -70,7 +70,7 @@ if [ "$BOARD" = "am62d" ]; then
 else
     TIDL_SOC_DIR="J722S"; MMALIB_SILICON="C7524";
     MMALIB="${MMALIB:-$PSDK/mmalib_12_01_00_01}"
-    GLUE_BOARD_ARGS=()
+    GLUE_BOARD_ARGS=(-DTVM_BOARD=j722s)
 fi
 
 check_file() {

@@ -14,7 +14,7 @@ is small will not exercise size-related faults -- prefer an output of a few KiB
 or more.
 
 Usage:
-    python diag_tidl_persistent_load.py --board j722s-evm [--channels 8]
+    python diag_tidl_persistent_load.py --board j722s [--channels 8]
 
 Requires TI_CGT_C7000_PATH, a staged TIDL tools directory, a board running c7x_compute
 firmware, and python3 + numpy on the board.

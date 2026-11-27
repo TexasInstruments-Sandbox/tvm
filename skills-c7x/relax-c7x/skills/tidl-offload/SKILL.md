@@ -183,7 +183,7 @@ resolved only by `python/tvm/relax/backend/tidl/tools.py`:
   assembles it (c7x-mma-tidl scatters these files over 5 dirs; ivision/MMALIB from the PSDK).
   Source tree: `cd src/runtime/ti_dsp && bash build_runtime.sh tidl-tools` (reads
   `C7X_MMA_TIDL_PATH`/`PSDK_INSTALL_PATH`, build time only) → `python/tvm/data/ti_dsp/tidl`
-  (git-ignored). `build_all.sh` (j722s-evm) and the Jenkins `TIDL Tools Directory` stage run it;
+  (git-ignored). `build_all.sh` (j722s) and the Jenkins `TIDL Tools Directory` stage run it;
   `build_wheel.sh --tidl ON` packages it as-is. J722S only.
 - **Re-stage** after rebuilding c7x-mma-tidl, or after editing `tidl_api.c`/`tidl_api_mem.c`/
   `ti_mem_manager.c`/`tidl_host_stubs.c` for `c7x_host` (the harness links `host/`, it no longer

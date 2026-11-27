@@ -17,7 +17,7 @@ this same working tree, owned by you. It also sets the container's
 config lookup and where the test venv lands.
 
 `docker/Dockerfile.ci_c7x` is scoped to BeagleY-AI only -- it has no
-TIDL / `c7x-mma-tidl` toolchain, so it can't build the am67a/j722s-evm
+TIDL / `c7x-mma-tidl` toolchain, so it can't build the am67a/j722s
 path.
 
 ## `build_all.sh --wheels`
@@ -72,7 +72,7 @@ only deploys and tests, it doesn't build. It:
    runtime library to the same system paths (`/usr/local/bin/c7x_compute`,
    `/usr/local/lib/libc7x_arm_runtime.so`, `/lib/firmware/j722s-c71_0-fw`)
    the old scp-based deploy always used, so nothing downstream needs to
-   know which path produced them. j722s-evm/am67a still deploys via
+   know which path produced them. j722s/am67a still deploys via
    the original scp flow (`deploy-c7x.sh` + `arm/build.sh deploy`).
    Reboots again so remoteproc autostart picks up the new firmware,
    then health-checks `c7x_compute status` (with stop/start/reboot

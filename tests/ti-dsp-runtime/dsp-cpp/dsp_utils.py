@@ -143,8 +143,8 @@ _tidl_kernels: Optional[bool] = None
 # built --tidl-kernels OFF.
 _BOARDS_WITHOUT_TIDL_KERNELS = ("beagley-ai",)
 
-# am67a is j722s-evm's default SSH hostname, not a distinct board.
-_BOARD_DEFAULT_HOSTNAME = {"j722s-evm": "am67a", "beagley-ai": "beagley-ai", "am62d": "am62d"}
+# am67a is j722s's default SSH hostname, not a distinct board.
+_BOARD_DEFAULT_HOSTNAME = {"j722s": "am67a", "beagley-ai": "beagley-ai", "am62d": "am62d"}
 
 
 def set_current_test_name(name: Optional[str]) -> None:
@@ -154,7 +154,7 @@ def set_current_test_name(name: Optional[str]) -> None:
 
 
 def set_current_board(board: Optional[str]) -> None:
-    """Set the target board (j722s-evm|beagley-ai|am62d) selected via --board.
+    """Set the target board (j722s|beagley-ai|am62d) selected via --board.
 
     Tests that build with TIDLOffloadCompiler pass this board in its config
     (``"board": get_current_board()``).
@@ -293,7 +293,7 @@ def get_target_string(
         board = get_current_board()
         if board is None:
             raise RuntimeError(
-                "No board specified: pass --board <j722s-evm|beagley-ai|am62d> "
+                "No board specified: pass --board <j722s|beagley-ai|am62d> "
                 "(c7x_dload targets real deployed firmware, whose exported "
                 "kernels depend on which board it was built for)"
             )
@@ -1257,7 +1257,7 @@ def run_dsp_dload(
         target_host = get_board_hostname()
         if target_host is None:
             raise RuntimeError(
-                "No board specified: pass --board <j722s-evm|beagley-ai|am62d> "
+                "No board specified: pass --board <j722s|beagley-ai|am62d> "
                 "(needed to pick the SSH host to deploy to)"
             )
 

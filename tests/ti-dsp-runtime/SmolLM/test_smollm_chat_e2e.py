@@ -9,7 +9,7 @@ Usage:
 
 Requirements:
     - Board reachable over SSH as root@<hostname> for the selected --board
-      (j722s-evm -> am67a, beagley-ai -> beagley-ai)
+      (j722s -> am67a, beagley-ai -> beagley-ai)
     - Firmware and ARM client deployed for that same board (c7x_compute.out
       plus c7x_compute/libc7x_arm_runtime.so -- a client older than the
       board's firmware protocol major version cannot connect at all)
@@ -65,7 +65,7 @@ def test_smollm_chat_accuracy_and_performance(dsp_mode, record_cycles):
     board_host = get_board_hostname()
     if board is None or board_host is None:
         pytest.fail(
-            "No board specified: pass --board <j722s-evm|beagley-ai> "
+            "No board specified: pass --board <j722s|beagley-ai> "
             "(needed to pick the SSH host to deploy to, and to compile for "
             "the matching carveout base)"
         )

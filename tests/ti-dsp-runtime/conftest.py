@@ -19,7 +19,7 @@ def pytest_addoption(parser):
         "--board",
         action="store",
         default=None,
-        choices=["j722s-evm", "beagley-ai", "am62d"],
+        choices=["j722s", "beagley-ai", "am62d"],
         help="Target board for c7x_dload (hardware) runs. Required whenever "
         "--dsp-mode=c7x_dload is used; ignored for c7x_host emulation.",
     )
@@ -30,7 +30,7 @@ def pytest_addoption(parser):
         choices=["0", "1"],
         help="Whether the c7x_dload firmware exports TIDL-backed kernels "
         "(c7x_int8_max_pool_tidl). Default: 0 on beagley-ai, whose firmware "
-        "is built without them, 1 on j722s-evm and am62d. Pass 0 for firmware "
+        "is built without them, 1 on j722s and am62d. Pass 0 for firmware "
         "built --tidl-kernels OFF.",
     )
     parser.addoption(

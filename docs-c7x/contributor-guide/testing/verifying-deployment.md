@@ -57,10 +57,10 @@ when the `arm/` CMakeLists detects the source file:
 cd src/runtime/ti_dsp/firmware/c7x/arm
 
 # Cross-compile for ARM64 (default)
-./build.sh --board j722s-evm
+./build.sh --board j722s
 
 # Or natively on the AM67A board
-./build.sh --board j722s-evm native
+./build.sh --board j722s native
 ```
 
 Outputs written to `arm/build/`:
@@ -74,7 +74,7 @@ test_c7x_runtime        — this test binary
 
 ```bash
 cd src/runtime/ti_dsp/firmware/c7x/arm
-./build.sh --board j722s-evm deploy
+./build.sh --board j722s deploy
 ```
 
 This SCPs all three binaries plus `c7x_runtime.h` to the board and

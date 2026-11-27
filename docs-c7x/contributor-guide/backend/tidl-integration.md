@@ -6,7 +6,7 @@ accelerator, via the `TIDLOffloadCompiler` pipeline in
 execute as generated C code on the C7x scalar pipeline.
 
 > **J722S and AM62D only.** TIDL subgraph offload requires firmware built
-> with `--tidl ON` (the `j722s-evm`/AM67A default, which also forces
+> with `--tidl ON` (the `j722s`/AM67A default, which also forces
 > `--mmalib ON`, as does `am62d`, see below). BeagleY-AI firmware is always
 > built `--tidl OFF --mmalib ON` — no TIDL offload path exists on that board. See
 > [MMALIB Integration](mmalib-integration.md#firmware-decoupling-mmalib-from-tidl)
@@ -35,8 +35,8 @@ libraries and the C7504 MMALIB:
   `build_tvm.sh --board am62d` runs for you); it uses the AM62A TIDL PC
   libraries and the C7504 MMALIB. Alternatively, pass a `tidl_tools_dir`
   staged from an AM62A c7x-mma-tidl build.
-- `TIDLOffloadCompiler` takes the board from `config["board"]` (`j722s-evm`,
-  `beagley-ai` or `am62d`; default `j722s-evm`) and maps it to a device
+- `TIDLOffloadCompiler` takes the board from `config["board"]` (`j722s`,
+  `beagley-ai` or `am62d`; default `j722s`) and maps it to a device
   (`j722s` or `am62d`). The `c_static_lib` target only knows the device: the
   default target gets `-device=<device>`, an explicit target's `-device=` wins,
   and `-device=am62d` defaults `l2-sram-size` to 1 MB (the L2 MAIN bank the
@@ -360,7 +360,7 @@ pytest tidl-tests/test_tidl_declines.py tidl-tests/test_tidl_constraint_coverage
   tidl-tests/test_tidl_partition_snapshot.py tidl-tests/test_tidl_allownode.py -v
 
 # Numeric check of accepted configs on AM67A (serial; one board)
-pytest tidl-tests/test_tidl_declines_hw.py --dsp-mode=c7x_dload --board j722s-evm -v
+pytest tidl-tests/test_tidl_declines_hw.py --dsp-mode=c7x_dload --board j722s -v
 
 # Import pipeline tests (needs tidl_model_import_relax.so)
 pytest tidl-tests/test_tidl_relax_import.py -v
@@ -481,7 +481,7 @@ There are two callers, so a source tree and a wheel get identical files:
   `python/tvm/data/ti_dsp/tidl` (git-ignored), reading `C7X_MMA_TIDL_PATH`,
   `PSDK_INSTALL_PATH` and optionally `MMALIB_PATH`. `build_tvm.sh --x86` runs it
   (with `--board`) when TIDL is on (never for beagley-ai), `build_all.sh` runs it
-  for `j722s-evm`, and so does the Jenkins `TIDL Tools Directory` stage. These SDK
+  for `j722s`, and so does the Jenkins `TIDL Tools Directory` stage. These SDK
   variables are read only here, when the directory is built; compiling a
   model never reads them.
 - **Wheel:** `build_wheel.sh --tidl ON` packages `python/tvm` as-is, so it

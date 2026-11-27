@@ -15,7 +15,7 @@ Tests for TIDL subgraph offloading in the TVM/Relax c_static_lib backend.
 | `test_tidl_declines.py` | 253 | Accept/reject table for every eligibility rule and every reachable TIDL constraint (including `tensor_bits` and `c7x_firmware_version` gates), with parsed-layer (`DescribeNode`) checks on accepted cases | `.so` |
 | `test_tidl_constraint_coverage.py` | 5 | Inventory of TIDL's own allowlisting constraints vs. the decline table (covered / subsumed / unreachable-with-reason); fails on any constraint left without one | `.so` + c7x-mma-tidl tree |
 | `test_tidl_partition_snapshot.py` | 58 | Partition of 54 layer models + ResNet-18, MobileNetV2, YOLOv5n, YOLOv8n vs. `snapshots/partition_snapshots.json` | `.so` |
-| `test_tidl_declines_hw.py` | 29 | Accepted configurations run on hardware and compared with a TVM CPU reference | `.so` + AM67A (`--dsp-mode=c7x_dload --board j722s-evm`) |
+| `test_tidl_declines_hw.py` | 29 | Accepted configurations run on hardware and compared with a TVM CPU reference | `.so` + AM67A (`--dsp-mode=c7x_dload --board j722s`) |
 | `test_tidl_e2e.py` | 2 | Full pipeline on c7x_host: stub bridge (no TIDL libs) and real bridge (TIDL PC/AVX reference path) | `TI_CGT_C7000_PATH`; real-bridge test also needs `.so` + PC TIDL algo libs |
 | `test_tidl_import_e2e.py` | 2 | `compiler.build()` one-call pipeline -> deploy -> run on AM67A (single-subgraph ConvReluSoftmax + multi-subgraph 2-conv model) | `.so` + `TI_CGT_C7000_PATH` + AM67A |
 | `test_tidl_resnet_e2e.py` | 3 | ResNet-18 TIDL build pipeline validation, hardware correctness, cycle comparison | `.so` + `TI_CGT_C7000_PATH` (build test); + AM67A (hardware tests) |
@@ -40,7 +40,7 @@ pytest tests/ti-dsp-runtime/tidl-tests/test_tidl_declines.py \
 
 # Numeric check of accepted configs on AM67A (serial; one board):
 pytest tests/ti-dsp-runtime/tidl-tests/test_tidl_declines_hw.py \
-       --dsp-mode=c7x_dload --board j722s-evm -v
+       --dsp-mode=c7x_dload --board j722s -v
 
 # Import tests (needs tidl_model_import_relax.so):
 pytest tests/ti-dsp-runtime/tidl-tests/test_tidl_relax_import.py -v
@@ -273,7 +273,7 @@ vars above still exported:
 
 ```bash
 cd src/runtime/ti_dsp/firmware/c7x/dsp
-./build.sh --board j722s-evm
+./build.sh --board j722s
 ```
 
 ### Stage the TIDL tools directory

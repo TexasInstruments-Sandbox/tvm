@@ -21,8 +21,8 @@ repeat=2 and returns the *second* inference, so a mismatch means state or memory
 from the first inference leaked into the second.
 
 Usage:
-    python diag_tidl_output_sizing.py --model conv8 --board j722s-evm
-    python diag_tidl_output_sizing.py --model mv2   --board j722s-evm
+    python diag_tidl_output_sizing.py --model conv8 --board j722s
+    python diag_tidl_output_sizing.py --model mv2   --board j722s
 
 Requires TI_CGT_C7000_PATH, a staged TIDL tools directory and a board running c7x_compute
 firmware.  Hardware runs must not overlap with a test suite.

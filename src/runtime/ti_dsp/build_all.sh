@@ -10,7 +10,7 @@
 # instructions.
 #
 # Usage:
-#   src/runtime/ti_dsp/build_all.sh --board <j722s-evm|beagley-ai|am62d>
+#   src/runtime/ti_dsp/build_all.sh --board <j722s|beagley-ai|am62d>
 #       [--ddr <4gb|8gb>] [--tidl <ON|OFF>] [--wheels]
 #
 # --wheels additionally builds the x86/arm64 packaging wheels. Off by
@@ -31,7 +31,7 @@
 # both wheels for every board; the am62d arm64 inference wheel builds but
 # has not been validated on a board yet.
 #
-# j722s-evm and am62d also stage the TIDL tools directory (build_runtime.sh
+# j722s and am62d also stage the TIDL tools directory (build_runtime.sh
 # tidl-tools) that TIDL offload reads when compiling, from C7X_MMA_TIDL_PATH
 # and PSDK_INSTALL_PATH. am62d needs the AM62A PC libs (build_am62d.sh) and
 # its MMALIB (MMALIB_PATH); beagley-ai has no TIDL, so it skips this step.
@@ -66,7 +66,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$TVM_BOARD" ]; then
-    echo "Error: --board <j722s-evm|beagley-ai|am62d> is required" >&2
+    echo "Error: --board <j722s|beagley-ai|am62d> is required" >&2
     exit 1
 fi
 
@@ -114,7 +114,7 @@ echo "=== [3/5] DSP runtime (c7x_host, board-independent emulation) ==="
 echo "=== [4/5] DSP runtime (c7x, board=$TVM_BOARD) ==="
 ( cd src/runtime/ti_dsp && bash build_runtime.sh c7x --board "$TVM_BOARD" "${DDR_ARGS[@]}" )
 
-if { [ "$TVM_BOARD" = "j722s-evm" ] || [ "$TVM_BOARD" = "am62d" ]; } && [ "$TVM_TIDL" != "OFF" ]; then
+if { [ "$TVM_BOARD" = "j722s" ] || [ "$TVM_BOARD" = "am62d" ]; } && [ "$TVM_TIDL" != "OFF" ]; then
     echo "=== [4b/5] TIDL tools directory (board=$TVM_BOARD) ==="
     ( cd src/runtime/ti_dsp && bash build_runtime.sh tidl-tools --board "$TVM_BOARD" )
 fi
@@ -141,7 +141,7 @@ export PATH="$VIRTUAL_ENV/bin:$PATH"
 # build_wheel.sh resolves the DSP runtime/firmware/ARM-client paths it
 # packages via its own --board/--ddr/--mmalib (mirroring board_build_dir.sh,
 # the same file the builds above used) -- pass through the same board this
-# script just built for, or it silently defaults to j722s-evm/8gb and looks
+# script just built for, or it silently defaults to j722s/8gb and looks
 # for artifacts in the wrong build-<board>-<ddr>[-tidl-*-mmalib-*] directory.
 # `build/lib/libtvm_{runtime,compiler}.so` is the one path it still expects unsuffixed.
 ln -sfn "$TVM_BUILD_DIR" build

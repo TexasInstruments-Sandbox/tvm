@@ -17,8 +17,8 @@ substitute: its MLP output is 8 floats, far below any size-dependent threshold,
 and it issues separate INFER requests rather than repeat=2 within one.
 
 Usage:
-    python diag_repeat_tail.py --board j722s-evm
-    python diag_repeat_tail.py --board j722s-evm --sizes 1000
+    python diag_repeat_tail.py --board j722s
+    python diag_repeat_tail.py --board j722s --sizes 1000
 
 Requires TI_CGT_C7000_PATH and a board running c7x_compute firmware.  Hardware
 runs must not overlap with a test suite.

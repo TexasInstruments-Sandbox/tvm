@@ -48,7 +48,7 @@ The Arm shared library is cross-compiled for aarch64 on the dev host.
 
 Refer to `src/runtime/ti_dsp/build_all.sh` for commands to build the Arm shared library.
 
-`--board <j722s-evm|beagley-ai|am62d>` is required (`--ddr <4gb|8gb>` stays
+`--board <j722s|beagley-ai|am62d>` is required (`--ddr <4gb|8gb>` stays
 optional, default per-board; it does not apply to `am62d`): besides build-dir
 naming consistency with `build_runtime.sh` and `dsp/build.sh`, `--board` also
 picks the `deploy` subcommand's default SSH host (`beagley-ai` ->

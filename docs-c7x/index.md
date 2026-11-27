@@ -41,7 +41,7 @@ firmware build scripts (see the usage header in
 `src/runtime/ti_dsp/build_runtime.sh`); `--board` is required for any
 hardware build -- there is no default:
 
-- **[AM67A EVM](https://www.ti.com/tool/J722SXH01EVM)** (`j722s-evm`)
+- **[AM67A EVM](https://www.ti.com/tool/J722SXH01EVM)** (`j722s`)
   -- TI's evaluation module, orderable directly from TI.
 - **[BeagleY-AI](https://www.beagleboard.org/boards/beagley-ai)**
   (`beagley-ai`) -- an open-hardware single-board computer built around

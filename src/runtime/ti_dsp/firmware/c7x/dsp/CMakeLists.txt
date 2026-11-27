@@ -23,7 +23,7 @@ if(DEFINED ENV{TI_SYSCONFIG_ROOT})
 else()
     # 1.28 is required for the beagley-ai (SDK 11.02.01) sysconfig run --
     # 1.26.0 errors with "requires at least version 1.26.2 of SysConfig".
-    # Verified byte-identical MMU region generation for the j722s-evm
+    # Verified byte-identical MMU region generation for the j722s
     # (SDK 11.00.00) path too, so this is the default for both boards.
     set(TI_SYSCONFIG_ROOT "/opt/ti/sysconfig-1.28")
 endif()
@@ -41,7 +41,7 @@ endif()
 set(MCUPSDK_ROOT "${MCU_PLUS_SDK_PATH}")
 
 # Device and core settings.  TVM_SOC comes from boards.cmake (j722s for
-# j722s-evm/beagley-ai, am62dx for am62d); the j722s values are unchanged.
+# j722s/beagley-ai, am62dx for am62d); the j722s values are unchanged.
 if(TVM_SOC STREQUAL "am62dx")
     set(DEVICE "am62dx")
     set(CORE "c75x")

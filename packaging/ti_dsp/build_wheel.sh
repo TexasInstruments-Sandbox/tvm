@@ -25,7 +25,7 @@
 #   bash packaging/ti_dsp/build_wheel.sh --board am62d        # am62d compile wheel
 #   bash packaging/ti_dsp/build_wheel.sh --target arm64 --board am62d  # am62d inference wheel
 #
-# --board/--ddr (default: j722s-evm/8gb, same as the underlying build
+# --board/--ddr (default: j722s/8gb, same as the underlying build
 # scripts) select which board's pre-built artifacts get packaged -- see
 # board_build_dir.sh for the build-dir naming this mirrors. beagley-ai
 # firmware is always built --tidl OFF --mmalib ON (see

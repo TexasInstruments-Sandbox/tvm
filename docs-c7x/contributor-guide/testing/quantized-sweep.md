@@ -15,7 +15,7 @@ export TI_CGT_C7000_PATH=<path to TI C7000 CGT>
 pytest --rootdir=. quantized/test_quantized_resnet.py -v --dsp-mode=c7x_host --mmalib
 
 # One model, AM67A hardware
-pytest --rootdir=. quantized/test_quantized_resnet.py -v --dsp-mode=c7x_dload --board j722s-evm --mmalib
+pytest --rootdir=. quantized/test_quantized_resnet.py -v --dsp-mode=c7x_dload --board j722s --mmalib
 
 # One model, BeagleY-AI hardware
 pytest --rootdir=. quantized/test_quantized_yolo.py \
@@ -23,14 +23,14 @@ pytest --rootdir=. quantized/test_quantized_yolo.py \
 
 # Full TorchVision classification sweep, one model
 pytest --rootdir=. "quantized/test_quantized_torchvision.py::test_quantized_torchvision_dsp[resnet50]" \
-    -v --dsp-mode=c7x_dload --board j722s-evm --mmalib
+    -v --dsp-mode=c7x_dload --board j722s --mmalib
 
 # Standalone script
 python quantized/test_quantized_resnet.py --dsp-mode c7x_host --mmalib
 ```
 
 `c7x_dload` tests talk to real DSP hardware and require `--board
-<j722s-evm|beagley-ai>` (no default -- omitting it is an error, since the
+<j722s|beagley-ai>` (no default -- omitting it is an error, since the
 codegen target and the SSH deploy host both depend on it): run them one at
 a time, in the foreground, never in the background or concurrently (single
 DSP core; conflicts hang the firmware and require a board reboot/power
@@ -244,7 +244,7 @@ Per-layer error and MMALIB coverage aren't measured yet. Its unit tests
   includes `python/`)
 - `TI_CGT_C7000_PATH` for DSP tests
 - For `c7x_dload`: firmware deployed on the target board (`deploy-c7x.sh
-  --board <j722s-evm|beagley-ai>`), and the matching `pytest --board
-  <j722s-evm|beagley-ai>` -- both required, no default
+  --board <j722s|beagley-ai>`), and the matching `pytest --board
+  <j722s|beagley-ai>` -- both required, no default
 - `--mmalib` fixture/flag (from `conftest.py`) selects the MMALIB target;
   omitting it runs the generic (non-MMALIB) int8 codegen path instead

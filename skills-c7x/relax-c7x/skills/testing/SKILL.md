@@ -93,9 +93,9 @@ def test_my_op_dsp(dsp_mode, dsp_timeout, use_cpp_api, record_cycles):
 | `board_target` | str | `--board-target HOST` — **only** un-skips/redirects the `test_c7x_vm_dsp` SSH integration tests. Does not affect the general `c7x_dload` path below. |
 | `record_cycles` | func | `record_cycles(name, cycles)` → cycles.csv |
 
-Every `c7x_dload` run, and every TIDL test, needs `--board j722s-evm|beagley-ai|am62d` (root
+Every `c7x_dload` run, and every TIDL test, needs `--board j722s|beagley-ai|am62d` (root
 `tests/ti-dsp-runtime/conftest.py`; no default). It picks the SSH host
-(`j722s-evm` -> `am67a`, `beagley-ai` -> `beagley-ai`, `am62d` -> `am62d`; a lab host under another
+(`j722s` -> `am67a`, `beagley-ai` -> `beagley-ai`, `am62d` -> `am62d`; a lab host under another
 name is an SSH-config alias) and, through `get_current_board()`, the compiler device and TIDL board
 config. No environment variable overrides the host; the deploy scripts use the same mapping.
 ```bash
@@ -125,15 +125,15 @@ export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS
 
 # Quick regression
 pytest --rootdir=. dsp-tests/ -m quick --dsp-mode=c7x_host -v                     # ~20s
-pytest --rootdir=. dsp-tests/ -m quick --dsp-mode=c7x_dload --board j722s-evm -v  # ~5min
+pytest --rootdir=. dsp-tests/ -m quick --dsp-mode=c7x_dload --board j722s -v  # ~5min
 
 # Full suite
 pytest --rootdir=. dsp-tests/ --dsp-mode=c7x_host -v                              # 73 tests, ~5min
-pytest --rootdir=. dsp-tests/ --dsp-mode=c7x_dload --board j722s-evm -v           # 73 tests, ~2-3h
+pytest --rootdir=. dsp-tests/ --dsp-mode=c7x_dload --board j722s -v           # 73 tests, ~2-3h
 
 # With profiling (c7x_dload only)
 pytest --rootdir=. dsp-tests/test_conv2d_dsp.py -v \
-    --dsp-mode=c7x_dload --board j722s-evm --use-cpp-api --profile
+    --dsp-mode=c7x_dload --board j722s --use-cpp-api --profile
 
 # Against BeagleY-AI instead of am67a
 pytest --rootdir=. dsp-tests/ -m quick --dsp-mode=c7x_dload --board beagley-ai -v

@@ -142,19 +142,15 @@ bash build_runtime.sh all        # c66x + c7x + c7x_host
 
 ### Board / TIDL-MMALIB convention
 
-`--board` is **required** (no default) and must be one of `j722s-evm`,
+`--board` is **required** (no default) and must be one of `j722s`,
 `beagley-ai` or `am62d`. Board-specific linkage:
 
 - `beagley-ai` → `--tidl OFF --mmalib ON` (no TIDL subgraph offload on this
   board).
-- `j722s-evm` → firmware default (`--tidl ON`, which forces `--mmalib ON`).
-- `am62d` → validated as `--tidl OFF --mmalib ON`, which still links TIDL's
-  standalone kernels (`--tidl-kernels`, default ON for am62d) from a
-  `c7x-mma-tidl` tree built with `build_j722s.sh --soc am62a`
-  (`C7X_MMA_TIDL_PATH`, else `${PSDK_INSTALL_PATH}/c7x-mma-tidl`). The firmware
-  default `--tidl ON` (subgraph offload, forces `--mmalib ON`) also needs the
-  AM62A importer from that tree and the C7504 MMALIB. `build.sh` rejects `--tidl-kernels OFF` for am62d: its
-  generated code and tests rely on the kernels' symbols being in the firmware.
+- `j722s` → firmware default (`--tidl ON`, which forces `--mmalib ON`).
+- `am62d` → firmware default (`--tidl ON`, which forces `--mmalib ON`); needs
+  the AM62A libs from `c7x-mma-tidl/build_am62d.sh`, `C7X_MMA_TIDL_PATH`, and
+  the C7504 MMALIB. `--tidl OFF --mmalib OFF` is still accepted.
 
 `build_all.sh` and the wheel build apply this convention automatically.
 `am62d` builds both wheels (`build_wheel.sh --board am62d --target

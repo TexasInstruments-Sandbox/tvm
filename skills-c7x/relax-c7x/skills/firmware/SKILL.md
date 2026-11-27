@@ -8,7 +8,7 @@ description: "C7x firmware (c7x_compute) for AM67A/J722S and BeagleY-AI (also J7
 FreeRTOS-based firmware running on the C7x DSP core of the J722S or AM62D
 SoC. Provides a host-DSP compute service for ML inference offload from Arm
 Linux. Three boards share this firmware, selected via the required
-`--board`: **am67a** (`j722s-evm`, J722S EVM, 8gb DDR), **beagley-ai**
+`--board`: **am67a** (`j722s`, J722S EVM, 8gb DDR), **beagley-ai**
 (BeagleY-AI, J722S, 4gb DDR) and **am62d** (AM62D EVM, C7504 core, a
 different SoC with its own linker command file and syscfg; see Board
 Selection below).
@@ -20,7 +20,7 @@ Selection below).
 ## Build and Deploy
 
 ```bash
-# Build firmware (am67a/j722s-evm default, TIDL ON; PSDK_INSTALL_PATH has no
+# Build firmware (am67a/j722s default, TIDL ON; PSDK_INSTALL_PATH has no
 # default for either board -- see relax-c7x:build Prerequisites)
 cd src/runtime/ti_dsp/firmware/c7x/dsp
 PSDK_INSTALL_PATH=/opt/ti/am67a/ti-processor-sdk-rtos-j722s-evm-11_00_00_06 \
@@ -47,7 +47,7 @@ cd arm && ./build.sh && ./build.sh deploy
 
 ## Board Selection (`--board`/`--ddr`)
 
-`--board <j722s-evm|beagley-ai|am62d>` (required, no default) and
+`--board <j722s|beagley-ai|am62d>` (default `j722s`) and
 `--ddr <8gb|4gb>` (per-board default) resolve SDK paths and the shared-DMA
 carveout physical base via `src/runtime/ti_dsp/cmake/boards.cmake` — see
 `relax-c7x:build` for the full mechanism. Between the two **j722s** boards
@@ -76,11 +76,9 @@ ON`, default `ON` for am62d) and `--mmalib <ON|OFF>` (default `OFF`, forced
 Full flag reference and rationale: `relax-c7x:build`'s "TIDL/MMALIB linkage"
 section.
 
-**Project convention: am67a/j722s-evm links TIDL; beagley-ai does not; am62d
-links only TIDL's kernels.** beagley-ai firmware must be built `--tidl OFF
---mmalib ON` — MMALIB direct offload only, no TIDL on that board. am62d is
-built `--tidl OFF --mmalib ON` too, and links the TIDL kernels from its
-c7x-mma-tidl package by default.
+**Project convention: am67a/j722s and am62d link TIDL; beagley-ai does not.
+** beagley-ai firmware must be built `--tidl OFF
+--mmalib ON` — MMALIB direct offload only, no TIDL on that board.
 
 This changes what the firmware actually exports: `dyn_loader.c` guards both
 the `c7x_int8_max_pool_tidl` `extern` declaration and its `SYM()`
@@ -523,7 +521,7 @@ running. `--restart` (stop+start) is for cycling the *same*
 already-loaded image (see Firmware Recovery below), not for activating a
 newly-deployed one.
 
-The deploy host comes from `--board` alone (`j722s-evm` -> `am67a`,
+The deploy host comes from `--board` alone (`j722s` -> `am67a`,
 `beagley-ai` -> `beagley-ai`, `am62d` -> `am62d`); `TARGET` is set by the
 script, not read from the environment. For a board at a raw IP, add an
 SSH-config alias with the expected name.

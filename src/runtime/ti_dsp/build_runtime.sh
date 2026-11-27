@@ -11,7 +11,7 @@
 #                                       # (--board am62d for AM62D; default J722S)
 #   ./build_runtime.sh clean            # Remove all build directories
 #
-#   --board <j722s-evm|beagley-ai|am62d> # Target board (required for c7x)
+#   --board <j722s|beagley-ai|am62d> # Target board (required for c7x)
 #   --ddr <4gb|8gb>                     # Shared-DMA DDR size (default: per-board;
 #                                       # not applicable to am62d)
 #
@@ -138,7 +138,7 @@ build_c66x() {
 
 build_c7x() {
     if [ -z "$TVM_BOARD" ]; then
-        echo "Error: --board <j722s-evm|beagley-ai|am62d> is required for the c7x target" >&2
+        echo "Error: --board <j722s|beagley-ai|am62d> is required for the c7x target" >&2
         exit 1
     fi
     # The toolchain needs the device (core variant); both j722s boards share one.
@@ -199,7 +199,7 @@ case "$TARGET" in
     clean)     do_clean ;;
     all)       build_c66x; build_c7x; build_c7x_host ;;
     *)
-        echo "Usage: $0 [c66x_host|c66x|c7x|c7x_host|tidl-tools|clean|all] --board <j722s-evm|beagley-ai|am62d> [--ddr <4gb|8gb>]"
+        echo "Usage: $0 [c66x_host|c66x|c7x|c7x_host|tidl-tools|clean|all] --board <j722s|beagley-ai|am62d> [--ddr <4gb|8gb>]"
         echo "  (--board is required only for the c7x target)"
         exit 1
         ;;

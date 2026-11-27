@@ -130,7 +130,7 @@ RUN apt-get install -y --no-install-recommends llvm-18-dev
 RUN uv venv /opt/venv-build && VIRTUAL_ENV=/opt/venv-build uv pip install build "setuptools>=61.0"
 
 # TI C7000 code generation tools (cl7x et al.). Board-independent -- used
-# for both am67a/j722s-evm and beagley-ai.
+# for both am67a/j722s and beagley-ai.
 RUN mkdir -p /opt/ti/c7x && \
     wget -q -O /tmp/ti_cgt_c7000_installer.bin \
         https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-707zYe3Rik/6.2.1.LTS/ti_cgt_c7000_6.2.1.LTS_linux-x64_installer.bin && \

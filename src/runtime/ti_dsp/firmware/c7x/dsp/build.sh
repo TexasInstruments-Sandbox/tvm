@@ -7,7 +7,7 @@
 #   ./build.sh clean    - Clean build directory
 #   ./build.sh deploy   - Deploy and start firmware
 #
-#   --board <j722s-evm|beagley-ai|am62d> - Target board (required)
+#   --board <j722s|beagley-ai|am62d> - Target board (required)
 #   --ddr <4gb|8gb>                     - Shared-DMA DDR size (default: per-board;
 #                                          not applicable to am62d)
 #   --tidl <ON|OFF>                     - TIDL subgraph offload: link the TIDL
@@ -67,7 +67,7 @@ TVM_TIDL="${TVM_TIDL:-ON}"
 NPROC=$(nproc 2>/dev/null || echo 8)
 
 if [ -z "$TVM_BOARD" ]; then
-    echo "Error: --board <j722s-evm|beagley-ai|am62d> is required" >&2
+    echo "Error: --board <j722s|beagley-ai|am62d> is required" >&2
     exit 1
 fi
 

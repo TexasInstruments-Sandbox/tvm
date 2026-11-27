@@ -28,7 +28,7 @@ Usage (run from tests/ti-dsp-runtime/ -- yolo26n.pt is cached there):
     export TI_CGT_C7000_PATH=/opt/ti/c7x/ti-cgt-c7000_6.2.1.LTS
     python examples/run_yolo26_detection.py
     python examples/run_yolo26_detection.py --image beagle.jpg --conf-threshold 0.1
-    python examples/run_yolo26_detection.py --board j722s-evm
+    python examples/run_yolo26_detection.py --board j722s
     python examples/run_yolo26_detection.py --compile-only  # just produce lib0.out
     python examples/run_yolo26_detection.py --inference-only  # reuse it, skip recompiling
     python examples/run_yolo26_detection.py --visualize yolo26n_mmalib.html

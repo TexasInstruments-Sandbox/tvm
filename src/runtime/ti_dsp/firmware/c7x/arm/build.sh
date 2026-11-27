@@ -8,7 +8,7 @@
 #   ./build.sh clean    - Clean build directory
 #   ./build.sh deploy   - Deploy to target
 #
-#   --board <j722s-evm|beagley-ai|am62d> - Target board (required)
+#   --board <j722s|beagley-ai|am62d> - Target board (required)
 #   --ddr <4gb|8gb>                     - Shared-DMA DDR size (default: per-board)
 #   --host <[user@]name|ip>             - Deploy host, overriding the --board default
 #
@@ -43,11 +43,11 @@ done
 NPROC=$(nproc 2>/dev/null || echo 8)
 
 if [ -z "$TVM_BOARD" ]; then
-    echo "Error: --board <j722s-evm|beagley-ai|am62d> is required" >&2
+    echo "Error: --board <j722s|beagley-ai|am62d> is required" >&2
     exit 1
 fi
 
-# Deploy host is a deterministic function of --board (am67a is j722s-evm's
+# Deploy host is a deterministic function of --board (am67a is j722s's
 # hostname, not a distinct board); use an SSH-config alias if your board is
 # reachable under a different name.
 case "$TVM_BOARD" in
