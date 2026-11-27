@@ -101,10 +101,6 @@ typedef struct
 } TIDL_subgraph_instance;
 
 
-// TIDLRT_LogMetaData is debug tracing from itidl_rt.h — stub it out.
-// The original is: EXTERN_C void TIDLRT_LogMetaData(TIDL_outArgs *, char*);
-#define TIDLRT_LogMetaData(outArgs, baseName) ((void)0)
-
 // Layer type names for readable trace output.
 // Values from itidl_ti.h (use integers to avoid header dependency issues).
 static const char* tidl_layer_type_name(int32_t type) {
@@ -158,6 +154,31 @@ static void tidl_print_layer_perf(TIDL_outArgs *outArgs,
          "TOTAL", (unsigned long long)totalCycles,
          totalCycles / 1e6);
   printf("===== End TIDL Layer Trace =====\n\n");
+}
+
+// Print the TIDL memory records (space, size, base) with DDR/heap totals.
+// Totals follow the allocation paths in alloc_mem_records(): DDR is every
+// IALG_EXTERNAL record, heap is records that fall through to tidl_memalign.
+static void tidl_print_mem_records(const IALG_MemRec *memRec,
+                                   int32_t numMemRec) {
+  int32_t totalDdrSize = 0;
+  int32_t totalHeapSize = 0;
+
+  printf("alloc_mem_records: Num  Space  SizeBytes     SizeMB  Base\n");
+  for (int32_t i = 0; i < numMemRec; i++) {
+    printf("alloc_mem_records: %3d  %5d  %12d  %7.3f  %p\n",
+           i, memRec[i].space, memRec[i].size,
+           memRec[i].size / (1024.0 * 1024), memRec[i].base);
+    if (memRec[i].space == IALG_EXTERNAL)
+      totalDdrSize += memRec[i].size;
+    else if (memRec[i].space != IALG_DARAM0 &&
+             memRec[i].space != IALG_DARAM1 &&
+             memRec[i].space != IALG_SARAM0)
+      totalHeapSize += memRec[i].size;
+  }
+  printf("alloc_mem_records: Total DDR = %d (%.3f MB), Heap = %d (%.3f MB)\n",
+         totalDdrSize, totalDdrSize / (1024.0 * 1024),
+         totalHeapSize, totalHeapSize / (1024.0 * 1024));
 }
 
 // Helper functions
@@ -259,9 +280,6 @@ EXTERN_C void* init_tidl_subgraph(void *network,
   createParams->TIDLVprintf                   = printTIDLLog;
 #endif
   createParams->udmaDrvObj                    = udmaDrvObjPtr;
-  printf("init_tidl_subgraph: TIDLVprintf=%p traceLogLevel=%d traceWriteLevel=%d\n",
-         (void*)createParams->TIDLVprintf, createParams->traceLogLevel,
-         createParams->traceWriteLevel);
 
   createParams->net                           = instance->network;
 
@@ -278,7 +296,6 @@ EXTERN_C void* init_tidl_subgraph(void *network,
   // First, find out how many memRecs we need.
   //   TIDL_numalloc
   int32_t numMemRec = TIDL_VISION_FXNS.ialg.algNumAlloc();
-  printf("init_tidl_subgraph: algNumAlloc=%d\n", numMemRec);
   IALG_MemRec *memRec =
       (IALG_MemRec *)tidl_malloc(numMemRec*sizeof(IALG_MemRec));
   instance->numMemRec = numMemRec;
@@ -356,7 +373,7 @@ EXTERN_C void* init_tidl_subgraph(void *network,
     {
       inArgs->iVisionInArgs.size = sizeof(TIDL_InArgs);
       inArgs->iVisionInArgs.subFrameInfo = 0;
-      inArgs->enableLayerPerfTraces = 1;
+      inArgs->enableLayerPerfTraces = 0;
     }
     else
     {
@@ -365,6 +382,10 @@ EXTERN_C void* init_tidl_subgraph(void *network,
     }
   }
   instance->inArgs = inArgs;
+  if (inArgs != NULL && inArgs->enableLayerPerfTraces)
+  {
+    tidl_print_mem_records(memRec, numMemRec);
+  }
 
   // Allocate TIDL_outArgs structure for returning values from TIDL_process.
   TIDL_outArgs *outArgs = NULL;
@@ -428,7 +449,6 @@ EXTERN_C int32_t process_tidl_subgraph(void *instance_,
   }
   else
   {
-    printf("process_tidl_subgraph: algProcess OK\n");
     RPROC_TRACE_MSG("tidl_api: algProcess OK");
   }
 
@@ -440,11 +460,8 @@ EXTERN_C int32_t process_tidl_subgraph(void *instance_,
   handle->fxns->ialg.algDeactivate((IALG_Handle)(instance->handle));
   RPROC_TRACE_MSG("tidl_api: process_tidl_subgraph DONE");
 
-  // Dump per-layer cycle breakdown
-  printf("tidl_api: enableLayerPerfTraces=%d numLayers=%d\n",
-         instance->inArgs->enableLayerPerfTraces,
-         instance->outArgs->numLayers);
-  if (instance->outArgs->numLayers > 0)
+  if (instance->inArgs->enableLayerPerfTraces &&
+      instance->outArgs->numLayers > 0)
   {
     tidl_print_layer_perf(instance->outArgs, instance->network);
   }
@@ -791,8 +808,6 @@ static void init_mem_regions()
 static int32_t alloc_mem_records(IALG_MemRec * memRec,int32_t numMemRec)
 {
   int32_t i;
-  int32_t totalDdrSize = 0;
-  int32_t totalHeapSize = 0;
 
   TIMemHandle memHdl_DMEM0 = &memObj_DMEM0;
   TIMemHandle memHdl_DMEM1 = &memObj_DMEM1;
@@ -846,7 +861,6 @@ static int32_t alloc_mem_records(IALG_MemRec * memRec,int32_t numMemRec)
     else
     {
       memRec[i].base = (void *) tidl_memalign(memRec[i].alignment, memRec[i].size);
-      totalHeapSize += memRec[i].size;
     }
     if(memRec[i].base == NULL)
     {
@@ -858,19 +872,6 @@ static int32_t alloc_mem_records(IALG_MemRec * memRec,int32_t numMemRec)
       memset(memRec[i].base, 0, memRec[i].size);
     }
   }
-
-  printf("alloc_mem_records: Num  Space  SizeBytes     SizeMB  Base\n");
-  for (i = 0; i < numMemRec; i++)
-  {
-    printf("alloc_mem_records: %3d  %5d  %12d  %7.3f  %p\n",
-           i, memRec[i].space, memRec[i].size,
-           memRec[i].size / (1024.0 * 1024), memRec[i].base);
-    if(memRec[i].space == IALG_EXTERNAL)
-      totalDdrSize += memRec[i].size;
-  }
-  printf("alloc_mem_records: Total DDR = %d (%.3f MB), Heap = %d (%.3f MB)\n",
-         totalDdrSize, totalDdrSize / (1024.0 * 1024),
-         totalHeapSize, totalHeapSize / (1024.0 * 1024));
 
   return IALG_EOK;
 }
