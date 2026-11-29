@@ -39,6 +39,7 @@ class QuantRecipe:
         dtype: "int8" or "int16".
         symmetric_activations: passed to C7xMMAQuantizer.
         activation_observer: passed to C7xMMAQuantizer.
+        float_logits: passed to C7xMMAQuantizer.
     """
 
     name: str
@@ -46,12 +47,14 @@ class QuantRecipe:
     dtype: str = "int8"
     symmetric_activations: bool = True
     activation_observer: str = "minmax"
+    float_logits: bool = True
 
     def quantizer(self) -> C7xMMAQuantizer:
         return C7xMMAQuantizer(
             dtype=self.dtype,
             symmetric_activations=self.symmetric_activations,
             activation_observer=self.activation_observer,
+            float_logits=self.float_logits,
         )
 
     def calibration_samples(

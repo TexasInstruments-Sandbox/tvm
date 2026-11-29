@@ -22,6 +22,11 @@ import torch
 import torch.nn as nn
 from pt2e_utils import e2e_quantize_and_import as _e2e_quantize_and_import
 from pt2e_utils import run_and_check as _run_and_check
+from quant_recipe import TEST_INPUT, QuantRecipe
+
+# A linear that is the model's output keeps float logits by default, which
+# leaves no quantize for the MMALIB FC pattern to end on.
+_INT8_LINEAR_OUT = QuantRecipe("single-pass-int8-linear-out", TEST_INPUT, float_logits=False)
 
 # ---------------------------------------------------------------------------
 # Tests
@@ -63,7 +68,7 @@ def test_e2e_linear_i8(dsp_mode, record_cycles):
 
     model = nn.Sequential(nn.Linear(64, 128)).eval()
     example = (torch.randn(1, 64),)
-    mod, input_np, ref_np = _e2e_quantize_and_import(model, example)
+    mod, input_np, ref_np = _e2e_quantize_and_import(model, example, recipe=_INT8_LINEAR_OUT)
     _run_and_check(mod, input_np, ref_np, dsp_mode, record_cycles, "e2e_linear_i8")
 
 
@@ -76,7 +81,7 @@ def test_e2e_linear_i8_no_bias(dsp_mode, record_cycles):
 
     model = nn.Sequential(nn.Linear(64, 128, bias=False)).eval()
     example = (torch.randn(1, 64),)
-    mod, input_np, ref_np = _e2e_quantize_and_import(model, example)
+    mod, input_np, ref_np = _e2e_quantize_and_import(model, example, recipe=_INT8_LINEAR_OUT)
     _run_and_check(mod, input_np, ref_np, dsp_mode, record_cycles, "e2e_linear_i8_no_bias")
 
 
@@ -110,7 +115,7 @@ def test_e2e_linear_3d_i8(dsp_mode, record_cycles):
 
     model = nn.Sequential(nn.Linear(64, 128)).eval()
     example = (torch.randn(1, 4, 64),)
-    mod, input_np, ref_np = _e2e_quantize_and_import(model, example)
+    mod, input_np, ref_np = _e2e_quantize_and_import(model, example, recipe=_INT8_LINEAR_OUT)
     _run_and_check(mod, input_np, ref_np, dsp_mode, record_cycles, "e2e_linear_3d_i8")
 
 
