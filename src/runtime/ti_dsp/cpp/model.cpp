@@ -203,6 +203,9 @@ ModelError Model::InferInternal(NDArray* inputs, int num_inputs,
         device);
 
     if (input_arr == nullptr) {
+      for (int j = 0; j < i; j++) {
+        TVMFFIObjectDecRef(input_anys[j].v_obj);
+      }
       return ModelError::kNullInput;
     }
 
