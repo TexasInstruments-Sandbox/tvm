@@ -185,17 +185,21 @@ exhausting the limited L2 space.
 
 ### Allocation Strategy
 
-The allocator uses a **bump-pointer + free-list** approach:
+The allocator (`platform/common/memory_pool.c`) uses a **bump-pointer +
+free-list** approach:
 
 1. **First allocation**: Bumps the pool pointer forward
-2. **Free**: Adds block to a size-segregated free-list
-3. **Subsequent allocations**: Checks free-list first for reuse
+2. **Free**: Pushes the block onto a single free list
+3. **Subsequent allocations**: Take the smallest free block that fits and whose
+   data is already aligned, scanning the whole list unless a block fits
+   exactly
 4. **Fallback**: Uses bump-pointer if no suitable free block
+5. **Reset**: Once every allocation has been freed, the whole pool is reclaimed
 
-This design provides:
-- O(1) allocation in common case
-- Memory reuse without fragmentation
-- No dynamic memory at runtime
+Blocks are never split or coalesced. Taking the smallest fit means a repeat of
+the same allocations, as in a model run many times in one session, reuses the
+blocks the previous run freed, so the pool doesn't grow from one inference to
+the next. No dynamic memory is used at runtime.
 
 ### Backing Memory Setup
 

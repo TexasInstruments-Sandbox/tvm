@@ -136,19 +136,21 @@ void* tvm_dsp_memory_pool_alloc(TVMDSPMemoryPoolDesc* pool, size_t size, size_t 
   while (curr != NULL) {
     /* Check if this block is large enough */
     size_t block_size = curr->size + header_size;
-    if (block_size >= total_size && (best_prev == NULL || block_size < best_size)) {
-      /* Check alignment */
-      void* user_ptr = (void*)((uint8_t*)curr + header_size);
-      void* aligned_ptr = ptr_align_up(user_ptr, alignment);
-      size_t padding = (uint8_t*)aligned_ptr - (uint8_t*)user_ptr;
-
-      if (block_size >= total_size + padding) {
-        best_prev = prev_ptr;
-        best_size = block_size;
-        best_ptr = aligned_ptr;
-        if (block_size == total_size) {
-          break; /* Exact fit: nothing smaller can fit */
-        }
+    /* Take only a block whose data is already aligned: free() finds the header
+     * just before the pointer it's given, so a padded pointer would be freed
+     * as an invalid one and never come back. The runtime's own allocations all
+     * use TVM_DSP_CACHE_LINE_SIZE, and the bump allocator aligns each block's
+     * data to its request, so a block freed by inference always fits the next
+     * one. Only callers mixing alignments (the constants loader, at model load)
+     * leave blocks this skips. */
+    void* user_ptr = (void*)((uint8_t*)curr + header_size);
+    if (block_size >= total_size && (best_prev == NULL || block_size < best_size) &&
+        ptr_align_up(user_ptr, alignment) == user_ptr) {
+      best_prev = prev_ptr;
+      best_size = block_size;
+      best_ptr = user_ptr;
+      if (block_size == total_size) {
+        break; /* Exact fit: nothing smaller can fit */
       }
     }
     prev_ptr = &curr->next;
