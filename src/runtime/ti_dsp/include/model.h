@@ -338,6 +338,9 @@ class Model {
   /* Cleanup helper */
   void Cleanup();
 
+  /* Release the last inference's output */
+  void ReleaseOutput();
+
   /* Internal inference implementation */
   ModelError InferInternal(NDArray* inputs, int num_inputs, struct TVMFFIAny* output_any);
 
@@ -350,6 +353,10 @@ class Model {
   /* Multi-output support */
   int output_count_;
   NDArray output_views_[kMaxOutputs];
+
+  /* The last output object, whose reference cg_main_dsp handed over; the
+   * views above point into it until the next inference releases it. */
+  void* output_obj_;
 };
 
 }  // namespace dsp

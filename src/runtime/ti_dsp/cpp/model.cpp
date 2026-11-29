@@ -62,7 +62,8 @@ Model::Model()
       last_cycles_(0),
       initialized_(false),
       platform_initialized_(false),
-      output_count_(0) {
+      output_count_(0),
+      output_obj_(nullptr) {
   std::memset(output_views_, 0, sizeof(output_views_));
 }
 
@@ -76,7 +77,8 @@ Model::Model(Model&& other) noexcept
       last_cycles_(other.last_cycles_),
       initialized_(other.initialized_),
       platform_initialized_(other.platform_initialized_),
-      output_count_(other.output_count_) {
+      output_count_(other.output_count_),
+      output_obj_(other.output_obj_) {
   /* Copy output views */
   std::memcpy(output_views_, other.output_views_, sizeof(output_views_));
 
@@ -87,6 +89,7 @@ Model::Model(Model&& other) noexcept
   other.initialized_ = false;
   other.platform_initialized_ = false;
   other.output_count_ = 0;
+  other.output_obj_ = nullptr;
   std::memset(other.output_views_, 0, sizeof(other.output_views_));
 }
 
@@ -102,6 +105,7 @@ Model& Model::operator=(Model&& other) noexcept {
     initialized_ = other.initialized_;
     platform_initialized_ = other.platform_initialized_;
     output_count_ = other.output_count_;
+    output_obj_ = other.output_obj_;
     std::memcpy(output_views_, other.output_views_, sizeof(output_views_));
 
     /* Clear other */
@@ -111,12 +115,24 @@ Model& Model::operator=(Model&& other) noexcept {
     other.initialized_ = false;
     other.platform_initialized_ = false;
     other.output_count_ = 0;
+    other.output_obj_ = nullptr;
     std::memset(other.output_views_, 0, sizeof(other.output_views_));
   }
   return *this;
 }
 
+void Model::ReleaseOutput() {
+  if (output_obj_ != nullptr) {
+    TVMFFIObjectDecRef(static_cast<TVMFFIObject*>(output_obj_));
+    output_obj_ = nullptr;
+  }
+  output_count_ = 0;
+  std::memset(output_views_, 0, sizeof(output_views_));
+}
+
 void Model::Cleanup() {
+  ReleaseOutput();
+
   if (initialized_) {
     /* Clean up register file (frees intermediate objects) */
     TVMDSPRegFileCleanup();
@@ -190,6 +206,9 @@ ModelError Model::InferInternal(NDArray* inputs, int num_inputs,
     return ModelError::kNullInput;
   }
 
+  /* The previous output's views end here */
+  ReleaseOutput();
+
   /* Create TVMDSPNDArray wrappers and TVMFFIAny array for all inputs */
   DLDevice device = {kDLCPU, 0};
   TVMFFIAny input_anys[kMaxInputs];
@@ -224,10 +243,16 @@ ModelError Model::InferInternal(NDArray* inputs, int num_inputs,
   /* Call generated wrapper */
   int ret = cg_main_dsp(input_anys, num_inputs, constants_, output_any);
 
-  /* The wrappers only view the caller's data, and cg_main_dsp holds no
-   * reference to its inputs after it returns. */
+  /* The wrappers only view the caller's data. cg_main_dsp holds no reference
+   * to its inputs after it returns; an output that views one holds its own. */
   for (int i = 0; i < num_inputs; i++) {
     TVMFFIObjectDecRef(input_anys[i].v_obj);
+  }
+
+  /* cg_main_dsp handed over a reference to the output; keep it until the next
+   * inference, as long as the output views that point into it */
+  if (ret == 0 && output_any->type_index >= kTVMFFIStaticObjectBegin) {
+    output_obj_ = output_any->v_obj;
   }
 
   uint64_t cycles_end = TVMDSPCycleCounter_getCount64();

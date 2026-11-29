@@ -247,26 +247,11 @@ void WrapperGenerator::EmitDSPWrappers(
     // Static register file
     os << "  // Static register file (avoids heap allocation)\n";
     os << "  static TVMFFIAny reg_file[" << reg_file_size << "];\n";
-    // The previous call left its output here, and after a failure its
-    // temporaries too; clearing them without a release leaks them from the pool
-    // on every inference. The caller has copied that output out by now. Inputs
-    // are stored without a reference, so they are only cleared.
-    os << "  // Release what the previous call left in the registers\n";
-    os << "  {\n";
-    os << "    tvm::dsp::vm::AnyArray prev(reg_file);\n";
-    os << "    for (int i = " << func_info.num_args << "; i < " << reg_file_size << "; ++i) {\n";
-    os << "      prev.SetNone(i);\n";
-    os << "    }\n";
-    os << "  }\n";
+    // Every return after the inputs are stored releases the registers, so a
+    // call finds them empty. They are zeroed, not released: on the first call
+    // they hold whatever the loader left in .bss.
     os << "  memset(reg_file, 0, sizeof(reg_file));\n";
     os << "  TVMDSPRegFileInit(reg_file, " << reg_file_size << ");\n\n";
-
-    // Initialize register file with inputs
-    os << "  // Initialize register file with inputs\n";
-    for (int i = 0; i < func_info.num_args; ++i) {
-      os << "  reg_file[" << i << "] = inputs[" << i << "];\n";
-    }
-    os << "\n";
 
     // Initialize VM builtins if needed
     if (!vm_builtins.empty()) {
@@ -292,25 +277,47 @@ void WrapperGenerator::EmitDSPWrappers(
     os << "  args[" << kTIRReservedIndex << "].type_index = kTVMFFIOpaquePtr;\n";
     os << "  args[" << kTIRReservedIndex << "].v_ptr = nullptr;  // Reserved\n\n";
 
+    // Initialize register file with inputs
+    os << "  // Initialize register file with inputs\n";
+    for (int i = 0; i < func_info.num_args; ++i) {
+      os << "  reg_file[" << i << "] = inputs[" << i << "];\n";
+    }
+    os << "\n";
+
     // Call the TIR function
     os << "  // Call the TIR function\n";
     os << "  TVMFFIAny ret_val;\n";
     os << "  ret_val.type_index = kTVMFFINone;\n";
     os << "  ret_val.v_int64 = 0;\n";
     os << "  int ret_code = " << func_name << "(nullptr, args, "
-       << kTIRArgsSize << ", &ret_val);\n";
-    os << "  if (ret_code != 0) {\n";
-    os << "    return ret_code;  // TIR function error\n";
-    os << "  }\n\n";
+       << kTIRArgsSize << ", &ret_val);\n\n";
 
-    // Copy output from register file
-    os << "  // Copy output from register file\n";
-    os << "  // Output is at reg_file[" << func_info.num_args << "] (after inputs)\n";
-    os << "  if (output != nullptr) {\n";
+    // The caller gets its own reference to the output and releases it when
+    // done. The registers are released here, while the caller's inputs are
+    // still alive: a reshape view of an input holds a reference to it, and the
+    // firmware's input NDArrays don't outlive the request.
+    os << "  // Output is at reg_file[" << func_info.num_args << "] (after inputs).\n";
+    os << "  // The caller owns a reference to it and must release it.\n";
+    os << "  if (ret_code == 0 && output != nullptr) {\n";
     os << "    *output = reg_file[" << func_info.num_args << "];\n";
+    os << "    if (output->type_index >= kTVMFFIStaticObjectBegin && output->v_obj != nullptr) {\n";
+    os << "      TVMFFIObjectIncRef(output->v_obj);\n";
+    os << "    }\n";
     os << "  }\n\n";
 
-    os << "  return 0;  // Success\n";
+    // Inputs are stored without a reference, so they are only cleared
+    os << "  // Release the registers; inputs were stored without a reference\n";
+    os << "  {\n";
+    os << "    tvm::dsp::vm::AnyArray regs(reg_file);\n";
+    os << "    for (int i = 0; i < " << func_info.num_args << "; ++i) {\n";
+    os << "      regs.Clear(i);\n";
+    os << "    }\n";
+    os << "    for (int i = " << func_info.num_args << "; i < " << reg_file_size << "; ++i) {\n";
+    os << "      regs.SetNone(i);\n";
+    os << "    }\n";
+    os << "  }\n\n";
+
+    os << "  return ret_code;\n";
     os << "}\n\n";
   }
 }

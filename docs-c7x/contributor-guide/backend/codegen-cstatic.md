@@ -197,11 +197,16 @@ value's reference off the stack. A stack that took references would need a
 release after every call; missing one keeps every activation alive and leaks
 it from the DDR pool on each inference.
 
-`cg_main_dsp` keeps its register file in static storage. On entry it releases
-what the previous call left there, its output and, after a failed call, any
-temporaries, so a module that runs many inferences in one session holds only
-one inference's memory. Each output therefore stays valid only until the
-next call; the firmware copies it to the result buffer before replying.
+`cg_main_dsp` keeps its register file in static storage. Before it returns,
+on success or failure, it releases every register and gives the caller its own
+reference to the output, so a module that runs many inferences in one session
+holds only one inference's memory. The caller releases the output when it's
+done: the firmware once it has copied it to the result buffer, `Model` at the
+next `Infer`. Releasing the registers there rather than at the next call
+matters for two reasons. A reshape view holds a reference to its source, and
+the firmware's input NDArrays don't outlive the request. And on entry the
+registers are only zeroed, so the first call doesn't depend on what the loader
+left in `.bss`.
 
 ## WrapperGenerator
 
