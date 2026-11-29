@@ -197,11 +197,38 @@ value's reference off the stack. A stack that took references would need a
 release after every call; missing one keeps every activation alive and leaks
 it from the DDR pool on each inference.
 
-`cg_main_dsp` keeps its register file in static storage. On entry it releases
-what the previous call left there, its output and, after a failed call, any
-temporaries, so a module that runs many inferences in one session holds only
-one inference's memory. Each output therefore stays valid only until the
-next call; the firmware copies it to the result buffer before replying.
+Two builtins take references of their own, so codegen adds none around them:
+
+- **`make_tuple`.** `MakeTupleArray` takes one reference per element, which
+  `TVMDSPArrayDeleter` releases with the tuple. The codegen copies each element
+  into `_tuple_args` without one; a second `IncRef` there leaks every element.
+- **`reshape`.** A view shares its source's data and holds a reference to the
+  source in `storage_ref`, which `ReshapeViewDeleter` releases. A view of an
+  input therefore keeps that input alive for as long as the view lives,
+  including inside the output.
+
+`cg_main_dsp` keeps its register file in static storage. Before it returns,
+on success or failure, it releases every register and gives the caller its own
+reference to the output, so a module that runs many inferences in one session
+holds only one inference's memory. The caller releases the output when it's
+done: the firmware once it has copied it to the result buffer, `Model` at the
+next `Infer`. Releasing the registers there rather than at the next call
+matters for two reasons. A reshape view holds a reference to its source, and
+the firmware's input NDArrays don't outlive the request. And on entry the
+registers are only zeroed, so the first call doesn't depend on what the loader
+left in `.bss`.
+
+At the `cg_main_dsp` boundary:
+
+| What | Who holds the reference |
+|------|-------------------------|
+| Inputs | The caller. They are stored in the registers without a reference and cleared, not released, on return, so the caller keeps each one alive until the call returns and releases it afterward. |
+| Output | The caller, which gets one reference of its own on success (when the output is an object) and releases it. |
+| Every other register | `cg_main_dsp`, which releases it before returning, on success or failure. |
+
+The generated code never writes to an input register: Relax's
+`KillAfterLastUse` kills only variables bound inside the function, never
+parameters. That is what makes clearing the inputs without a release safe.
 
 ## WrapperGenerator
 

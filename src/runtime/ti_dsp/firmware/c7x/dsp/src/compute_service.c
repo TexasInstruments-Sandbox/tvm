@@ -841,6 +841,21 @@ static uint32_t infer_resp_len(const struct c7x_msg_infer_resp *resp)
     return len;
 }
 
+/*
+ * release_output - Drop the reference cg_main_dsp handed over with its output
+ *
+ * cg_main_dsp releases its registers before it returns and gives the caller
+ * its own reference to the output.  Release it once the output is in the
+ * result buffer: a reshape view of an input holds a reference to the input
+ * NDArray, which doesn't outlive the request.
+ */
+static void release_output(TVMFFIAny *output_any)
+{
+    TVMFFIAnyDecRef(output_any);
+    memset(output_any, 0, sizeof(*output_any));
+    output_any->type_index = kTVMFFINone;
+}
+
 static void handle_infer(struct c7x_msg_infer *req, uint16_t recvMsgSize,
                          uint16_t srcCore, uint32_t srcEndpt)
 {
@@ -862,6 +877,8 @@ static void handle_infer(struct c7x_msg_infer *req, uint16_t recvMsgSize,
      * previous request's stale printf_size/num_outputs in resp, which the
      * host client now reads unconditionally before checking hdr.status. */
     memset(resp, 0, sizeof(struct c7x_msg_infer_resp));
+    memset(&output_any, 0, sizeof(output_any));
+    output_any.type_index = kTVMFFINone;
 
     DebugP_log("[COMPUTE] INFER module=%u model=%u inputs=%u\r\n",
                req->module_handle, req->model_id, req->num_inputs);
@@ -966,8 +983,7 @@ static void handle_infer(struct c7x_msg_infer *req, uint16_t recvMsgSize,
 
         uint32_t iter;
         for (iter = 0; iter < repeat; iter++) {
-            memset(&output_any, 0, sizeof(output_any));
-            output_any.type_index = kTVMFFINone;
+            release_output(&output_any);
 
             CycleCounterP_reset();
             start_cycles = __TSC;
@@ -1053,6 +1069,7 @@ static void handle_infer(struct c7x_msg_infer *req, uint16_t recvMsgSize,
     gJobsCompleted++;
 
 done:
+    release_output(&output_any);
     resp->hdr.len = infer_resp_len(resp);
     send_response(C7X_MSG_INFER_RESP, req->hdr.seq,
                   resp->hdr.len, srcCore, srcEndpt);
@@ -1136,6 +1153,8 @@ static void handle_infer_large(struct c7x_msg_infer_large *req,
 
     /* Initialise response header */
     memset(resp, 0, sizeof(struct c7x_msg_infer_resp));
+    memset(&output_any, 0, sizeof(output_any));
+    output_any.type_index = kTVMFFINone;
     resp->hdr.type   = C7X_MSG_INFER_RESP;
     resp->hdr.seq    = req->hdr.seq;
     resp->return_value = -1;
@@ -1179,9 +1198,9 @@ static void handle_infer_large(struct c7x_msg_infer_large *req,
 
     /* Reclaim pool memory from the previous inference.
      *
-     * 1. TVMDSPRegFileCleanup: drop TVM-level references to the previous
-     *    inference's output tensors so their refcounts reach zero before
-     *    we reset the backing pool below.
+     * 1. TVMDSPRegFileCleanup: cg_main_dsp releases its registers before it
+     *    returns, and the previous output was released after it was
+     *    copied, so this normally finds nothing to free.
      * 2. tvm_dsp_restore_infer_watermark: reset both pools to the state
      *    saved right after DYN_LOAD, reclaiming all per-inference workspace
      *    (constants metadata, K/V tensors, attention workspace) while
@@ -1319,7 +1338,7 @@ static void handle_infer_large(struct c7x_msg_infer_large *req,
     {
         uint32_t r;
         for (r = 0; r < repeat; r++) {
-            memset(&output_any, 0, sizeof(output_any));
+            release_output(&output_any);
             ret = g_cg_main_dsp(input_anys, (int)num_inputs,
                                  constants, &output_any);
         }
@@ -1411,6 +1430,7 @@ static void handle_infer_large(struct c7x_msg_infer_large *req,
     gJobsCompleted++;
 
 done:
+    release_output(&output_any);
     if (input_ndarrays) tvm_dsp_free(input_ndarrays);
     if (input_shapes) tvm_dsp_free(input_shapes);
     if (input_anys) tvm_dsp_free(input_anys);

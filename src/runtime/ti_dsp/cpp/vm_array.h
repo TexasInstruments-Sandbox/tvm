@@ -59,6 +59,12 @@
  * 2. AUTOMATIC REFERENCE COUNTING
  *    - Setters automatically DecRef the old value before overwriting
  *    - New objects are assumed to have ref_count=1 from allocation
+ *    - A register owns a reference to its value. A call stack slot owns
+ *      nothing: Borrow and Clear change no reference count, and are only for
+ *      stack slots (and, in cg_main_dsp, the input registers, which the
+ *      caller owns). Clear on a register holding an owned object leaks it.
+ *      See "Reference Ownership" in
+ *      docs-c7x/contributor-guide/backend/codegen-cstatic.md.
  *
  * 3. ZERO OVERHEAD ABSTRACTION
  *    - All methods are inline
