@@ -36,7 +36,7 @@ Requires: `TI_CGT_C7000_PATH` for c7x/c7x_host targets.
 
 Threshold is `TVM_DSP_L2_ALLOC_THRESHOLD` (`src/runtime/ti_dsp/core/config.h`), 32 KB. The fast pool shares L2 AUX with TIDL's scratch, so the firmware calls `TVMDSPStorageSetFastPoolEnabled(0)` while a TIDL module (one exporting `tidl_bridge_cleanup`) is loaded and every storage buffer goes to DDR; see `relax-c7x:tidl-offload`.
 
-Allocator: bump-pointer with size-segregated free-list for O(1) allocation. Memory pools backed by linker sections (`.tvm_l2_heap`, `.tvm_ddr_heap`) on hardware, `malloc()` on host emulation.
+Allocator: bump-pointer plus one free list, reused smallest-fit (blocks never split or coalesced; the pool resets when everything is freed). Memory pools backed by linker sections (`.tvm_l2_heap`, `.tvm_ddr_heap`) on hardware, `malloc()` on host emulation.
 
 For full DDR memory map (DLOAD heap, KV region, I/O buffers), see `relax-c7x:firmware` Memory Layout.
 
