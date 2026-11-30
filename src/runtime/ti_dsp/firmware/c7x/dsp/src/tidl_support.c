@@ -116,19 +116,12 @@ void TVM_unlockInterrupts(int32_t prev_state) {
  * Cache control
  * -------------------------------------------------------------------------- */
 void TVM_cacheWbInv(void) {
-#if defined(TVM_DSP_DEVICE_AM62DX)
-    /* AM62D: CacheP_wbInv(NULL, 0xFFFFFFFF) drives the Streaming Engine
-     * through the full 4 GB address range, and the AM62D MMU has a gap at
-     * 0x70000000 (between CONFIG_MMU_REGION3 and CLEC) that causes a uTLB
-     * fault.  Use the hardware global WB+INV command instead. */
+    /* Write back and invalidate all of L1D with the global L1DWBINV
+     * command, as TIDL does. A range CacheP_wbInv over the full 4 GB
+     * drives the streaming engine across the whole address space: on AM62D
+     * that faults in the uTLB at the MMU gap at 0x70000000, and on J722S it
+     * has hung the DSP. */
     CacheP_wbInvAll(CacheP_TYPE_L1D);
-#else
-    /* Writeback+invalidate all data cache.
-     * CacheP_wbInv with NULL ptr and 0 size flushes everything
-     * on MCU+ SDK. Use large size as fallback. */
-    CacheP_wbInv(NULL, 0xFFFFFFFFu, 0 /* CacheP_TYPE_ALL */);
-    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
-#endif
 }
 
 /* Properly-typed cache writeback for TIDL IVISION interface.
