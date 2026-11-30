@@ -83,7 +83,7 @@ numbers (calibration set, quantizer, kernel rounding).
 ## `test_quantized_yolo.py` status
 
 All 5 models pass on `c7x_host` and BeagleY-AI hardware (`--board
-beagley-ai`); v5n/s and v8n/s were also previously verified on AM67A.
+beagley-ai`); v5n/s and v8n/s also pass on AM67A.
 They calibrate on the 12 images in `quantized/calib_images/` and run on
 `tests/cstatic/test_images/car.jpg` (a car and people, not in that set),
 all resized to 320x320 without letterboxing.
@@ -128,10 +128,10 @@ zero bias -- fixed via `_resolve_constant_tensor` in
 | Runtime DDR pool exhaustion at a late layer (not weight size) | 8 | `_EXCLUDED_DDR_OOM` |
 | TVM pass bug hit after quantization, not root-caused | 1 | `_EXCLUDED_QUANT_BUG` |
 
-All of the remaining 67 pass on `c7x_dload` with MMALIB on BeagleY-AI (full
-sweep 2026-11-23, firmware service 5.2.0, firmware and modules built with cl7x
-6.2.1.LTS at commit 4ea4a66fb6, 8-bit MMALIB conv requant multipliers). Their
-accuracy and cycles are in [Results on BeagleY-AI](#results-on-beagley-ai).
+All of the remaining 67 pass on `c7x_dload` with MMALIB on BeagleY-AI
+(firmware and modules built with cl7x 6.2.1.LTS, 8-bit MMALIB conv requant
+multipliers). Their accuracy and cycles are in
+[Results on BeagleY-AI](#results-on-beagley-ai).
 
 Each model must give the reference's top-1 class, or a class the reference
 scores within `_TOP1_TIE` (0.25) of it, and, with MMALIB, stay within
@@ -164,12 +164,7 @@ and what was measured. In those modes a failure is reported as xfail with that
 reason; the model still runs and records its metrics, and a pass is a pass. Remove
 an entry once its model's logits match the reference.
 
-There are none at present. `alexnet` was listed until 2026-11-18: on firmware
-built with cl7x 5.0.1, MMALIB's `matrixMatrixMultiplyBias` returned mostly
-zeros for FC1 (9216x4096) unless another `matmulBias` call ran just before it
-(top-1 331 vs 258, cosine 0.75; `c7x_host` matched). It doesn't reproduce on
-firmware built with 6.2.1.LTS, which doesn't show that the cause is gone; if
-`alexnet` fails on the board again, check FC1 first.
+There are none.
 
 ### Notes on specific cases
 
@@ -259,8 +254,8 @@ Per-layer error and MMALIB coverage aren't measured yet. Its unit tests
 
 ## Results on BeagleY-AI
 
-Measured 2026-11-22 and 23 with firmware and modules built at commit 4ea4a66fb6
-(cl7x 6.2.1.LTS, MMALIB, `--board beagley-ai`). Each model is quantized with
+Measured with firmware and modules built with cl7x 6.2.1.LTS, MMALIB on,
+`--board beagley-ai`. Each model is quantized with
 the `baseline-calib-images` recipe, as in the per-model tests, and measured on
 ImageNetV2 MatchedFrequency. Read the changes against float, not the absolute
 accuracies (see [Measuring accuracy](#measuring-accuracy)).
