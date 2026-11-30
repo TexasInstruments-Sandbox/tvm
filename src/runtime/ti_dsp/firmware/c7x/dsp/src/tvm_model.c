@@ -15,6 +15,7 @@
 
 #include <kernel/dpl/DebugP.h>
 #include <kernel/dpl/CacheP.h>
+#include <c7x.h>  /* __se_cache_wait() */
 
 #include "tvm_model.h"
 
@@ -98,6 +99,7 @@ int32_t tvm_model_load_weights(uint64_t weights_addr, uint32_t weights_size,
 
     /* Invalidate cache on weights data to ensure we read from DDR */
     CacheP_inv((void *)(uintptr_t)weights_addr, weights_size, CacheP_TYPE_ALL);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
 
     DebugP_log("[TVM_MODEL] Loading weights: addr=0x%08llx size=%u\r\n",
                weights_addr, weights_size);

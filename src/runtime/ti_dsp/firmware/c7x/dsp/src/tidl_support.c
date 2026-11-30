@@ -24,6 +24,7 @@
 #include <string.h>
 #if defined(TVM_DSP_DEVICE_AM62DX) || defined(TVM_DSP_DEVICE_J722S)
 #include <kernel/dpl/CacheP.h>
+#include <c7x.h>  /* __se_cache_wait() */
 #include <kernel/dpl/HwiP.h>
 #endif
 
@@ -126,6 +127,7 @@ void TVM_cacheWbInv(void) {
      * CacheP_wbInv with NULL ptr and 0 size flushes everything
      * on MCU+ SDK. Use large size as fallback. */
     CacheP_wbInv(NULL, 0xFFFFFFFFu, 0 /* CacheP_TYPE_ALL */);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
 #endif
 }
 
@@ -135,6 +137,7 @@ void TVM_cacheWbInv(void) {
  * that DMA will later read. Required because our DDR heap is cached. */
 int32_t TVM_cacheWbInvRegion(void *addr, uint32_t size) {
     CacheP_wbInv(addr, size, 0 /* CacheP_TYPE_ALL */);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
     return 0;
 }
 

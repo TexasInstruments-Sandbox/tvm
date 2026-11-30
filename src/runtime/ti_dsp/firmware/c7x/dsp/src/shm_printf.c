@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include <kernel/dpl/CacheP.h>
+#include <c7x.h>  /* __se_cache_wait() */
 #include <kernel/dpl/DebugP.h>
 
 #include "shm_printf.h"
@@ -240,6 +241,7 @@ uint32_t shm_printf_finish(void)
         /* Writeback header + text data so ARM can read it */
         uint32_t wb_size = SHM_PRINTF_HDR_SIZE + written;
         CacheP_wb((void *)g_hdr, wb_size, CacheP_TYPE_ALL);
+        __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
     }
 
     return written;

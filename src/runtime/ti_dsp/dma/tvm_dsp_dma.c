@@ -52,6 +52,7 @@
 #include <dmautils_autoincrement_3d.h>
 #include <udma.h>
 #include <kernel/dpl/CacheP.h>
+#include <c7x.h>  /* __se_cache_wait() */
 
 /* Maximum DMA channels (queue IDs) supported */
 #define MAX_DMA_CHANNELS 2
@@ -343,6 +344,7 @@ int tvm_dsp_dma_copy(int queue_id, void *dst, const void *src,
         DMA_TRACE("[DMA]   draining pending on q=%d\r\n", queue_id);
         DmaUtilsAutoInc3d_wait(g_dma_context, queue_id);
         CacheP_inv(g_dst[queue_id], g_dst_size[queue_id], CacheP_TYPE_ALLD);
+        __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
         DmaUtilsAutoInc3d_deconfigure(g_dma_context, queue_id,
                                       g_tr_mem[queue_id], 1);
         g_pending[queue_id] = 0;
@@ -375,6 +377,7 @@ int tvm_dsp_dma_copy(int queue_id, void *dst, const void *src,
      * reads current values via the system bus. */
     DMA_TRACE("[DMA]   CacheP_wb src=%p size=%d\r\n", src, size);
     CacheP_wb((void *)src, (uint32_t)size, CacheP_TYPE_ALLD);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
     DMA_TRACE("[DMA]   CacheP_wb done\r\n");
 
     dma_submit(queue_id, dst, src, block_size, (uint16_t)(head / block_size));
@@ -424,6 +427,7 @@ int tvm_dsp_dma_wait(int queue_id, int max_inflight) {
      * (C7x cache line) and sizes are rounded to 128-byte multiples,
      * so no adjacent allocations share cache lines. */
     CacheP_inv(g_dst[queue_id], g_dst_size[queue_id], CacheP_TYPE_ALLD);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
 
     /* Reset channel state for next transfer. */
     DmaUtilsAutoInc3d_deconfigure(g_dma_context, queue_id,

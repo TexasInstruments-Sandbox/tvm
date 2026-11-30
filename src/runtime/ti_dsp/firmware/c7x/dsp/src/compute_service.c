@@ -461,6 +461,7 @@ static void handle_model_load(struct c7x_msg_model_load *req,
      * (e.g. ELF data from a prior DLOAD load at the same address). */
     CacheP_inv((void *)(uintptr_t)C7X_STAGING_ADDR,
                req->weights_size, CacheP_TYPE_ALL);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
 
     /* TVMDSPConstantsParse's allocate_pools() makes several real
      * tvm_dsp_alloc(MAIN) calls for constants/NDArray/shape/string
@@ -560,6 +561,7 @@ static int32_t build_input_ndarrays(
                                       ? 0xFFFFFFFFU : (uint32_t)td->data_size;
                 CacheP_inv((void *)(uintptr_t)td->data_addr,
                            cache_size, CacheP_TYPE_ALL);
+                __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
             }
         }
     }
@@ -640,6 +642,7 @@ static int32_t fill_one_output_tensor(TVMDSPNDArray *out_nd,
         uint32_t wb_size = (out_td->data_size > 0xFFFFFFFFU)
                            ? 0xFFFFFFFFU : (uint32_t)out_td->data_size;
         CacheP_wb(out_nd->data, wb_size, CacheP_TYPE_ALL);
+        __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
     }
 
     /* Copy into output_buf at the given offset when not already there */
@@ -664,6 +667,7 @@ static int32_t fill_one_output_tensor(TVMDSPNDArray *out_nd,
         uint32_t wb2 = (out_td->data_size > 0xFFFFFFFFU)
                        ? 0xFFFFFFFFU : (uint32_t)out_td->data_size;
         CacheP_wb((void *)(uintptr_t)dst, wb2, CacheP_TYPE_ALL);
+        __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
         out_td->data_addr = dst;
     } else {
         out_td->data_addr = (uint64_t)(uintptr_t)out_nd->data;
@@ -807,6 +811,7 @@ static int32_t extract_infer_output(TVMFFIAny *output_any,
         /* Write-back out-of-band descriptor array to DDR */
         if (use_ooband && ooband_buf && resp->descs_size > 0) {
             CacheP_wb(ooband_buf, resp->descs_size, CacheP_TYPE_ALL);
+            __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
         }
         return C7X_STATUS_SUCCESS;
     }
@@ -1192,6 +1197,7 @@ static void handle_infer_large(struct c7x_msg_infer_large *req,
 
     /* Cache-invalidate descriptor memory so we see the host's writes */
     CacheP_inv((void *)(uintptr_t)descs_addr, descs_size, CacheP_TYPE_ALL);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
 
     struct c7x_tensor_desc *descs =
         (struct c7x_tensor_desc *)(uintptr_t)descs_addr;
@@ -1261,6 +1267,7 @@ static void handle_infer_large(struct c7x_msg_infer_large *req,
                                      ? 0xFFFFFFFFU : (uint32_t)td->data_size;
                 CacheP_inv((void *)(uintptr_t)td->data_addr,
                            cache_sz, CacheP_TYPE_ALL);
+                __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
             }
         }
 
