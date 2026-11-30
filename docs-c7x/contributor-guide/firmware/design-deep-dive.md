@@ -861,6 +861,19 @@ which reads from L2 and gets the old values. Host emulation has no such cache, s
 this shows up only on hardware, as output that varies from run to run. Write-through
 costs cycles, most in kernels that store a lot.
 
+Every `CacheP_inv`, `CacheP_wb` and `CacheP_wbInv` call in the firmware and the
+DMA layer is followed by `__se_cache_wait()`. On the C7x these SDK functions issue
+a `BLKCMO` block cache operation through the streaming engine, then call
+`CacheP_wait()`, which does an advancing `SE0` read and an `MFENCE`. That leaves
+`SE0` in a state that corrupts the next streaming-engine user, even one that opens
+`SE0` itself: an MMALIB `matrixMatrixMultiplyBias` call right after the post-DMA
+`CacheP_inv` in `tvm_dsp_dma_wait()` intermittently returned its first few 32-column
+panels correct and the rest zero. Waiting longer does not clear it; the compiler's
+`__se_cache_wait()` (a non-advancing `SE0` read) or an `SE0` open/close does. The
+state persists until something touches `SE0`, so the wait goes after every cache
+operation, not only those followed directly by a streaming kernel. `CacheP_wbInvAll`
+uses the global cache command, not `BLKCMO`, and needs no wait.
+
 ### MMU Configuration
 
 Defined in `dsp/configs/c75ss0.syscfg` (16 regions). Key MAIR attribute indices:

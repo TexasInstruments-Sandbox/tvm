@@ -20,6 +20,7 @@
 
 #include <kernel/dpl/DebugP.h>
 #include <kernel/dpl/CacheP.h>
+#include <c7x.h>  /* __se_cache_wait() */
 #include <dlpack/dlpack.h>
 
 /* TVM DSP Runtime - memory allocator for DLOAD segments */
@@ -894,6 +895,7 @@ BOOL DLIF_write(void *client_handle, struct DLOAD_MEMORY_REQUEST *req)
         /* Invalidate DSP cache to see host-written data */
         CacheP_inv((void *)obj_desc->target_address,
                    obj_desc->memsz_in_bytes, CacheP_TYPE_ALL);
+        __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
         return TRUE;
     }
 
@@ -904,6 +906,7 @@ BOOL DLIF_write(void *client_handle, struct DLOAD_MEMORY_REQUEST *req)
     /* Cache WbInv ensures data cache -> DDR -> program cache coherence */
     CacheP_wbInv((void *)obj_desc->target_address,
                  obj_desc->memsz_in_bytes, CacheP_TYPE_ALL);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
 
     return TRUE;
 }
@@ -1032,6 +1035,7 @@ int32_t dyn_loader_load(uint64_t elf_addr, uint32_t elf_size,
 
     /* Invalidate cache on ELF data to ensure we read from DDR */
     CacheP_inv((void *)(uintptr_t)elf_addr, elf_size, CacheP_TYPE_ALL);
+    __se_cache_wait(); /* CacheP_wait() does not wait for BLKCMO completion */
 
     client = (DynLoaderClient_t *)malloc(sizeof(DynLoaderClient_t));
     if (client == NULL) {
