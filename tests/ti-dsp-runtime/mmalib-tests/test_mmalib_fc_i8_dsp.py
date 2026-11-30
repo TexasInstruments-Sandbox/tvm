@@ -85,8 +85,8 @@ def _create_qdq_fc_model(
             result = bb.emit(
                 relax.op.quantize(mm, o_scale_const, o_zp_const, out_dtype="int8")
             )
-            bb.emit_output(result)
-        bb.emit_func_output(result)
+            out = bb.emit_output(result)
+        bb.emit_func_output(out)
 
     mod = bb.finalize()
     return mod, input_data, weight_data, d_scale, w_scale, o_scale, bias_data
@@ -320,8 +320,8 @@ def _create_qdq_fc_3d_model(
             result = bb.emit(
                 relax.op.quantize(mm_3d, o_scale_const, o_zp_const, out_dtype="int8")
             )
-            bb.emit_output(result)
-        bb.emit_func_output(result)
+            out = bb.emit_output(result)
+        bb.emit_func_output(out)
 
     mod = bb.finalize()
     return mod, input_data, weight_data, d_scale, w_scale, o_scale, bias_data
