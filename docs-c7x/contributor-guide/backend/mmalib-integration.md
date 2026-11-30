@@ -471,8 +471,13 @@ structs describing the input/weight/bias/output buffers, sizes a handle with
 the DDR heap through `Workspace`, calls `..._init(...)`, then `..._exec(...)`
 — and the handle frees itself when the wrapper returns. For strided
 convolutions this alloc/init/exec cycle repeats once per output-channel
-chunk. `mmalib_matmul_bias_i8` follows the same shape with a single
-init/exec pair and no chunking. Every wrapper checks its pointer arguments
+chunk. `mmalib_matmul_bias_i8` inits once and then calls exec once per
+32-column output panel, offsetting B, bias, scale, shift and the output (whose
+row stride stays the full width). When one exec covers several panels, the
+kernel reloads bias and scale/shift into the MMA between panels while the
+previous panel is still in flight, and on J722S that intermittently leaves
+every panel after the first few zero while the call still returns success. A
+single-panel exec never reloads mid-stream. Every wrapper checks its pointer arguments
 for NULL and returns `-1` before calling into MMALIB at all; MMALIB's own
 `_init`/`_exec` status codes are then propagated straight through as the
 wrapper's return value.

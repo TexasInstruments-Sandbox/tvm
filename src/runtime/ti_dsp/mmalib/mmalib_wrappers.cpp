@@ -958,6 +958,14 @@ int32_t mmalib_depthwise_conv2d_i16(void* input, void* weights,
  * Scale/shift application order: (accum + bias) * scale >> shift
  * This matches the QDQ (quantize-dequantize-quantize) pattern used by
  * TVM's quantization passes.
+ *
+ * The output is computed MMA_SIZE_I8 (32) columns per exec call. When one
+ * exec covers several 32-column panels, the kernel reloads bias and
+ * scale/shift into the MMA between panels while the previous panel is still
+ * in flight, and on J722S that intermittently leaves every panel after the
+ * first few zero (status is still MMALIB_SUCCESS). A single-panel exec never
+ * reloads mid-stream. The handle is initialized once for full chunks and
+ * again only for a narrower last chunk.
  * ========================================================================= */
 
 int32_t mmalib_matmul_bias_i8(void* input, void* weights,
@@ -985,42 +993,6 @@ int32_t mmalib_matmul_bias_i8(void* input, void* weights,
         shift = wsh.ptr;
     }
 
-    MMALIB_bufParams3D_t src0_params;
-    src0_params.data_type = MMALIB_INT8;
-    src0_params.dim_x = (uint32_t)K;
-    src0_params.dim_y = (uint32_t)M;
-    src0_params.stride_y = K;
-    src0_params.dim_z = 1;
-    src0_params.stride_z = M * K;
-
-    MMALIB_bufParams3D_t src1_params;
-    src1_params.data_type = MMALIB_INT8;
-    src1_params.dim_x = (uint32_t)K;
-    src1_params.dim_y = (uint32_t)N;
-    src1_params.stride_y = K;
-    src1_params.dim_z = 1;
-    src1_params.stride_z = N * K;
-
-    MMALIB_bufParams2D_t src2_params;
-    src2_params.data_type = MMALIB_INT32;
-    src2_params.dim_x = (uint32_t)N;
-    src2_params.dim_y = 1;
-    src2_params.stride_y = N * 4;
-
-    MMALIB_bufParams2D_t src3_params;
-    src3_params.data_type = MMALIB_INT8;
-    src3_params.dim_x = (uint32_t)N;
-    src3_params.dim_y = 1;
-    src3_params.stride_y = N;
-
-    MMALIB_bufParams3D_t dst_params;
-    dst_params.data_type = MMALIB_INT8;
-    dst_params.dim_x = (uint32_t)N;
-    dst_params.dim_y = (uint32_t)M;
-    dst_params.stride_y = N;
-    dst_params.dim_z = 1;
-    dst_params.stride_z = M * N;
-
     MMALIB_LINALG_matrixMatrixMultiplyBias_ixX_ixX_oxX_InitArgs init_args;
     memset(&init_args, 0, sizeof(init_args));
     init_args.funcStyle = MMALIB_FUNCTION_OPTIMIZED;
@@ -1042,14 +1014,68 @@ int32_t mmalib_matmul_bias_i8(void* input, void* weights,
     Workspace whandle;
     if (!whandle.alloc(handle_size)) return -1;
 
-    MMALIB_STATUS status = MMALIB_LINALG_matrixMatrixMultiplyBias_ixX_ixX_oxX_init(
-        whandle.ptr, &src0_params, &src1_params, &src2_params, &src3_params,
-        &dst_params, &init_args);
-    if (status != MMALIB_SUCCESS) return (int32_t)status;
+    int8_t* a = (int8_t*)input;
+    int8_t* b = (int8_t*)weights;
+    int32_t* bias_p = (int32_t*)bias;
+    uint8_t* scale_p = (uint8_t*)scale;
+    uint8_t* shift_p = (uint8_t*)shift;
+    int8_t* out = (int8_t*)output;
 
-    status = MMALIB_LINALG_matrixMatrixMultiplyBias_ixX_ixX_oxX_exec(
-        whandle.ptr, input, weights, bias, scale, shift, output);
-    return (int32_t)status;
+    int32_t chunk = 0;  // columns the handle was initialized for
+    for (int32_t n0 = 0; n0 < N; n0 += MMA_SIZE_I8) {
+        int32_t cols = (N - n0 < MMA_SIZE_I8) ? (N - n0) : MMA_SIZE_I8;
+        if (cols != chunk) {
+            MMALIB_bufParams3D_t src0_params;
+            src0_params.data_type = MMALIB_INT8;
+            src0_params.dim_x = (uint32_t)K;
+            src0_params.dim_y = (uint32_t)M;
+            src0_params.stride_y = K;
+            src0_params.dim_z = 1;
+            src0_params.stride_z = M * K;
+
+            MMALIB_bufParams3D_t src1_params;
+            src1_params.data_type = MMALIB_INT8;
+            src1_params.dim_x = (uint32_t)K;
+            src1_params.dim_y = (uint32_t)cols;
+            src1_params.stride_y = K;
+            src1_params.dim_z = 1;
+            src1_params.stride_z = cols * K;
+
+            MMALIB_bufParams2D_t src2_params;
+            src2_params.data_type = MMALIB_INT32;
+            src2_params.dim_x = (uint32_t)cols;
+            src2_params.dim_y = 1;
+            src2_params.stride_y = cols * 4;
+
+            MMALIB_bufParams2D_t src3_params;
+            src3_params.data_type = MMALIB_INT8;
+            src3_params.dim_x = (uint32_t)cols;
+            src3_params.dim_y = 1;
+            src3_params.stride_y = cols;
+
+            // Each chunk writes `cols` columns of every output row; the row
+            // stride stays the full width N.
+            MMALIB_bufParams3D_t dst_params;
+            dst_params.data_type = MMALIB_INT8;
+            dst_params.dim_x = (uint32_t)cols;
+            dst_params.dim_y = (uint32_t)M;
+            dst_params.stride_y = N;
+            dst_params.dim_z = 1;
+            dst_params.stride_z = M * N;
+
+            MMALIB_STATUS st = MMALIB_LINALG_matrixMatrixMultiplyBias_ixX_ixX_oxX_init(
+                whandle.ptr, &src0_params, &src1_params, &src2_params, &src3_params,
+                &dst_params, &init_args);
+            if (st != MMALIB_SUCCESS) return (int32_t)st;
+            chunk = cols;
+        }
+
+        MMALIB_STATUS st = MMALIB_LINALG_matrixMatrixMultiplyBias_ixX_ixX_oxX_exec(
+            whandle.ptr, a, b + (size_t)n0 * K, bias_p + n0, scale_p + n0,
+            shift_p + n0, out + n0);
+        if (st != MMALIB_SUCCESS) return (int32_t)st;
+    }
+    return (int32_t)MMALIB_SUCCESS;
 }
 
 int32_t mmalib_matmul_bias_i16(void* input, void* weights,
