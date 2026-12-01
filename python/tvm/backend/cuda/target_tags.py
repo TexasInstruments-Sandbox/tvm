@@ -372,6 +372,24 @@ _register_jetson_tag("nvidia/jetson-agx-xavier", "sm_72", "carmel", 8)
 _register_jetson_tag("nvidia/jetson-orin-nano", "sm_87", "carmel", 6)
 _register_jetson_tag("nvidia/jetson-agx-orin-32gb", "sm_87", "cortex-a78", 8)
 _register_jetson_tag("nvidia/jetson-agx-orin-64gb", "sm_87", "cortex-a78", 12)
+
+
+def _thor_host_cpu():
+    """Thor's Neoverse-V3AE host CPU, or the closest one older LLVM knows.
+
+    Registering a tag builds its target, and an LLVM that predates
+    neoverse-v3ae (LLVM 18 and earlier) logs an error on every import.
+    """
+    try:
+        from tvm.target.codegen import llvm_is_valid_cpu  # pylint: disable=import-outside-toplevel
+
+        if not llvm_is_valid_cpu("neoverse-v3ae", "aarch64-linux-gnu"):
+            return "neoverse-v2"
+    except Exception:  # pylint: disable=broad-except
+        pass  # LLVM not available; keep the exact CPU
+    return "neoverse-v3ae"
+
+
 register_tag(
     "nvidia/jetson-agx-thor",
     {
@@ -385,7 +403,7 @@ register_tag(
         "host": {
             "kind": "llvm",
             "mtriple": "aarch64-linux-gnu",
-            "mcpu": "neoverse-v3ae",
+            "mcpu": _thor_host_cpu(),
             "num-cores": 14,
         },
     },
