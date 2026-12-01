@@ -1,9 +1,13 @@
 #!/bin/bash
 # Build TVM TI C7x DSP wheels from pre-built artifacts.
 #
-# Two wheel variants:
-#   x86   (default)  ti_tvm (linux_x86_64)   — full compilation toolchain
-#   arm64            ti_tvm (linux_aarch64)  — minimal on-board inference runtime
+# Three package variants:
+#   x86   (default)  ti_tvm (linux_x86_64) wheel  — full compilation toolchain
+#   arm64            ti_tvm (linux_aarch64) wheel — minimal on-board inference
+#                    runtime (j722s, am62d)
+#   deb              tvm-ti-c7x-inference .deb    — the same runtime as a Debian
+#                    package for beagley-ai, installed to the standard /usr
+#                    paths (firmware, CLI, runtime library, header, Python)
 #
 # Prerequisites:
 #   - TVM built (cmake + ninja) with libtvm_runtime.so and libtvm_compiler.so
@@ -14,14 +18,16 @@
 #     matches firmware/c7x/dsp/build.sh's own --tidl convention. beagley-ai
 #     firmware is always built --tidl OFF, so its x86 wheel needs --tidl OFF
 #     here too; no TIDL bridge/source files get bundled in that case)
-#   - Python packages: pip install build
+#   - Python packages: pip install build (wheels); dpkg-deb (--target deb)
 #
 # Usage:
 #   bash packaging/ti_dsp/build_wheel.sh                       # x86 compile wheel
 #   bash packaging/ti_dsp/build_wheel.sh --target arm64         # aarch64 inference wheel
 #   bash packaging/ti_dsp/build_wheel.sh --tidl OFF              # x86 wheel, no TIDL
 #   bash packaging/ti_dsp/build_wheel.sh --target arm64 \
-#        --board beagley-ai --tidl OFF --mmalib ON              # beagley-ai inference wheel
+#        --board beagley-ai --tidl OFF --mmalib ON              # beagley-ai x86 wheel (same flags)
+#   bash packaging/ti_dsp/build_wheel.sh --target deb \
+#        --board beagley-ai --tidl OFF --mmalib ON              # beagley-ai inference .deb
 #   bash packaging/ti_dsp/build_wheel.sh --board am62d        # am62d compile wheel
 #   bash packaging/ti_dsp/build_wheel.sh --target arm64 --board am62d  # am62d inference wheel
 #
@@ -77,13 +83,24 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-if [[ "$TARGET" != "x86" && "$TARGET" != "arm64" ]]; then
-    echo "ERROR: --target must be x86 or arm64 (got: $TARGET)"
+if [[ "$TARGET" != "x86" && "$TARGET" != "arm64" && "$TARGET" != "deb" ]]; then
+    echo "ERROR: --target must be x86, arm64 or deb (got: $TARGET)"
     exit 1
 fi
 
 if [[ "$TIDL" != "ON" && "$TIDL" != "OFF" ]]; then
     echo "ERROR: --tidl must be ON or OFF (got: $TIDL)"
+    exit 1
+fi
+
+# beagley-ai runs Ubuntu, so its board runtime ships as a .deb; the other
+# boards keep the arm64 wheel. One install method per board.
+if [[ "$TARGET" == "deb" && "$TVM_BOARD" != "beagley-ai" ]]; then
+    echo "ERROR: --target deb is only for --board beagley-ai"
+    exit 1
+fi
+if [[ "$TARGET" == "arm64" && "$TVM_BOARD" == "beagley-ai" ]]; then
+    echo "ERROR: beagley-ai's board runtime is the .deb: use --target deb"
     exit 1
 fi
 
@@ -442,13 +459,87 @@ PYEOF
 }
 
 # =====================================================================
+# beagley-ai inference .deb
+# =====================================================================
+build_deb() {
+    echo "=== tvm-ti-c7x-inference .deb (arm64, beagley-ai) ==="
+    echo "  TVM_HOME:      $TVM_HOME"
+    echo "  $BOARD_DDR_DESC"
+    echo ""
+
+    local FW="$DSP_RT/firmware/c7x/dsp/build${FW_SUFFIX}/c7x_compute.out"
+    local ARM="$DSP_RT/firmware/c7x/arm/build${RUNTIME_SUFFIX}"
+    check_file "$FW" \
+        "Build firmware: cd firmware/c7x/dsp && ./build.sh --board $BOARD --ddr $DDR --tidl $TIDL"
+    check_file "$ARM/c7x_compute" \
+        "Build ARM client: cd firmware/c7x/arm && ./build.sh --board $BOARD --ddr $DDR"
+    check_file "$ARM/libc7x_arm_runtime.so.1" \
+        "Build ARM client: cd firmware/c7x/arm && ./build.sh --board $BOARD --ddr $DDR"
+
+    rm -rf "$STAGING"
+    local ROOT="$STAGING/root"
+    local PY="$ROOT/usr/lib/python3/dist-packages"
+    mkdir -p "$ROOT/DEBIAN" "$ROOT/usr/lib/firmware" "$ROOT/usr/bin" \
+        "$ROOT/usr/lib/aarch64-linux-gnu" "$ROOT/usr/include/c7x/dlpack" \
+        "$PY/tvm/contrib/c7x" "$PY/tvm/data/ti_dsp" "$STAGING/dist"
+
+    # Same names and modes deploy.py and arm/build.sh deploy have always
+    # used, at the Debian paths. /lib is /usr/lib on the board.
+    install -m 0644 "$FW" "$ROOT/usr/lib/firmware/j722s-c71_0-fw"
+    install -m 0755 "$ARM/c7x_compute" "$ROOT/usr/bin/c7x_compute"
+    install -m 0644 "$ARM/libc7x_arm_runtime.so.1" \
+        "$ROOT/usr/lib/aarch64-linux-gnu/libc7x_arm_runtime.so.1"
+    ln -s libc7x_arm_runtime.so.1 "$ROOT/usr/lib/aarch64-linux-gnu/libc7x_arm_runtime.so"
+
+    install -m 0644 "$DSP_RT/firmware/c7x/arm/include/c7x_runtime.h" "$ROOT/usr/include/c7x/"
+    local DLPACK="$TVM_HOME/3rdparty/tvm-ffi/3rdparty/dlpack/include/dlpack"
+    if [ -d "$DLPACK" ]; then
+        install -m 0644 "$DLPACK"/*.h "$ROOT/usr/include/c7x/dlpack/"
+    fi
+
+    # The same minimal Python package as the arm64 wheel, minus deploy.py:
+    # the package itself puts the firmware, CLI and library in place.
+    # Stub tvm/__init__.py -- does not load libtvm_runtime.so/libtvm_compiler.so
+    echo '"""TVM C7x inference runtime (minimal aarch64 package)."""' > "$PY/tvm/__init__.py"
+    touch "$PY/tvm/contrib/__init__.py" "$PY/tvm/data/__init__.py"
+    install -m 0644 "$TVM_HOME/python/tvm/contrib/c7x/__init__.py" \
+        "$TVM_HOME/python/tvm/contrib/c7x/c7x_runtime.py" "$PY/tvm/contrib/c7x/"
+    install -m 0644 "$TVM_HOME/python/tvm/data/ti_dsp/__init__.py" \
+        "$TVM_HOME/python/tvm/data/ti_dsp/paths.py" "$PY/tvm/data/ti_dsp/"
+
+    # Package modes must not depend on the builder's umask.
+    find "$ROOT" -type d -exec chmod 0755 {} +
+    chmod 0644 "$PY/tvm/__init__.py" "$PY/tvm/contrib/__init__.py" "$PY/tvm/data/__init__.py"
+
+    # Debian revision 1: the first packaging of this upstream version. dpkg
+    # orders 0.27.0 before 0.27.0-1, so dropping the revision would make apt
+    # see every new package as a downgrade of one built with it.
+    local VERSION
+    VERSION="$(get_version)-1"
+    sed "s/@VERSION@/${VERSION}/" "$SCRIPT_DIR/deb/control.in" > "$ROOT/DEBIAN/control"
+    install -m 0755 "$SCRIPT_DIR/deb/preinst" "$SCRIPT_DIR/deb/postinst" \
+        "$SCRIPT_DIR/deb/postrm" "$ROOT/DEBIAN/"
+    echo "  Version: $VERSION"
+
+    echo ">>> Building .deb ..."
+    dpkg-deb --root-owner-group --build "$ROOT" \
+        "$STAGING/dist/tvm-ti-c7x-inference_${VERSION}_arm64.deb"
+}
+
+# =====================================================================
 # Main
 # =====================================================================
 case "$TARGET" in
     x86)   build_x86 ;;
     arm64) build_arm64 ;;
+    deb)   build_deb ;;
 esac
 
 echo ""
-echo "=== Wheel built ==="
-ls -lh "$STAGING/dist/"*.whl
+if [ "$TARGET" = "deb" ]; then
+    echo "=== Package built ==="
+    ls -lh "$STAGING/dist/"*.deb
+else
+    echo "=== Wheel built ==="
+    ls -lh "$STAGING/dist/"*.whl
+fi

@@ -1,0 +1,6 @@
+#!/bin/sh
+# A running c7x_compute (e.g. a long-lived session-run) keeps the CLI and
+# runtime library mapped; stop it before they are replaced.
+set -e
+pkill -x c7x_compute || true
+exit 0

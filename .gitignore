@@ -317,6 +317,7 @@ tests/ti-dsp-runtime/examples/yolo26_detections/
 
 # Temporary wheel build directories
 packaging/ti_dsp/staging-arm64/
+packaging/ti_dsp/staging-deb/
 packaging/ti_dsp/staging-x86/
 packaging/ti_dsp/staging/
 

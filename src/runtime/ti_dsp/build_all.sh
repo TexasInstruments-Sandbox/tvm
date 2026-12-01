@@ -13,7 +13,8 @@
 #   src/runtime/ti_dsp/build_all.sh --board <j722s|beagley-ai|am62d>
 #       [--ddr <4gb|8gb>] [--tidl <ON|OFF>] [--wheels]
 #
-# --wheels additionally builds the x86/arm64 packaging wheels. Off by
+# --wheels additionally builds the x86 compile wheel and the board runtime
+# package: a .deb for beagley-ai, the arm64 wheel for j722s. Off by
 # default: packaging/ti_dsp/build_wheel.sh predates --board support and
 # hardcodes unsuffixed build/ directory names, so --wheels has to bridge
 # to it via symlinks (see below) -- more moving parts than the plain
@@ -149,7 +150,11 @@ BOARD_WHEEL_ARGS=(--board "$TVM_BOARD" "${DDR_ARGS[@]}")
 WHEEL_TIDL_ARGS=()
 [ "$TVM_BOARD" = "beagley-ai" ] && WHEEL_TIDL_ARGS=(--tidl OFF --mmalib ON)
 
-bash packaging/ti_dsp/build_wheel.sh --target x86 "${BOARD_WHEEL_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}"
-bash packaging/ti_dsp/build_wheel.sh --target arm64 "${BOARD_WHEEL_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}"
+# The board runtime: beagley-ai ships it as a .deb, j722s and am62d as the arm64 wheel.
+BOARD_PKG_TARGET=arm64
+[ "$TVM_BOARD" = "beagley-ai" ] && BOARD_PKG_TARGET=deb
 
-echo "Done. Wheels in packaging/ti_dsp/staging-{x86,arm64}/dist/"
+bash packaging/ti_dsp/build_wheel.sh --target x86 "${BOARD_WHEEL_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}"
+bash packaging/ti_dsp/build_wheel.sh --target "$BOARD_PKG_TARGET" "${BOARD_WHEEL_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}"
+
+echo "Done. Packages in packaging/ti_dsp/staging-{x86,${BOARD_PKG_TARGET}}/dist/"

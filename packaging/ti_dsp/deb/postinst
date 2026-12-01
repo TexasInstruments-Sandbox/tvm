@@ -1,0 +1,37 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Remove what the earlier wheel-based deploy (python3 -m
+    # tvm.data.ti_dsp.deploy) left in /usr/local: /usr/local/bin and
+    # /usr/local/lib come first on PATH and in the loader's search, and
+    # /usr/local/lib/python3*/dist-packages comes before
+    # /usr/lib/python3/dist-packages on sys.path, so leftovers would shadow
+    # this package.
+    rm -f /usr/local/bin/c7x_compute \
+          /usr/local/lib/libc7x_arm_runtime.so \
+          /usr/local/lib/libc7x_arm_runtime.so.1 \
+          /etc/ld.so.conf.d/c7x_arm_runtime.conf
+    # The inference wheel was renamed ti_tvm; match both distribution names.
+    for info in /usr/local/lib/python3*/dist-packages/tvm_ti_c7x_inference-*.dist-info \
+                /usr/local/lib/python3*/dist-packages/ti_tvm-*.dist-info; do
+        [ -f "$info/RECORD" ] || continue
+        site="$(dirname "$info")"
+        # RECORD lists every installed file relative to site-packages.
+        cut -d, -f1 "$info/RECORD" | while read -r rel; do
+            case "$rel" in
+                ""|/*|*..*) continue ;;
+            esac
+            rm -f "$site/$rel"
+        done
+        rm -rf "$info"
+        # Then the bytecode caches and the directories left empty.
+        if [ -d "$site/tvm" ]; then
+            find "$site/tvm" -type d -name __pycache__ -prune -exec rm -rf {} +
+            find "$site/tvm" -depth -type d -empty -delete
+        fi
+    done
+    ldconfig
+    echo "tvm-ti-c7x-inference: reboot to load the new C7x firmware."
+fi
+exit 0
