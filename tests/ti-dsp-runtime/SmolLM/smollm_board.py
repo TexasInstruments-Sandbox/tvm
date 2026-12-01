@@ -28,7 +28,9 @@ Run on board:
 
 import argparse
 import json
+import os
 import select
+import shutil
 import struct
 import subprocess
 import sys
@@ -37,6 +39,17 @@ import time
 from pathlib import Path
 
 import numpy as np
+
+
+def _find_c7x_compute():
+    """c7x_compute on PATH, else in /usr/local/bin, where a deploy puts it.
+
+    The Arago images (j722s, am62d) leave /usr/local/bin off the PATH of a
+    non-interactive ssh shell, so a bare name would not be found there.
+    """
+    path = os.environ.get("PATH", "") + os.pathsep + "/usr/local/bin"
+    return shutil.which("c7x_compute", path=path) or "c7x_compute"
+
 
 # ---------------------------------------------------------------------------
 # Tensor I/O helpers (matches dsp_utils.py TVMT format)
@@ -533,7 +546,7 @@ class SmolLMEngine:
         decode_out,
         tokenizer,
         metadata,
-        c7x_compute="/usr/local/bin/c7x_compute",
+        c7x_compute=None,
         work_dir="/tmp/c7x_smollm",
         use_session=True,
         profile=False,
@@ -541,7 +554,7 @@ class SmolLMEngine:
         self.prefill_out = Path(prefill_out)
         self.decode_out = Path(decode_out)
         self.tokenizer = tokenizer
-        self.c7x_compute = c7x_compute
+        self.c7x_compute = c7x_compute or _find_c7x_compute()
         self.work_dir = work_dir
         self._use_session = use_session
         self._decode_session = None  # created lazily on first decode_step
@@ -574,7 +587,7 @@ class SmolLMEngine:
     def from_dir(
         cls,
         model_dir,
-        c7x_compute="/usr/local/bin/c7x_compute",
+        c7x_compute=None,
         work_dir="/tmp/c7x_smollm",
         profile=False,
     ):
@@ -986,8 +999,8 @@ examples:
     )
     parser.add_argument(
         "--c7x-compute",
-        default="/usr/local/bin/c7x_compute",
-        help="Path to c7x_compute binary (default: /usr/local/bin/c7x_compute)",
+        default=None,
+        help="c7x_compute binary (default: c7x_compute on PATH, else /usr/local/bin)",
     )
     parser.add_argument(
         "--work-dir",

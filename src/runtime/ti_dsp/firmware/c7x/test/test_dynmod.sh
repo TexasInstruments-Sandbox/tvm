@@ -12,7 +12,7 @@
 # Prerequisites:
 #   - AM67A target accessible via SSH (root@$TARGET)
 #   - Firmware deployed: ./deploy-c7x.sh <firmware> --trace
-#   - Host CLI installed on target: /usr/local/bin/c7x_compute
+#   - Host CLI installed on target (c7x_compute on PATH)
 #   - Test module on target: /tmp/lib0.out
 #
 # Usage:
@@ -73,7 +73,7 @@ fi
 
 # --- Helper functions ---
 remote_c7x() {
-    ssh_cmd /usr/local/bin/c7x_compute "$@"
+    ssh_cmd c7x_compute "$@"
 }
 
 log_info() {

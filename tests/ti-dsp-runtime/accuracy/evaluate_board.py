@@ -183,8 +183,9 @@ def main() -> None:
     parser.add_argument("--out", type=Path, help="JSON report path (stages all and run)")
     parser.add_argument(
         "--so-path",
-        default="/usr/local/lib/libc7x_arm_runtime.so",
-        help="libc7x_arm_runtime.so on the board, matching its firmware",
+        default="libc7x_arm_runtime.so",
+        help="libc7x_arm_runtime.so on the board, matching its firmware (default: the "
+        "one the dynamic loader finds)",
     )
     parser.add_argument("--remote-dir", default="/root/c7x_accuracy")
     args = parser.parse_args()

@@ -2,18 +2,23 @@
 
 When ti_tvm is installed from a wheel, DSP binaries live
 under tvm/data/ti_dsp/ in the installed package.  Each find_*()
-function checks the bundled location first and returns None if the
-artifact is not present (the caller is expected to fall back to
-environment variables or other discovery mechanisms).
+function checks the bundled location first. The board-side lookups
+(the ARM runtime library, the c7x_compute CLI and the C++ API headers)
+then fall back to the system locations the BeagleY-AI .deb installs to,
+or a /usr/local deploy puts them in, and return None only if neither has
+the artifact.
 """
 
+import ctypes.util
 import os
 import platform
+import shutil
 from pathlib import Path
 from typing import List, Optional
 
 _DATA_DIR = Path(__file__).resolve().parent
 _IS_AARCH64 = platform.machine() in ("aarch64", "arm64")
+_SYSTEM_INCLUDE_DIRS = (Path("/usr/include/c7x"), Path("/usr/local/include/c7x"))
 
 
 def get_ti_dsp_path() -> Path:
@@ -22,26 +27,27 @@ def get_ti_dsp_path() -> Path:
 
 
 def find_c7x_arm_runtime_so() -> Optional[str]:
-    """Find libc7x_arm_runtime.so in the bundled package.
+    """Find libc7x_arm_runtime.so: the bundled copy, else the system one.
 
-    Returns None on x86 hosts because the bundled .so is an aarch64
-    binary that cannot be loaded via ctypes on x86.  On aarch64
-    (i.e. running directly on the AM67A board) the bundled path is
-    returned.
+    Returns None on x86 hosts because the .so is an aarch64 binary that
+    cannot be loaded via ctypes on x86.  On aarch64 (i.e. running
+    directly on the board) the bundled path is returned if present,
+    otherwise the library the dynamic loader finds (a .deb install or a
+    /usr/local deploy registered with ldconfig).
     """
     if not _IS_AARCH64:
         return None
     bundled = _DATA_DIR / "firmware" / "libc7x_arm_runtime.so"
     if bundled.exists():
         return str(bundled)
-    return None
+    return ctypes.util.find_library("c7x_arm_runtime")
 
 
 def find_c7x_compute_binary() -> Optional[str]:
-    """Find the c7x_compute ARM CLI binary in the bundled package.
+    """Find the c7x_compute ARM CLI: the bundled copy, else the one on PATH.
 
-    Returns None on x86 hosts because the bundled binary is an aarch64
-    ELF executable that cannot be exec'd there (same gating as
+    Returns None on x86 hosts because the binary is an aarch64 ELF
+    executable that cannot be exec'd there (same gating as
     find_c7x_arm_runtime_so()).
     """
     if not _IS_AARCH64:
@@ -49,7 +55,10 @@ def find_c7x_compute_binary() -> Optional[str]:
     bundled = _DATA_DIR / "firmware" / "c7x_compute"
     if bundled.exists():
         return str(bundled)
-    return None
+    # /usr/local/bin is where a deploy puts it; it is not on PATH for
+    # non-interactive shells on the Arago images (j722s, am62d).
+    path = os.environ.get("PATH", "") + os.pathsep + "/usr/local/bin"
+    return shutil.which("c7x_compute", path=path)
 
 
 def find_c7x_include_dir() -> Optional[Path]:
@@ -58,11 +67,12 @@ def find_c7x_include_dir() -> Optional[Path]:
     Contains c7x_runtime.h and its DLPack dependency. Unlike
     find_c7x_arm_runtime_so(), this is architecture-independent (headers
     are text) so it is returned regardless of host arch. Suitable for
-    passing to a C++ compiler as -I.
+    passing to a C++ compiler as -I. Falls back to /usr/include/c7x,
+    where the BeagleY-AI .deb installs them.
     """
-    bundled = _DATA_DIR / "include"
-    if (bundled / "c7x_runtime.h").exists():
-        return bundled
+    for candidate in (_DATA_DIR / "include", *_SYSTEM_INCLUDE_DIRS):
+        if (candidate / "c7x_runtime.h").exists():
+            return candidate
     return None
 
 

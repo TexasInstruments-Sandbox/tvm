@@ -251,7 +251,7 @@ sys.path.insert(0, '{remote_dir}')
 from c7x_runtime import C7xVirtualMachine
 
 lib0 = '{remote_lib0}'
-so_path = '/usr/local/lib/libc7x_arm_runtime.so'
+so_path = 'libc7x_arm_runtime.so'  # resolved by the loader: .deb or /usr/local deploy
 inp  = np.frombuffer(open('{remote_inp}','rb').read(), dtype='float32').reshape(1,64)
 ref  = np.frombuffer(open('{remote_ref}','rb').read(), dtype='float32').reshape(1,8)
 r = {{}}
@@ -910,7 +910,7 @@ sys.path.insert(0, '{remote_dir}')
 from c7x_runtime import C7xVirtualMachine
 
 lib0 = '{remote_lib0}'
-so_path = '/usr/local/lib/libc7x_arm_runtime.so'
+so_path = 'libc7x_arm_runtime.so'  # resolved by the loader: .deb or /usr/local deploy
 inp = np.array([(i + 1) * 0.01 for i in range(64)], dtype=np.float32).reshape(1, 64)
 r = {{}}
 

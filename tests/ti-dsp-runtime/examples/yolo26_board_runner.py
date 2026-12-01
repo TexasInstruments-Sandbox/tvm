@@ -50,9 +50,9 @@ def main() -> int:
     )
     parser.add_argument(
         "--so-path",
-        default="/usr/local/lib/libc7x_arm_runtime.so",
-        help="Path to libc7x_arm_runtime.so (installed by "
-        "src/runtime/ti_dsp/firmware/c7x/arm/build.sh deploy)",
+        default="libc7x_arm_runtime.so",
+        help="libc7x_arm_runtime.so to load (default: the one the dynamic loader "
+        "finds, installed by the .deb or firmware/c7x/arm/build.sh deploy)",
     )
     parser.add_argument(
         "--input-dir",

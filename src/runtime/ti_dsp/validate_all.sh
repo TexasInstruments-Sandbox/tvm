@@ -226,19 +226,22 @@ else
 fi
 
 echo "=== [3/5] Board health check ==="
+# c7x_compute by name, with /usr/local/bin (where the j722s scp deploy puts
+# it) added: the Arago image leaves it off the non-interactive ssh PATH.
+BOARD_CLI='export PATH="$PATH:/usr/local/bin"; c7x_compute'
 if ! ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
-        "root@${BOARD_TARGET_HOST}" "/usr/local/bin/c7x_compute status"; then
+        "root@${BOARD_TARGET_HOST}" "$BOARD_CLI status"; then
     echo "Board unresponsive -- attempting stop/start recovery"
     ( cd "$TVM_HOME/src/runtime/ti_dsp/firmware/c7x" && ./deploy-c7x.sh --board "$TVM_BOARD" --stop ) || true
     sleep 3
     ( cd "$TVM_HOME/src/runtime/ti_dsp/firmware/c7x" && ./deploy-c7x.sh --board "$TVM_BOARD" --start )
     sleep 3
     if ! ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
-            "root@${BOARD_TARGET_HOST}" "/usr/local/bin/c7x_compute status"; then
+            "root@${BOARD_TARGET_HOST}" "$BOARD_CLI status"; then
         echo "Stop/start failed -- rebooting board"
         reboot_and_wait
         ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
-            "root@${BOARD_TARGET_HOST}" "/usr/local/bin/c7x_compute status"
+            "root@${BOARD_TARGET_HOST}" "$BOARD_CLI status"
     fi
 fi
 

@@ -246,8 +246,11 @@ def _board_ssh_reachable(board: str) -> bool:
                 "-o",
                 "BatchMode=yes",
                 f"root@{board}",
-                "test -f /usr/local/lib/libc7x_arm_runtime.so "
-                "&& test -f /usr/local/bin/c7x_compute",
+                # /usr/local/bin: where an scp deploy puts c7x_compute,
+                # off the ssh PATH on the Arago (j722s, am62d) images.
+                'export PATH="$PATH:/usr/local/bin"; '
+                "ldconfig -p | grep -q libc7x_arm_runtime.so "
+                "&& command -v c7x_compute",
             ],
             capture_output=True,
             timeout=10,
@@ -329,7 +332,7 @@ def pytest_collection_modifyitems(config, items):
             # Board specified but unreachable — add a clear failure marker
             skip_unreachable = pytest.mark.skip(
                 reason=f"--board-target={board_target} is not reachable via SSH "
-                f"or missing /usr/local/lib/libc7x_arm_runtime.so"
+                f"or has no libc7x_arm_runtime.so / c7x_compute installed"
             )
             for item in items:
                 if "test_c7x_vm_dsp" in str(item.fspath):

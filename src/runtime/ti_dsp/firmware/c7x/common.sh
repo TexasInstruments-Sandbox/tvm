@@ -28,9 +28,11 @@ NC='\033[0m'
 # --- SSH helper ---
 # StrictHostKeyChecking=no is appropriate for dev-board targets
 # whose host keys change across reflash cycles.
+# PATH gets /usr/local/bin, where a deploy puts c7x_compute: the Arago
+# images (j722s, am62d) leave it off the non-interactive ssh PATH.
 ssh_cmd() {
     ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
-        "root@${TARGET}" "$@"
+        "root@${TARGET}" 'export PATH="$PATH:/usr/local/bin";' "$@"
 }
 
 # --- Remoteproc discovery ---

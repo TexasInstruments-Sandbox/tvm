@@ -91,6 +91,15 @@ def _raise_if_oom(error_text: str, stage: str, fallback_message: str) -> None:
     raise RuntimeError(fallback_message)
 
 
+# Prepended to every command run on the board over ssh. An scp or
+# arm/build.sh deploy puts c7x_compute in /usr/local/bin, which the TI
+# Arago images (j722s, am62d) leave off the non-interactive ssh PATH; the
+# BeagleY-AI .deb puts it in /usr/bin. Looking it up by name with this
+# appended finds either. export, not a bare VAR=... prefix, so it also
+# covers every command in a compound (&&, ;) command line.
+BOARD_PATH_PREFIX = 'export PATH="$PATH:/usr/local/bin"; '
+
+
 def _run_timed(cmd, cwd, log_f, label):
     """Run a subprocess, log elapsed wall-clock time to log_f and stdout."""
     t0 = time.perf_counter()
@@ -1140,7 +1149,7 @@ def run_dsp_remote(
 
     def ssh_cmd(cmd: str) -> str:
         result = subprocess.run(
-            ["ssh", remote, cmd],
+            ["ssh", remote, BOARD_PATH_PREFIX + cmd],
             capture_output=True,
             text=True,
             check=False,
@@ -1204,7 +1213,7 @@ def run_dsp_dload(
     target_host: Optional[str] = None,
     target_user: str = "root",
     remote_dir: str = "/tmp/c7x_compute",
-    c7x_compute_cli: str = "/usr/local/bin/c7x_compute",
+    c7x_compute_cli: str = "c7x_compute",
     embedded_weights: bool = False,
     profile_layers: bool = False,
     profile: bool = False,
@@ -1293,7 +1302,7 @@ def run_dsp_dload(
     def ssh_cmd(cmd: str) -> str:
         """Run command on remote target via SSH."""
         result = subprocess.run(
-            ["ssh", remote, cmd],
+            ["ssh", remote, BOARD_PATH_PREFIX + cmd],
             capture_output=True,
             text=True,
             check=False,
@@ -1366,7 +1375,7 @@ def run_dsp_dload(
         f" --dtype '{dtype_str}'"
     )
     run_result = subprocess.run(
-        ["ssh", remote, run_cmd],
+        ["ssh", remote, BOARD_PATH_PREFIX + run_cmd],
         capture_output=True,
         text=True,
         check=False,
@@ -1779,7 +1788,7 @@ def run_dsp_local(
     module_path: Union[str, Path],
     weights_path: Union[str, Path],
     input_tensors: List[np.ndarray],
-    c7x_compute: str = "/usr/local/bin/c7x_compute",
+    c7x_compute: str = "c7x_compute",
     work_dir: str = "/tmp/c7x_local",
     embedded_weights: bool = True,
     multi_output: bool = False,

@@ -130,8 +130,7 @@ from c7x_runtime import C7xVirtualMachine
 
 inp = np.frombuffer(open('{_REMOTE_DIR}/input.bin','rb').read(),
                     dtype='float32').reshape(1, 3, {_HW}, {_HW})
-vm = C7xVirtualMachine('{_REMOTE_DIR}/lib0.out',
-                       so_path='/usr/local/lib/libc7x_arm_runtime.so')
+vm = C7xVirtualMachine('{_REMOTE_DIR}/lib0.out')
 for i in (1, 2, 3):
     out = vm.run_nocopy(inp).copy()
     out.tofile('{_REMOTE_DIR}/vmout%d.bin' % i)
