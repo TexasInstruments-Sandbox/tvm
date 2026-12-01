@@ -18,11 +18,16 @@
 # Usage:
 #   src/runtime/ti_dsp/validate_all.sh --board <j722s-evm|beagley-ai>
 #       [--ddr <4gb|8gb>] [--skip-deploy]
-#       [--x86-wheel <path>] [--arm64-wheel <path>]
+#       [--x86-wheel <path>] [--arm64-wheel <path>] [--only <env|board>]
 #
 # --skip-deploy assumes the board already has the firmware/ARM client this
 # checkout just built (e.g. a prior invocation already deployed it) -- the
 # board health check and quantized test run still happen.
+#
+# --only runs one part and exits: "env" sets up the test venv and installs
+# the x86 wheel (step 1); "board" deploys and health-checks the board (steps
+# 2-3). Jenkinsfile.docker uses them to run the pytest suites as separate
+# stages against that venv and board.
 #
 # --x86-wheel/--arm64-wheel each accept either an exact .whl file or a
 # directory to glob (same discovery rule as the default
@@ -42,6 +47,7 @@ TVM_DDR=""
 SKIP_DEPLOY=0
 X86_WHEEL_OVERRIDE=""
 ARM64_WHEEL_OVERRIDE=""
+ONLY=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -54,7 +60,9 @@ while [ $# -gt 0 ]; do
         --x86-wheel=*) X86_WHEEL_OVERRIDE="${1#*=}"; shift ;;
         --arm64-wheel) ARM64_WHEEL_OVERRIDE="$2"; shift 2 ;;
         --arm64-wheel=*) ARM64_WHEEL_OVERRIDE="${1#*=}"; shift ;;
-        -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
+        --only) ONLY="$2"; shift 2 ;;
+        --only=*) ONLY="${1#*=}"; shift ;;
+        -h|--help) sed -n '2,37p' "$0"; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; exit 1 ;;
     esac
 done
@@ -63,6 +71,10 @@ if [ -z "$TVM_BOARD" ]; then
     echo "Error: --board <j722s-evm|beagley-ai> is required" >&2
     exit 1
 fi
+case "$ONLY" in
+    ""|env|board) ;;
+    *) echo "Error: --only must be env or board (got: $ONLY)" >&2; exit 1 ;;
+esac
 if [ "$TVM_BOARD" = "am62d" ]; then
     # Wheel-based deploy + quantized MMALIB tests; none of that exists for
     # am62d yet.  Without this it would silently take the j722s/am67a path.
@@ -107,6 +119,8 @@ resolve_wheel() {
     ls -t "${matches[@]}" | head -1
 }
 
+cd "$TVM_HOME"
+if [ "$ONLY" != "board" ]; then
 echo "=== [1/5] Python test environment ==="
 # $HOME inside a docker/bash.sh container is the repo mount point, not the
 # host's real home -- default TORCH_HOME to a repo-relative path so a
@@ -114,7 +128,6 @@ echo "=== [1/5] Python test environment ==="
 # cache to that path rather than fight $HOME semantics.
 export TORCH_HOME="${TORCH_HOME:-$TVM_HOME/.cache/torch}"
 export VENV_DIR=.venv-ci-c7x
-cd "$TVM_HOME"
 source tests/ti-dsp-runtime/setup_test_env.sh
 
 # Install the packaged wheel -- the artifact actually shipped to users --
@@ -132,6 +145,8 @@ uv pip install --force-reinstall --no-deps "$X86_WHEEL"
 # wheel just installed above with the source tree. Clear it so `import
 # tvm` actually resolves to the wheel.
 unset PYTHONPATH
+[ "$ONLY" = "env" ] && exit 0
+fi
 
 wait_for_ssh() {
     local tries=12
@@ -226,6 +241,8 @@ if ! ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
             "root@${BOARD_TARGET_HOST}" "/usr/local/bin/c7x_compute status"
     fi
 fi
+
+[ "$ONLY" = "board" ] && exit 0
 
 echo "=== [4/5] Quantized MMALIB model tests (board=$TVM_BOARD) ==="
 # Deliberately MMALIB-only, not both suites -- the plain (non-MMALIB)
