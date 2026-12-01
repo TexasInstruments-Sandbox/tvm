@@ -97,24 +97,22 @@ flowchart TD
 5. **Optional: quantized MMALIB test suite** -- `validate_all.sh` also
    runs the quantized MMALIB pytest suite against real hardware; this
    is supplementary regression coverage, not required to get a model
-   running.
+   running. It compiles and runs 79 quantized model tests, which take
+   about three and a half hours on BeagleY-AI; to only deploy, see
+   [Deploying without the test run](#deploying-without-the-test-run).
+
+Steps 3-5 need a board set up once beforehand: flashed with the official
+Armbian image, reachable as `root@beagley-ai`, with the vision-apps memory
+map enabled. See [Setting Up the BeagleY-AI
+Board](#setting-up-the-beagley-ai-board).
 
 `--x86-wheel <path>` / `--deb <path>` on `validate_all.sh` each accept
 an exact file or a directory to glob, so packages you didn't build
 locally -- e.g. downloaded from the `c7x-build-wheels.yml` GitHub
 Actions nightly artifact -- can be deployed and validated against real
-hardware without a local `build_all.sh` run first.
-
-To install the board package by hand, copy it to the board and run:
-
-```bash
-sudo apt-get install ./tvm-ti-c7x-inference_<version>_arm64.deb
-sudo reboot   # loads the new C7x firmware
-```
-
-`apt-get remove tvm-ti-c7x-inference` removes every file it installed.
-Installing it also removes what an earlier wheel-based deploy left in
-`/usr/local`.
+hardware without a local `build_all.sh` run first. To install the
+board package by hand instead, see [Deploying without the test
+run](#deploying-without-the-test-run).
 
 ## Dependencies
 
@@ -177,6 +175,13 @@ It also needs the torchvision model weights cached under
 `$TORCH_HOME/hub/checkpoints` (default `~/.cache/torch`); the script stops
 with the command to populate them if they are missing.
 
+Sourcing the script also activates `.venv` in the current shell. Run
+`build_all.sh --wheels` from a shell where `.venv` is active (in a new shell,
+`source .venv/bin/activate` first): the wheel build runs `python -m build
+--no-isolation`, which needs the venv's `python` and its `build` and
+`setuptools` packages, and stops with `python: command not found` without
+them.
+
 This path has not been built end to end from a clean host as part of this
 change.
 
@@ -232,6 +237,149 @@ today.
 See `docker/README_c7x.md` in the source tree for the SSH/torch cache
 mount details, why `PYTHONPATH` gets explicitly unset before testing,
 and how this wires into Jenkins.
+
+## Setting Up the BeagleY-AI Board
+
+Step 3 above, and every `c7x_dload` run, needs a board you can reach as
+`root@beagley-ai` over SSH, running the BeagleBoard vendor kernel with the
+memory carveouts the firmware uses. These steps set one up from the official
+Armbian image. They were tested with Armbian 26.11.3 Minimal (Debian 13
+trixie, kernel `6.12.49-vendor-k3-beagle`); newer images from
+<https://armbian.com/boards/beagley-ai> have not been tried.
+
+You need a microSD card of 8 GB or more, a card reader on the dev host, and
+an Ethernet connection for the board.
+
+### 1. Download and flash the image
+
+On the dev host:
+
+```bash
+curl -LO https://dl.armbian.com/beagley-ai/archive/Armbian_26.11.3_Beagley-ai_trixie_vendor_6.12.49_minimal.img.xz
+curl -LO https://dl.armbian.com/beagley-ai/archive/Armbian_26.11.3_Beagley-ai_trixie_vendor_6.12.49_minimal.img.xz.sha
+sha256sum -c Armbian_26.11.3_Beagley-ai_trixie_vendor_6.12.49_minimal.img.xz.sha
+```
+
+Find the card's device name. It is the removable disk whose size matches
+the card, for example `sda`:
+
+```bash
+lsblk -o NAME,SIZE,TRAN,MODEL
+```
+
+Write the image to it, replacing `/dev/sdX` with that device. This erases
+the card, and writing to the wrong device erases that disk instead:
+
+```bash
+xz -dc Armbian_26.11.3_Beagley-ai_trixie_vendor_6.12.49_minimal.img.xz | \
+    sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+[Armbian Imager](https://imager.armbian.com) or balenaEtcher can write the
+image instead.
+
+### 2. First boot and login
+
+Put the card in the board, connect Ethernet, and power it on. The board
+gets its address from DHCP; find it in your router's list of DHCP clients
+(the hostname is `beagley-ai`), or log in on the board directly and run
+`ip addr` -- the [BeagleY-AI Quick
+Start](https://docs.beagleboard.org/boards/beagley/ai/02-quick-start.html)
+covers the ways to connect. Reserving that address for the board in the
+router keeps it from changing.
+
+Log in as root with the default password `1234`:
+
+```bash
+ssh root@<board-ip>
+```
+
+Armbian then runs its first-login setup: it asks for a new root password,
+creates a user account (required, but not used by anything here), and sets
+the locale and time zone. Every step below runs as root, as do the deploy
+scripts and tests.
+
+### 3. SSH key and host alias
+
+The scripts and tests reach the board as `root@beagley-ai`. On the dev
+host, install your SSH key for root:
+
+```bash
+ssh-copy-id root@<board-ip>
+```
+
+and add to `~/.ssh/config`:
+
+```
+Host beagley-ai
+    HostName <board-ip>
+    User root
+```
+
+Check that `ssh beagley-ai uname -r` logs in without a password and prints
+`6.12.49-vendor-k3-beagle`.
+
+### 4. Enable the vision-apps memory map
+
+The firmware and the Arm client use a 512 MB shared-memory carveout at
+`0x8a0000000` and a C7x DDR region at `0x880000000`. The device tree overlay
+`k3-j722s-edgeai-apps.dtbo`, which ships in the image, defines both; it is
+not enabled by default. On the board:
+
+```bash
+cp /boot/uEnv.txt /boot/uEnv.txt.orig
+printf '%s\n' 'dorprocboot=0' 'name_overlays=ti/k3-j722s-edgeai-apps.dtbo' >> /boot/uEnv.txt
+reboot
+```
+
+After the reboot, the carveout's DMA heap exists:
+
+```bash
+ssh beagley-ai ls /dev/dma_heap/
+# carveout_vision_apps_shared-memories  linux-cma-buffers@8c0000000  system
+```
+
+Without it, `c7x_compute` cannot allocate its shared buffers. Until the
+firmware is deployed, the C7x remoteproc stays offline, and `dmesg` logs
+`Direct firmware load ... failed with error -2` for the cores that have no
+firmware; both are expected.
+
+### 5. Refresh the package index
+
+The board runtime is a `.deb` that depends on `python3-numpy`, which apt
+installs with it. Make sure apt can fetch it; on the board:
+
+```bash
+apt-get update
+```
+
+A later `apt-get install` can end with `E: Packages were downgraded and -y
+was used without --allow-downgrades`. That comes from Armbian's own update
+check, which apt runs afterwards, not from the package being installed, and
+it can be ignored.
+
+The board is now ready for step 3 of the [Overview](#overview),
+`validate_all.sh`, which deploys the firmware and validates it. On a board
+set up this way, it passes all 79 quantized model tests and runs both
+examples.
+
+### Deploying without the test run
+
+`validate_all.sh` deploys and then runs the examples and the quantized test
+suite. To deploy only, install the `.deb` that `build_all.sh --wheels` writes
+to `packaging/ti_dsp/staging-deb/dist/`:
+
+```bash
+scp packaging/ti_dsp/staging-deb/dist/tvm-ti-c7x-inference_*_arm64.deb beagley-ai:/tmp/
+ssh beagley-ai 'apt-get install -y /tmp/tvm-ti-c7x-inference_*_arm64.deb && reboot'
+```
+
+The package installs the firmware to `/lib/firmware/j722s-c71_0-fw`,
+`c7x_compute` to `/usr/bin`, `libc7x_arm_runtime.so` to
+`/usr/lib/aarch64-linux-gnu`, its header to `/usr/include/c7x` and the
+Python API to `/usr/lib/python3/dist-packages`; the reboot starts the new
+firmware. `apt-get remove tvm-ti-c7x-inference` removes every file it
+installed. Then check that the firmware came up, as below.
 
 ## Confirming the Board Is Alive
 
