@@ -87,6 +87,11 @@ am67a:/usr/local/lib/libc7x_arm_runtime.so
 am67a:/usr/local/include/c7x_runtime.h
 ```
 
+On BeagleY-AI, installing the `tvm-ti-c7x-inference` `.deb` puts the CLI in
+`/usr/bin`, the library in `/usr/lib/aarch64-linux-gnu` and the header in
+`/usr/include/c7x` instead; the tests find either through `PATH` and the
+dynamic loader.
+
 The deploy hostname is a deterministic function of `--board`
 (`beagley-ai` -> `beagley-ai`, else `am67a`) -- add an SSH-config alias if
 your board is reachable under a different name.

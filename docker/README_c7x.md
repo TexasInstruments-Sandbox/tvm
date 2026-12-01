@@ -25,14 +25,15 @@ path.
 `src/runtime/ti_dsp/build_all.sh --board beagley-ai --wheels` runs the
 full chain -- TVM core, DSP runtime (`c7x_host` + `c7x`), firmware
 (`--tidl OFF --mmalib ON`, this board's convention), ARM client, and the
-x86/arm64 packaging wheels -- as one command. TVM core builds into
+packages (the x86 compile wheel and the board runtime `.deb`) -- as one
+command. TVM core builds into
 `build-ci-c7x/`, not the plain `build/` name used elsewhere in this
 repo, so it never collides with a native (non-container) build already
-sitting in the same bind-mounted checkout. The wheels themselves just
+sitting in the same bind-mounted checkout. The packages themselves just
 land as files:
 
 - `packaging/ti_dsp/staging-x86/dist/ti_tvm-*.whl`
-- `packaging/ti_dsp/staging-arm64/dist/ti_tvm-*.whl`
+- `packaging/ti_dsp/staging-deb/dist/tvm-ti-c7x-inference_*_arm64.deb`
 
 `--wheels` is optional for a plain build, but required before
 `validate_all.sh`, which installs and tests against the x86 wheel
@@ -61,30 +62,28 @@ only deploys and tests, it doesn't build. It:
    flags as `tests/ti-dsp-runtime/Jenkinsfile`'s own native (non-Docker)
    "Build & Install Wheels" stage.
 3. Reboots the board, then deploys to it. For `--board beagley-ai`
-   this scp's the arm64 `ti_tvm` wheel (built alongside
-   the x86 one in step above) to the board, installs it there with
-   `python3 -m pip install --force-reinstall --no-deps` (bootstrapping
-   `python3-pip` via `apt-get` first if missing -- a stock BeagleY-AI
-   image has neither `pip` nor `ensurepip`; the same proxy vars as
-   below get forwarded for that `apt-get`), then runs the wheel's
-   bundled `python3 -m tvm.data.ti_dsp.deploy` helper. That helper
-   copies the wheel's bundled firmware image, ARM CLI binary, and
-   runtime library to the same system paths (`/usr/local/bin/c7x_compute`,
-   `/usr/local/lib/libc7x_arm_runtime.so`, `/lib/firmware/j722s-c71_0-fw`)
-   the old scp-based deploy always used, so nothing downstream needs to
-   know which path produced them. j722s/am67a still deploys via
-   the original scp flow (`deploy-c7x.sh` + `arm/build.sh deploy`).
+   this scp's the `tvm-ti-c7x-inference` `.deb` (built alongside the
+   x86 wheel in step above) to the board and installs it there with
+   `apt-get install --reinstall`, forwarding the same proxy vars as
+   below in case apt has to fetch `python3-numpy`. The package installs
+   the firmware image (`/lib/firmware/j722s-c71_0-fw`), the
+   `c7x_compute` CLI (`/usr/bin`), the runtime library
+   (`/usr/lib/aarch64-linux-gnu`), the C++ header (`/usr/include/c7x`)
+   and the Python API (`/usr/lib/python3/dist-packages`).
+   j722s/am67a still deploys via the original scp flow
+   (`deploy-c7x.sh` + `arm/build.sh deploy`, into `/usr/local`); the
+   tests find either through `PATH` and the dynamic loader.
    Reboots again so remoteproc autostart picks up the new firmware,
    then health-checks `c7x_compute status` (with stop/start/reboot
    recovery on failure), then runs the quantized-model test suite with
    `--mmalib --isolate` against real `c7x_dload` hardware, writing
    `results/quantized_mmalib_dload.xml`.
 
-`--x86-wheel <path>` / `--arm64-wheel <path>` each accept an exact
-`.whl` file or a directory to glob, so a wheel pair you didn't build
-in this checkout -- e.g. extracted from a `c7x-build-wheels.yml`
-GitHub Actions artifact -- can be deployed and validated the same way,
-without running `build_all.sh` first.
+`--x86-wheel <path>` / `--deb <path>` each accept an exact file or a
+directory to glob, so packages you didn't build in this checkout --
+e.g. extracted from a `c7x-build-wheels.yml` GitHub Actions artifact --
+can be deployed and validated the same way, without running
+`build_all.sh` first.
 
 ## Requirements beyond the plain build
 
@@ -120,7 +119,7 @@ without running `build_all.sh` first.
 build, `build_all.sh --wheels`, then the test stages -- into a
 manual-trigger-only Jenkins pipeline, so the node itself only needs
 Docker, none of the native Prerequisites. It runs the same test stages
-`tests/ti-dsp-runtime/Jenkinsfile` runs for `j722s-evm`, minus the TIDL
+`tests/ti-dsp-runtime/Jenkinsfile` runs for `j722s`, minus the TIDL
 ones: `validate_all.sh --only env` sets up the venv and `--only board`
 deploys and health-checks the board, then each suite is its own
 `docker/bash.sh` run (the host suites in parallel, the hardware suites one

@@ -108,7 +108,7 @@ case "$SUBCOMMAND" in
                    /usr/local/lib/libc7x_arm_runtime.so.1"
         scp "${BUILD_DIR}/libc7x_arm_runtime.so" "${TARGET_HOST}:/usr/local/lib/"
         # c7x_runtime.h is intentionally not deployed to /usr/local/include —
-        # C++ consumers resolve it from the ti_tvm (aarch64) wheel
+        # C++ consumers resolve it from the ti_tvm (aarch64) wheel or .deb
         # (tvm.data.ti_dsp.paths.find_c7x_include_dir()) or the source tree
         # instead. See python/tvm/contrib/c7x/README.md.
         # Deploy test binary if it was built

@@ -8,8 +8,8 @@ The quantization recipe and images match evaluate.py's, so the board's result ca
 be read next to an evaluate.py report on more images.
 
 The board runs every image in one C7xVirtualMachine session, so the module loads
-once. It needs the tvm-ti-c7x-inference package on the board and firmware built
-for --board.
+once. It needs the tvm-ti-c7x-inference package (the .deb on beagley-ai) on the
+board and firmware built for --board.
 
     C7X_DATASETS_DIR=~/datasets python accuracy/evaluate_board.py resnet18 \\
         --board beagley-ai --n 200 --work /tmp/acc --out board.json

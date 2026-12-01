@@ -71,8 +71,8 @@ invocation:
 
 ```mermaid
 flowchart TD
-    A(["1: docker build<br/>build the ci_c7x image"]) --> B["2: build_all.sh --wheels<br/>compile TVM + DSP runtime + firmware;<br/>package the x86 compile wheel +<br/>arm64 inference wheel"]
-    B --> C["3: validate_all.sh<br/>install the x86 wheel on the host,<br/>install + deploy the arm64 wheel<br/>on the board, reboot"]
+    A(["1: docker build<br/>build the ci_c7x image"]) --> B["2: build_all.sh --wheels<br/>compile TVM + DSP runtime + firmware;<br/>package the x86 compile wheel +<br/>board runtime .deb"]
+    B --> C["3: validate_all.sh<br/>install the x86 wheel on the host,<br/>apt install the .deb<br/>on the board, reboot"]
     C --> D["4: run the 2 examples<br/>YOLO26 detection, ResNet-18 classification"]
     C -. optional .-> E(["5: quantized MMALIB test suite"])
 ```
@@ -80,18 +80,17 @@ flowchart TD
 1. **Build the image** -- `docker build ... -f docker/Dockerfile.ci_c7x`
    bakes in the TI CGT C7000 compiler, PSDK RTOS, and the aarch64
    cross-compiler, so none of that needs installing on the host.
-2. **Build the wheels** -- `build_all.sh --board beagley-ai --wheels`
+2. **Build the packages** -- `build_all.sh --board beagley-ai --wheels`
    compiles TVM core, the DSP runtime, firmware, and the ARM client,
-   then packages two wheels: `ti_tvm` (x86, compiles and
-   quantizes models on the dev host) and `ti_tvm`
-   (arm64, deployed to the board).
+   then packages the `ti_tvm` wheel (x86, compiles and
+   quantizes models on the dev host) and the `tvm-ti-c7x-inference`
+   Debian package (arm64, installed on the board).
 3. **Deploy** -- `validate_all.sh --board beagley-ai` installs the x86
-   wheel into the host/container venv, then installs the arm64 wheel
-   directly on the board and runs its bundled
-   `python3 -m tvm.data.ti_dsp.deploy` helper, which copies the
-   wheel's bundled firmware image, ARM CLI, and runtime library onto
-   the board and reboots so remoteproc autostart picks up the new
-   firmware.
+   wheel into the host/container venv, then copies the `.deb` to the
+   board and installs it with `apt-get install`, which puts the
+   firmware image, the `c7x_compute` CLI, the runtime library, the C++
+   header and the Python API at the standard system paths, and
+   reboots so remoteproc autostart picks up the new firmware.
 4. **Run the 2 examples** -- the same `validate_all.sh` invocation then
    runs `run_yolo26_detection.py` and `run_resnet18_classification.py`
    end to end (quantize, compile, deploy, infer) against the board.
@@ -100,12 +99,22 @@ flowchart TD
    is supplementary regression coverage, not required to get a model
    running.
 
-`--x86-wheel <path>` / `--arm64-wheel <path>` on `validate_all.sh`
-each accept an exact `.whl` file or a directory to glob, so a wheel
-pair you didn't build locally -- e.g. downloaded from the
-`c7x-build-wheels.yml` GitHub Actions nightly artifact -- can be
-deployed and validated against real hardware without a local
-`build_all.sh` run first.
+`--x86-wheel <path>` / `--deb <path>` on `validate_all.sh` each accept
+an exact file or a directory to glob, so packages you didn't build
+locally -- e.g. downloaded from the `c7x-build-wheels.yml` GitHub
+Actions nightly artifact -- can be deployed and validated against real
+hardware without a local `build_all.sh` run first.
+
+To install the board package by hand, copy it to the board and run:
+
+```bash
+sudo apt-get install ./tvm-ti-c7x-inference_<version>_arm64.deb
+sudo reboot   # loads the new C7x firmware
+```
+
+`apt-get remove tvm-ti-c7x-inference` removes every file it installed.
+Installing it also removes what an earlier wheel-based deploy left in
+`/usr/local`.
 
 ## Dependencies
 

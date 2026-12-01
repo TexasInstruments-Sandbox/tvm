@@ -102,9 +102,9 @@ C7xVirtualMachine(module_path, so_path="libc7x_arm_runtime.so")
 - `so_path`: name or path of `libc7x_arm_runtime.so`. A bare name (the
   default) first checks the wheel's own bundled copy
   (`tvm.data.ti_dsp.paths.find_c7x_arm_runtime_so()`), then falls back to
-  `ctypes.util.find_library` + `LD_LIBRARY_PATH` -- so a `ti_tvm` (aarch64)
-  wheel install needs no override at all; only a native/source-tree deploy
-  does (or pass an explicit absolute path to skip the lookup).
+  `ctypes.util.find_library` + `LD_LIBRARY_PATH` -- so a BeagleY-AI `.deb`
+  install, a `ti_tvm` (aarch64) wheel install and an `arm/build.sh deploy`
+  all need no override (pass an explicit absolute path to skip the lookup).
 
 Connection to the DSP is established lazily on the first call to `vm["main"]`
 or `create_input()`.
@@ -116,8 +116,9 @@ or `create_input()`.
 **Header:**
 `c7x_runtime.h` (`src/runtime/ti_dsp/firmware/c7x/arm/include/c7x_runtime.h`
 in the source tree)
-— not deployed to `/usr/local/include/` by `./build.sh deploy`; resolve it
-from the `ti_tvm` (aarch64) wheel or the source tree instead, see
+— installed to `/usr/include/c7x/` by the BeagleY-AI `.deb`, but not
+deployed by `./build.sh deploy`; otherwise resolve it from the
+`ti_tvm` (aarch64) wheel or the source tree, see
 [Locating Library and Header Paths](#locating-library-and-header-paths)
 
 No TVM runtime dependency — only DLPack is required, so this header can be
@@ -225,7 +226,7 @@ yourself (e.g. `memcpy(my_buf, out.dl.data, out.dl.data_size)` in C++, or use
 
 `libc7x_arm_runtime.so` and `c7x_runtime.h` (used by both APIs above) are
 built and deployed to the board by [Getting Started](getting-started.md)'s
-wheel-based flow, or natively by [Deploying Firmware](deploying-firmware.md)
+package-based flow, or natively by [Deploying Firmware](deploying-firmware.md)
 (`arm/build.sh deploy`, i.e. cross-compile + scp + `ldconfig`) -- see
 [Deploying Firmware -- Testing](deploying-firmware.md#testing) for how to
 confirm either deploy actually works before building against it. This
@@ -233,7 +234,14 @@ section is only about resolving *where those files ended up* afterwards,
 for building your own application against the API -- not about the
 build/deploy step itself.
 
-**Wheel install:** `pip install ti_tvm` on the board unpacks
+**BeagleY-AI `.deb` install:** the package puts `libc7x_arm_runtime.so` in
+`/usr/lib/aarch64-linux-gnu/` (registered with the dynamic loader),
+`c7x_runtime.h` and its DLPack header in `/usr/include/c7x/`, and the Python
+module in `/usr/lib/python3/dist-packages/`. A C++ build passes
+`-I/usr/include/c7x` and links with `-lc7x_arm_runtime`; the lookups below
+return those paths too.
+
+**Wheel install (j722s):** `pip install ti_tvm` on the board unpacks
 `libc7x_arm_runtime.so`, `c7x_runtime.h`, and this Python module into
 site-packages. The Python API's `so_path` already resolves this
 automatically (see Constructor above); a C++ build, or anything linking
@@ -251,7 +259,7 @@ python3 -c "from tvm.data.ti_dsp.paths import find_c7x_arm_runtime_so; \
 so no `ldconfig` step is needed either way. A C++ build should pass the
 include dir as `-I` and either link against the resolved `.so` path
 directly or `dlopen()` it at runtime. `find_c7x_include_dir()` returns
-`None` outside a wheel install (e.g. in a source checkout, where the
+`None` outside a wheel or `.deb` install (e.g. in a source checkout, where the
 header and DLPack live in two separate source-tree directories instead
 of one merged `include/`) — callers should fall back to those paths in
 that case, as `examples/run_resnet18_classification.py`

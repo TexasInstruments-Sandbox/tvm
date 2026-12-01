@@ -16,7 +16,7 @@ Tests for the TVM TI DSP runtime, covering DSP model execution on C66x
 | `quantized/` | INT8/INT16 quantized end-to-end model tests (ResNet, MobileNet, GoogLeNet, Inception) |
 | `SmolLM/` | SmolLM-135M LLM chat e2e tests: KV cache, IPC protocol, board inference |
 | `unit-tests/` | Standalone kernel unit tests (activation, avg-pool, clamp, concat, dequantize) |
-| `wheel-tests/` | Wheel packaging tests: compile + inference e2e via installed `ti_tvm` wheels |
+| `wheel-tests/` | Packaging tests: compile + inference e2e via the installed `ti_tvm` wheels, and the BeagleY-AI board `.deb` (`test_inference_deb.py`) |
 
 ## Test Tiers
 

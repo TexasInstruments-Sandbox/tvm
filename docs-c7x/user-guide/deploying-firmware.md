@@ -98,6 +98,15 @@ remoteproc/rpmsg indices change across reboots.
 
 Refer to `src/runtime/ti_dsp/validate_all.sh` for an example of using the deploy script.
 
+!!! note "BeagleY-AI: install the package instead"
+    On BeagleY-AI the firmware, CLI and runtime library ship as the
+    `tvm-ti-c7x-inference` `.deb` (see [Getting Started](getting-started.md)),
+    which installs them under `/usr`. The commands above are for iterating on
+    firmware from a source build; they write to `/lib/firmware` and
+    `/usr/local`. If you use both on one board, the `/usr/local` copies come
+    first on `PATH` and in the loader's search, and reinstalling the `.deb`
+    removes them.
+
 ## Usage
 
 All commands below are run **on the board** (via SSH or local

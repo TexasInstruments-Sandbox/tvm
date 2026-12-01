@@ -168,13 +168,15 @@ build output lands owned by the actual host user, not root.
 
 `build_all.sh` runs the full chain — TVM core, DSP runtime (`c7x_host`
 + `c7x --board beagley-ai`), firmware (`--tidl OFF --mmalib ON` per the
-project convention), ARM client, and (with `--wheels`) the x86/arm64
-packaging wheels — as one command. It builds TVM core into
+project convention), ARM client, and (with `--wheels`) the x86 compile
+wheel plus the board runtime package — a `.deb` for beagley-ai
+(`build_wheel.sh --target deb`, output in `packaging/ti_dsp/staging-deb/dist/`),
+the arm64 wheel for j722s — as one command. It builds TVM core into
 `build-ci-c7x/`, not the plain `build/` name used elsewhere in this
 skill, specifically so it never collides with a native (non-container)
 build already sitting in the same bind-mounted repo. `--wheels` passes
 `--board "$TVM_BOARD" --ddr ... --tidl OFF --mmalib ON` through to
-*both* `build_wheel.sh --target x86` and `--target arm64` calls (fixed
+*both* `build_wheel.sh` calls (`--target x86` and `--target deb|arm64`; fixed
 2026-08-10 — it used to only forward `--tidl OFF`, so `build_wheel.sh`
 silently defaulted `--board`/`--ddr`/`--mmalib` and looked for firmware/
 runtime artifacts in the wrong `build-<board>-<ddr>[-tidl-*-mmalib-*]`
@@ -200,8 +202,9 @@ suffixed paths; the symlink-bridging it used to do for `build_wheel.sh`
 
 `src/runtime/ti_dsp/validate_all.sh --board beagley-ai` is the natural
 next step after `build_all.sh --board beagley-ai --wheels` — it installs
-the just-built x86 wheel into a `.venv-ci-c7x` venv, deploys firmware +
-ARM client, reboots and health-checks the board, runs the full quantized
+the just-built x86 wheel into a `.venv-ci-c7x` venv, installs the board
+`.deb` with `apt-get install` (firmware, CLI, runtime library, header and
+Python API under `/usr`), reboots and health-checks the board, runs the full quantized
 MMALIB pytest suite against real `c7x_dload` hardware, and finally runs
 the two standalone examples under `tests/ti-dsp-runtime/examples/`
 (YOLO26 Python API, ResNet-18 C++ API) as an end-to-end smoke test of

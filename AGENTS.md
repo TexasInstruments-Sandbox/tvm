@@ -115,14 +115,16 @@ output lands in this checkout:
 docker build -t tvm.ci_c7x:latest --build-arg BASE_IMAGE=ubuntu:24.04 \
   -f docker/Dockerfile.ci_c7x docker/
 
-# Build TVM core + DSP runtime + firmware + ARM client + wheels
+# Build TVM core + DSP runtime + firmware + ARM client + packages
+# (x86 compile wheel + the beagley-ai board runtime .deb)
 docker/bash.sh tvm.ci_c7x -- \
   bash src/runtime/ti_dsp/build_all.sh --board beagley-ai --wheels
 ```
 
 `build_all.sh` runs: `patches/apply.sh` → TVM core (into `build-ci-c7x/`, not
 `build/`) → `build_runtime.sh c7x_host` → `build_runtime.sh c7x` → firmware +
-ARM client → optional wheels.
+ARM client → optional packages (`--wheels`: the x86 compile wheel, plus the
+board runtime as a `.deb` on beagley-ai or the arm64 wheel on j722s).
 
 ### Native build
 
