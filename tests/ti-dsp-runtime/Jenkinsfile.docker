@@ -1,10 +1,13 @@
 // TVM C7x DSP Docker-based Build + Hardware Validation Pipeline (beagley-ai)
 //
-// Builds the full C7x stack for beagley-ai and runs the quantized-model
-// test suite on real c7x_dload hardware, entirely inside the
-// docker/Dockerfile.ci_c7x container -- the node itself only needs Docker,
-// none of the TI toolchain/SDKs tests/ti-dsp-runtime/Jenkinsfile's
-// "relax-c7x" node setup otherwise requires.
+// Builds the full C7x stack for beagley-ai and runs the same test stages as
+// tests/ti-dsp-runtime/Jenkinsfile does for j722s, minus the TIDL ones
+// (beagley-ai has no TIDL), entirely inside the docker/Dockerfile.ci_c7x
+// container -- the node itself only needs Docker, none of the TI
+// toolchain/SDKs tests/ti-dsp-runtime/Jenkinsfile's "relax-c7x" node setup
+// otherwise requires. Each stage is its own docker/bash.sh container run
+// against the bind-mounted workspace; the test venv (.venv-ci-c7x, set up
+// once by validate_all.sh --only env) and results/ persist between them.
 //
 // Deliberately a separate pipeline/job from that Jenkinsfile rather than a
 // branch inside it: this covers beagley-ai only (docker/Dockerfile.ci_c7x
@@ -30,12 +33,57 @@
 // This job has no cron trigger for that reason; trigger it manually until
 // a shared Lockable Resource is added.
 
+// Runs a bash script in a fresh ci_c7x container, with the workspace mounted
+// at /workspace (the container's $HOME under Jenkins) and the host's SSH
+// keys, torch weights and SmolLM model mounted read-only under it. TMPDIR
+// points into the workspace so test build dirs outlive the container (--rm)
+// for KEEP_TEMP_DIRS. The script travels through the environment, so it
+// needs no shell quoting.
+def inDocker(String script) {
+    withEnv(["CONTAINER_SCRIPT=${script}"]) {
+        // --build-arg only reaches `docker build` -- setup_test_env.sh's
+        // `uv pip install` runs at container *runtime* against the
+        // mounted repo (fetching from pypi.org/download.pytorch.org),
+        // so the proxy has to be passed again here as --env.
+        sh '''
+            docker/bash.sh --net=host \
+                -v ${HOST_SSH_DIR}:/workspace/.ssh:ro \
+                -v ${HOST_TORCH_CACHE}:/workspace/.cache/torch:ro \
+                -v ${HOST_SMOLLM_CACHE}:/workspace/.cache/smollm:ro \
+                --env http_proxy=${http_proxy} \
+                --env https_proxy=${https_proxy} \
+                --env no_proxy=${no_proxy} \
+                --env CI=false \
+                --env TORCH_HOME=/workspace/.cache/torch \
+                --env TMPDIR=/workspace/tmp \
+                --env SMOLLM_MODEL_DIR=/workspace/.cache/smollm/SmolLM-135M-Instruct \
+                --env PYTEST_ISOLATE_STATE_FOLDER=/workspace/results \
+                --env DSP_KEEP_TEMP=${DSP_KEEP_TEMP:-} \
+                ${DOCKER_IMAGE} -- bash -c "$CONTAINER_SCRIPT"
+        '''
+    }
+}
+
+// Runs one pytest invocation from tests/ti-dsp-runtime against the x86
+// wheel installed in .venv-ci-c7x. The venv is put on PATH rather than
+// activated because bin/activate hard-codes the path the venv was created
+// at. PYTHONPATH is unset because docker/bash.sh points it at the source
+// tree for *ci* images, which would shadow the wheel.
+def pytestInDocker(String args, String xml) {
+    inDocker("""set -euo pipefail
+export TVM_HOME="\$PWD" VIRTUAL_ENV="\$PWD/.venv-ci-c7x"
+export PATH="\$VIRTUAL_ENV/bin:\$PATH"
+unset PYTHONPATH
+cd tests/ti-dsp-runtime
+python -m pytest -p no:tvm.testing.plugin --rootdir=. ${args} -v --junit-xml=/workspace/results/${xml}.xml""")
+}
+
 pipeline {
     agent { label 'relax-c7x' }
 
     options {
         timestamps()
-        timeout(time: 3, unit: 'HOURS')
+        timeout(time: 11, unit: 'HOURS')
         buildDiscarder(logRotator(numToKeepStr: '20'))
         disableConcurrentBuilds()
     }
@@ -47,9 +95,29 @@ pipeline {
             description: 'Branch to build and test (also set as the SCM branch spec on this job)'
         )
         booleanParam(
+            name: 'SKIP_LONG_TESTS',
+            defaultValue: false,
+            description: 'Only run quick tests in all validate stages'
+        )
+        booleanParam(
             name: 'SKIP_DEPLOY',
             defaultValue: false,
             description: 'Skip firmware/ARM client deploy (assume beagley-ai already has this build)'
+        )
+        booleanParam(
+            name: 'BUILD_ONLY',
+            defaultValue: false,
+            description: 'Only run the build stages, skip all validation'
+        )
+        booleanParam(
+            name: 'SKIP_HOST_VALIDATION',
+            defaultValue: false,
+            description: 'Skip the host emulation (c7x_host) validation stage'
+        )
+        booleanParam(
+            name: 'SKIP_HW_VALIDATION',
+            defaultValue: false,
+            description: 'Skip the hardware (c7x_dload) validation stage'
         )
         booleanParam(
             name: 'CLEAN_WORKSPACE',
@@ -59,7 +127,37 @@ pipeline {
         booleanParam(
             name: 'KEEP_TEMP_DIRS',
             defaultValue: false,
-            description: 'Retain /tmp/dsp_build_* directories for post-mortem debugging'
+            description: 'Keep the per-build temp directory (<workspace>/tmp: dsp_test_*, cmake logs) for post-mortem debugging'
+        )
+        booleanParam(
+            name: 'SKIP_MMALIB_TESTS',
+            defaultValue: false,
+            description: 'Skip MMALIB tests (host and hardware)'
+        )
+        booleanParam(
+            name: 'SKIP_PT2E_TESTS',
+            defaultValue: false,
+            description: 'Skip PT2E quantizer tests'
+        )
+        booleanParam(
+            name: 'SKIP_WHEEL_TESTS',
+            defaultValue: false,
+            description: 'Skip wheel packaging tests (compile + inference e2e on board)'
+        )
+        booleanParam(
+            name: 'SKIP_DSP_FULL_TESTS',
+            defaultValue: false,
+            description: 'Skip c7x_dload Full stage (4-hour DSP regression)'
+        )
+        booleanParam(
+            name: 'SKIP_QUANTIZED_TESTS',
+            defaultValue: false,
+            description: 'Skip quantized c7x_dload and quantized MMALIB c7x_dload stages'
+        )
+        booleanParam(
+            name: 'SKIP_SMOLLM_TESTS',
+            defaultValue: false,
+            description: 'Skip SmolLM Chat e2e stage'
         )
     }
 
@@ -70,21 +168,21 @@ pipeline {
         https_proxy            = 'http://webproxy.ext.ti.com:80'
         no_proxy               = 'ti.com,.ti.com,localhost,127.0.0.1'
         // sdomcbuild's own ~/.ssh already has passwordless root access to
-        // beagley-ai (the same access tests/ti-dsp-runtime/Jenkinsfile
-        // relies on) and ~/.cache/torch already has the pre-cached
-        // torchvision weights that stage's "Python Setup" needs -- both
-        // bind-mounted read-only into the container at its $HOME (== the
-        // repo mount point under Jenkins; see validate_all.sh /
-        // setup_test_env.sh). No separate deploy key or model cache is
-        // needed for this job.
+        // beagley-ai, and ~/.cache/torch and ~/.cache/smollm hold the
+        // pre-cached torchvision weights and SmolLM model -- the same ones
+        // tests/ti-dsp-runtime/Jenkinsfile uses. inDocker() bind-mounts
+        // them read-only into the container. No separate deploy key or
+        // model cache is needed for this job.
         HOST_SSH_DIR            = "${HOME}/.ssh"
         HOST_TORCH_CACHE        = "${HOME}/.cache/torch"
+        HOST_SMOLLM_CACHE       = "${HOME}/.cache/smollm"
     }
 
     stages {
         stage('Init') {
             steps {
-                sh 'rm -rf results && mkdir -p results'
+                // Clear stale test results so JUnit only sees this run's XMLs
+                sh 'rm -rf results && mkdir -p results tmp'
                 script {
                     if (params.KEEP_TEMP_DIRS) {
                         env.DSP_KEEP_TEMP = '1'
@@ -96,7 +194,7 @@ pipeline {
         stage('Clean Workspace') {
             when { expression { return params.CLEAN_WORKSPACE } }
             steps {
-                sh 'git clean -fdx'
+                sh 'git clean -fdx && mkdir -p results tmp'
             }
         }
 
@@ -118,9 +216,9 @@ pipeline {
 
         stage('Build') {
             steps {
-                // --wheels is required here: the Validate stage below
-                // installs and tests against the packaged x86 wheel, not
-                // a PYTHONPATH into this checkout (see validate_all.sh).
+                // --wheels is required here: every test stage below runs
+                // against the packaged x86 wheel, not a PYTHONPATH into
+                // this checkout (see validate_all.sh).
                 sh '''
                     docker/bash.sh --net=host ${DOCKER_IMAGE} -- \
                         bash src/runtime/ti_dsp/build_all.sh --board beagley-ai --wheels
@@ -128,31 +226,208 @@ pipeline {
             }
         }
 
-        stage('Validate') {
+        stage('Test Environment') {
+            when {
+                expression { return !params.BUILD_ONLY }
+            }
             steps {
-                script {
-                    // Same pattern the native Jenkinsfile uses for its own
-                    // FW_TIDL_ARGS: compute in Groovy, then reference as a
-                    // plain shell var from a single-quoted sh block below,
-                    // rather than mixing GString interpolation into the sh
-                    // step itself.
-                    env.SKIP_DEPLOY_ARG = params.SKIP_DEPLOY ? '--skip-deploy' : ''
+                // Creates .venv-ci-c7x with the pinned test dependencies and
+                // installs the x86 wheel into it, once, before the parallel
+                // host stages share it.
+                inDocker('bash src/runtime/ti_dsp/validate_all.sh --board beagley-ai --only env')
+            }
+        }
+
+        stage('Validate Host') {
+            when {
+                expression { return !params.BUILD_ONLY && !params.SKIP_HOST_VALIDATION }
+            }
+            failFast true
+            parallel {
+                stage('c7x_host Quick') {
+                    steps {
+                        pytestInDocker('dsp-tests/ -m "quick and not c66x_only and not c7x_only" --dsp-mode=c7x_host',
+                                       'c7x_host_quick')
+                    }
                 }
-                // --build-arg only reaches `docker build` -- setup_test_env.sh's
-                // `uv pip install` runs at container *runtime* against the
-                // mounted repo (fetching from pypi.org/download.pytorch.org),
-                // so the proxy has to be passed again here as --env.
-                sh '''
-                    docker/bash.sh --net=host \
-                        -v ${HOST_SSH_DIR}:/workspace/.ssh:ro \
-                        -v ${HOST_TORCH_CACHE}:/workspace/.cache/torch:ro \
-                        --env http_proxy=${http_proxy} \
-                        --env https_proxy=${https_proxy} \
-                        --env no_proxy=${no_proxy} \
-                        --env DSP_KEEP_TEMP=${DSP_KEEP_TEMP:-} \
-                        ${DOCKER_IMAGE} -- \
-                        bash src/runtime/ti_dsp/validate_all.sh --board beagley-ai ${SKIP_DEPLOY_ARG}
-                '''
+
+                stage('c7x_host Full') {
+                    when {
+                        expression { return !params.SKIP_LONG_TESTS }
+                    }
+                    steps {
+                        pytestInDocker('dsp-tests/ -m "not c66x_only and not c7x_only and not quick" --dsp-mode=c7x_host',
+                                       'c7x_host_full')
+                    }
+                }
+
+                stage('Unit Tests') {
+                    steps {
+                        pytestInDocker('unit-tests/ --dsp-mode=c7x_host', 'unit_tests')
+                    }
+                }
+
+                stage('MMALIB Host') {
+                    when {
+                        expression { return !params.SKIP_MMALIB_TESTS }
+                    }
+                    steps {
+                        pytestInDocker('mmalib-tests/ --dsp-mode=c7x_host', 'mmalib_host')
+                    }
+                }
+
+                stage('PT2E Host') {
+                    when {
+                        expression { return !params.SKIP_PT2E_TESTS }
+                    }
+                    steps {
+                        pytestInDocker('pt2e-tests/ -m quick --dsp-mode=c7x_host', 'pt2e_host')
+                    }
+                }
+
+                stage('Quantized Host') {
+                    steps {
+                        pytestInDocker('quantized/ --dsp-mode=c7x_host ' +
+                                       '--ignore=quantized/test_quantized_inception_v3.py ' +
+                                       '--ignore=quantized/test_quantized_resnext101.py',
+                                       'quantized_host')
+                    }
+                }
+            }
+        }
+
+        // Sequential: never run two c7x_dload sessions on the board at once.
+        stage('Validate Hardware') {
+            when {
+                expression { return !params.BUILD_ONLY && !params.SKIP_HW_VALIDATION }
+            }
+            stages {
+                stage('Deploy & Health Check') {
+                    steps {
+                        // Installs the arm64 wheel on the board, deploys its
+                        // firmware/client and reboots (unless SKIP_DEPLOY),
+                        // then checks c7x_compute status, recovering with a
+                        // remoteproc stop/start and then a reboot.
+                        inDocker('bash src/runtime/ti_dsp/validate_all.sh --board beagley-ai --only board' +
+                                 (params.SKIP_DEPLOY ? ' --skip-deploy' : ''))
+                    }
+                }
+
+                stage('Wheel Tests') {
+                    when {
+                        expression { return !params.SKIP_WHEEL_TESTS }
+                    }
+                    steps {
+                        // The beagley-ai wheel is built --tidl OFF, so it
+                        // carries no TIDL tools directory by design.
+                        pytestInDocker('wheel-tests/ -m quick ' +
+                                       '--deselect wheel-tests/test_compile_wheel.py::TestCompileWheelContents::test_tidl_tools_dir_bundled',
+                                       'wheel_tests')
+                    }
+                }
+
+                stage('c7x_dload Quick') {
+                    steps {
+                        pytestInDocker('dsp-tests/ -m "quick and not c66x_only" --dsp-mode=c7x_dload ' +
+                                       '--board beagley-ai --board-target=beagley-ai',
+                                       'c7x_dload_quick')
+                    }
+                }
+
+                stage('c7x_dload Full') {
+                    when {
+                        expression { return !params.SKIP_LONG_TESTS && !params.SKIP_DSP_FULL_TESTS }
+                    }
+                    options {
+                        timeout(time: 4, unit: 'HOURS')
+                    }
+                    steps {
+                        pytestInDocker('dsp-tests/ -m "not c66x_only and not quick" --dsp-mode=c7x_dload ' +
+                                       '--board beagley-ai --board-target=beagley-ai',
+                                       'c7x_dload_full')
+                    }
+                }
+
+                stage('MMALIB c7x_dload') {
+                    when {
+                        expression { return !params.SKIP_MMALIB_TESTS }
+                    }
+                    steps {
+                        pytestInDocker('mmalib-tests/ --dsp-mode=c7x_dload --board beagley-ai', 'mmalib_dload')
+                    }
+                }
+
+                stage('PT2E c7x_dload') {
+                    when {
+                        expression { return !params.SKIP_PT2E_TESTS }
+                    }
+                    steps {
+                        pytestInDocker('pt2e-tests/ -m quick --dsp-mode=c7x_dload --board beagley-ai', 'pt2e_dload')
+                    }
+                }
+
+                stage('Quantized c7x_dload') {
+                    when {
+                        expression { return !params.SKIP_QUANTIZED_TESTS }
+                    }
+                    steps {
+                        // InceptionV3/ResNeXt101 excluded here but not from
+                        // the --mmalib stage below; see the matching stage
+                        // in tests/ti-dsp-runtime/Jenkinsfile.
+                        pytestInDocker('quantized/ --dsp-mode=c7x_dload --board beagley-ai ' +
+                                       '--ignore=quantized/test_quantized_inception_v3.py ' +
+                                       '--ignore=quantized/test_quantized_resnext101.py',
+                                       'quantized_dload')
+                    }
+                }
+
+                stage('Quantized MMALIB c7x_dload') {
+                    when {
+                        expression { return !params.SKIP_MMALIB_TESTS && !params.SKIP_QUANTIZED_TESTS }
+                    }
+                    steps {
+                        pytestInDocker('quantized/ --dsp-mode=c7x_dload --board beagley-ai --mmalib --isolate',
+                                       'quantized_mmalib_dload')
+                    }
+                }
+
+                stage('SmolLM Chat e2e') {
+                    when {
+                        expression { return !params.SKIP_SMOLLM_TESTS }
+                    }
+                    options {
+                        timeout(time: 30, unit: 'MINUTES')
+                    }
+                    steps {
+                        pytestInDocker('SmolLM/test_smollm_chat_e2e.py --dsp-mode=c7x_dload --board beagley-ai',
+                                       'smollm_chat_e2e')
+                    }
+                }
+
+                // tests/ti-dsp-runtime/examples/ -- demos of the public
+                // offload APIs (Python C7xVirtualMachine, C++ c7x::Module)
+                // that no pytest suite covers.
+                stage('Examples') {
+                    steps {
+                        inDocker('''set -euo pipefail
+export TVM_HOME="$PWD" VIRTUAL_ENV="$PWD/.venv-ci-c7x"
+export PATH="$VIRTUAL_ENV/bin:$PATH"
+unset PYTHONPATH
+cd tests/ti-dsp-runtime
+python examples/run_yolo26_detection.py --board beagley-ai 2>&1 | tee /workspace/results/example_yolo26.log
+python examples/run_resnet18_classification.py --board beagley-ai 2>&1 | tee /workspace/results/example_resnet18.log''')
+                    }
+                }
+            }
+
+            post {
+                failure {
+                    inDocker('''echo "Hardware stage failed -- attempting firmware recovery"
+cd src/runtime/ti_dsp/firmware/c7x
+./deploy-c7x.sh --board beagley-ai --stop || true
+sleep 3
+./deploy-c7x.sh --board beagley-ai --start || true''')
+                }
             }
         }
     }
@@ -160,12 +435,14 @@ pipeline {
     post {
         always {
             junit testResults: 'results/*.xml', allowEmptyResults: true
+            archiveArtifacts artifacts: 'results/**', allowEmptyArchive: true
         }
         cleanup {
             script {
                 if (!params.KEEP_TEMP_DIRS) {
-                    sh 'find /tmp -maxdepth 1 -name "dsp_*" -user "$(id -un)" -exec rm -rf {} + 2>/dev/null || true'
-                    sh 'find /tmp -maxdepth 1 -name "tvm_dsp_*" -user "$(id -un)" -exec rm -rf {} + 2>/dev/null || true'
+                    // TMPDIR in every container is <workspace>/tmp, so this
+                    // cannot touch another job's files.
+                    sh 'rm -rf tmp/* 2>/dev/null || true'
                 }
             }
         }

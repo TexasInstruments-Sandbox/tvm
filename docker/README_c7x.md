@@ -117,10 +117,16 @@ without running `build_all.sh` first.
 ## Jenkins
 
 `tests/ti-dsp-runtime/Jenkinsfile.docker` wires the whole flow -- image
-build, `build_all.sh --wheels`, `validate_all.sh` -- into a
+build, `build_all.sh --wheels`, then the test stages -- into a
 manual-trigger-only Jenkins pipeline, so the node itself only needs
-Docker, none of the native Prerequisites. It is a separate pipeline from
-`tests/ti-dsp-runtime/Jenkinsfile`'s native nightly one; the two must
+Docker, none of the native Prerequisites. It runs the same test stages
+`tests/ti-dsp-runtime/Jenkinsfile` runs for `j722s-evm`, minus the TIDL
+ones: `validate_all.sh --only env` sets up the venv and `--only board`
+deploys and health-checks the board, then each suite is its own
+`docker/bash.sh` run (the host suites in parallel, the hardware suites one
+at a time). It also mounts `~/.cache/smollm` for the SmolLM stage. It is a
+separate pipeline from `tests/ti-dsp-runtime/Jenkinsfile`'s native nightly
+one; the two must
 never run concurrently against the same physical `beagley-ai` board --
 there is no shared lock between them yet, and two sessions touching the
 same DSP core at once corrupts state the same way two concurrent
