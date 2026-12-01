@@ -137,12 +137,13 @@ Each model must give the reference's top-1 class, or a class the reference
 scores within `_TOP1_TIE` (0.25) of it, and, with MMALIB, stay within
 `_MAX_ABS_DIFF` (8.5) of its logits. The tie allowance is for references that
 can't separate two classes themselves: on `dog.jpg` the references of
-efficientnet_v2_s, _m and _l score classes 258 and 259 equal and vgg13_bn's
-0.087 apart, and with the 8-bit multiplier efficientnet_v2_s and vgg13_bn pick
-the other class at logit cosines of 0.9975 and 0.9996. The logits are compared as floats. The
-bound is set like the per-model tests' `_ATOL`: twice the largest difference of
-a passing model outside `_KNOWN_FAILURES` on `c7x_host` and BeagleY-AI, rounded
-up to a multiple of 0.25.
+efficientnet_v2_s, _m and _l score classes 258 and 259 within 0.5 of each other
+and vgg13_bn's 0.05 apart. Which way such a near-tie falls changes between runs;
+in the run in the table below, efficientnet_v2_m picks the other class, 0.13
+below the reference's top-1, at a logit cosine of 0.9955. The logits are
+compared as floats. The bound is set like the per-model tests' `_ATOL`: twice
+the largest difference of a passing model outside `_KNOWN_FAILURES` on
+`c7x_host` and BeagleY-AI, rounded up to a multiple of 0.25.
 It catches a miscompile that leaves top-1 intact; it doesn't measure precision.
 For that, each run adds or replaces the model's row in
 `results/sweep_metrics.csv` (under `$WORKSPACE`, default the working directory,
@@ -277,35 +278,35 @@ picture.
 | Model | Mcycles | Float top-1 % | Δtop-1 pp | Δtop-5 pp | Board Δtop-1 pp (fake-quant) | Board = fake-quant top-1 % | `dog.jpg` cosine |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | alexnet | 369 | 42.8 | −0.4 ± 0.2 | +0.1 | −0.5 (−1.0) | 94.5 | 0.9999 |
-| convnext_small | 14,872 | 73.3 | −2.1 ± 0.5 † | −0.9 | −3.0 (−2.5) | 98.0 | 0.9972 |
-| convnext_tiny | 8,174 | 70.7 | −0.5 ± 0.3 | −0.4 | +0.5 (+0.5) | 96.0 | 0.9941 |
+| convnext_small | 14,872 | 73.3 | −2.1 ± 0.5 † | −0.9 | −3.0 (−2.5) | 98.0 | 0.9966 |
+| convnext_tiny | 8,174 | 70.7 | −0.5 ± 0.3 | −0.4 | +0.5 (+0.5) | 96.0 | 0.9950 |
 | densenet121 | 1,715 | 60.6 | −0.3 ± 0.3 | −0.9 | +0.5 (+0.0) | 96.0 | 0.9983 |
 | densenet161 | 3,592 | 64.2 | −0.4 ± 0.3 | −0.2 | −0.5 (+0.5) | 96.5 | 0.9977 |
 | densenet169 | 2,187 | 62.2 | −0.5 ± 0.3 | −0.8 | −1.0 (−1.5) | 92.5 | 0.9979 |
 | densenet201 | 3,210 | 63.9 | −0.9 ± 0.3 | −0.8 | −3.5 (−2.0) | 93.0 | 0.9984 |
 | efficientnet_b0 | 204 | 64.7 | −3.0 ± 0.4 | −2.0 | −1.0 (−3.0) | 92.0 | 0.9977 |
-| efficientnet_b1 | 315 | 67.4 | −3.6 ± 0.4 | −2.8 | −4.5 (−4.0) | 86.0 | 0.9940 |
-| efficientnet_b2 | 435 | 68.3 | −2.1 ± 0.3 | −1.1 | −3.5 (−3.5) | 97.0 | 0.9984 |
-| efficientnet_b3 | 751 | 70.2 | −1.4 ± 0.3 | −1.2 | +0.0 (−1.0) | 97.0 | 0.9993 |
-| efficientnet_b4 | 1,445 | 72.6 | −3.4 ± 0.4 | −1.4 | −5.0 (−4.5) | 96.5 | 0.9969 |
-| efficientnet_b5 | 2,306 | 72.5 | −4.4 ± 0.6 † | −2.9 | −3.0 (−3.5) | 97.5 | 0.9994 |
-| efficientnet_v2_l | 6,435 | 75.5 | −3.8 ± 0.6 † | −2.5 | −3.5 (−3.5) | 99.5 | 0.9987 |
-| efficientnet_v2_m | 2,241 | 74.0 | −1.7 ± 0.5 † | −1.3 | −3.0 (−2.0) | 97.0 | 0.9977 |
-| efficientnet_v2_s | 779 | 73.0 | −1.9 ± 0.5 † | −0.6 | −2.5 (−2.0) | 95.5 | 0.9981 |
+| efficientnet_b1 | 315 | 67.4 | −3.6 ± 0.4 | −2.8 | −4.5 (−4.0) | 86.0 | 0.9944 |
+| efficientnet_b2 | 435 | 68.3 | −2.1 ± 0.3 | −1.1 | −3.5 (−3.5) | 97.0 | 0.9987 |
+| efficientnet_b3 | 751 | 70.2 | −1.4 ± 0.3 | −1.2 | +0.0 (−1.0) | 97.0 | 0.9994 |
+| efficientnet_b4 | 1,445 | 72.6 | −3.4 ± 0.4 | −1.4 | −5.0 (−4.5) | 96.5 | 0.9970 |
+| efficientnet_b5 | 2,306 | 72.5 | −4.4 ± 0.6 † | −2.9 | −3.0 (−3.5) | 97.5 | 0.9993 |
+| efficientnet_v2_l | 6,435 | 75.5 | −3.8 ± 0.6 † | −2.5 | −3.5 (−3.5) | 99.5 | 0.9988 |
+| efficientnet_v2_m | 2,241 | 74.0 | −1.7 ± 0.5 † | −1.3 | −3.0 (−2.0) | 97.0 | 0.9955 |
+| efficientnet_v2_s | 779 | 73.0 | −1.9 ± 0.5 † | −0.6 | −2.5 (−2.0) | 95.5 | 0.9991 |
 | googlenet | 174 | 56.7 | −0.3 ± 0.2 | −0.5 | −0.5 (−0.5) | 93.5 | 0.9983 |
-| inception_v3 | 2,203 | 64.8 | +0.0 ± 0.3 | −0.1 | −1.5 (−0.5) | 95.5 | 0.9969 |
-| mnasnet0_5 | 37 | 53.1 | −1.6 ± 0.4 | −1.8 | +0.5 (−2.0) | 89.0 | 0.9893 |
+| inception_v3 | 342 | 64.8 | +0.0 ± 0.3 | −0.1 | −1.5 (−0.5) | 95.5 | 0.9971 |
+| mnasnet0_5 | 37 | 53.1 | −1.6 ± 0.4 | −1.8 | +0.5 (−2.0) | 89.0 | 0.9890 |
 | mnasnet0_75 | 54 | 57.5 | −0.4 ± 0.3 | −0.9 | +0.5 (−0.5) | 92.5 | 0.9950 |
 | mnasnet1_0 | 193 | 59.8 | −1.2 ± 0.3 | −0.7 | +0.5 (+1.0) | 94.0 | 0.9986 |
 | mnasnet1_3 | 92 | 63.6 | −1.1 ± 0.3 | −0.5 | −1.0 (−2.0) | 94.0 | 0.9961 |
 | mobilenet_v2 | 50 | 59.0 | −0.4 ± 0.3 | −0.1 | −0.5 (−1.5) | 95.5 | 0.9989 |
-| mobilenet_v3_large | 61 | 60.8 | −3.8 ± 0.4 | −2.6 | −3.0 (−2.5) | 93.5 | 0.9927 |
-| mobilenet_v3_small | 52 | 53.8 | −6.1 ± 0.5 | −5.4 | −5.5 (−8.5) | 79.5 | 0.9956 |
+| mobilenet_v3_large | 59 | 60.8 | −3.8 ± 0.4 | −2.6 | −2.0 (−3.5) | 94.5 | 0.9940 |
+| mobilenet_v3_small | 53 | 53.8 | −6.1 ± 0.5 | −5.4 | −4.0 (−8.0) | 78.5 | 0.9956 |
 | regnet_x_16gf | 274 | 71.9 | +0.1 ± 0.3 † | +0.1 | +1.5 (+0.0) | 96.5 | 0.9956 |
 | regnet_x_1_6gf | 81 | 66.8 | −0.0 ± 0.3 | −0.4 | −2.5 (−1.5) | 92.5 | 0.9952 |
 | regnet_x_32gf | 509 | 71.7 | −0.5 ± 0.4 † | +0.2 | −0.5 (+0.0) | 98.0 | 0.9986 |
 | regnet_x_3_2gf | 64 | 68.7 | −0.5 ± 0.3 | −0.1 | +0.0 (−0.5) | 93.0 | 0.9923 |
-| regnet_x_400mf | 17 | 61.3 | −1.0 ± 0.4 | −1.2 | −3.5 (−3.0) | 93.5 | 0.9903 |
+| regnet_x_400mf | 17 | 61.3 | −1.0 ± 0.4 | −1.2 | −3.5 (−3.0) | 93.5 | 0.9907 |
 | regnet_x_800mf | 24 | 64.6 | −0.1 ± 0.3 | −0.1 | −0.5 (+0.5) | 90.0 | 0.9927 |
 | regnet_x_8gf | 124 | 70.0 | −0.1 ± 0.4 † | −0.2 | +1.5 (+1.0) | 95.0 | 0.9949 |
 | regnet_y_16gf | 517 | 71.5 | −4.4 ± 0.8 † | −3.2 | −8.0 (−8.0) | 88.0 | 0.9968 |
@@ -321,25 +322,25 @@ picture.
 | resnet34 | 28 | 59.8 | −0.5 ± 0.3 | +0.1 | +0.0 (−2.0) | 94.0 | 0.9988 |
 | resnet50 | 66 | 69.1 | −0.7 ± 0.3 | −0.5 | +0.5 (+0.5) | 95.0 | 0.9966 |
 | resnext101_32x8d | 233 | 72.0 | +0.3 ± 0.3 † | +0.3 | +1.0 (+1.0) | 96.0 | 0.9956 |
-| resnext101_64x4d | 222 | 72.4 | −0.3 ± 0.4 † | −0.1 | +3.0 (+1.5) | 97.0 | 0.9968 |
-| resnext50_32x4d | 91 | 68.4 | −0.2 ± 0.3 | −0.2 | −0.5 (+0.0) | 95.5 | 0.9975 |
+| resnext101_64x4d | 222 | 72.4 | −0.3 ± 0.4 † | −0.1 | +3.0 (+1.5) | 97.0 | 0.9961 |
+| resnext50_32x4d | 91 | 68.4 | −0.2 ± 0.3 | −0.2 | −0.5 (+0.0) | 95.5 | 0.9979 |
 | shufflenet_v2_x0_5 | 37 | 46.8 | −1.1 ± 0.3 | −0.8 | −1.0 (−2.0) | 82.5 | 0.9938 |
 | shufflenet_v2_x1_0 | 155 | 55.0 | −0.8 ± 0.3 | −0.6 | −1.0 (−0.5) | 93.0 | 0.9952 |
 | shufflenet_v2_x1_5 | 139 | 58.9 | −1.2 ± 0.4 | −0.8 | −2.5 (−3.0) | 95.0 | 0.9954 |
-| shufflenet_v2_x2_0 | 236 | 63.1 | −1.4 ± 0.4 | −0.7 | −2.0 (−1.0) | 92.5 | 0.9948 |
+| shufflenet_v2_x2_0 | 236 | 63.1 | −1.4 ± 0.4 | −0.7 | −2.0 (−1.0) | 92.5 | 0.9952 |
 | squeezenet1_0 | 80 | 43.8 | −0.6 ± 0.3 | −0.4 | −2.0 (−1.5) | 91.5 | 0.9999 |
 | squeezenet1_1 | 50 | 44.5 | −0.9 ± 0.3 | +0.2 | −2.0 (−2.0) | 93.0 | 0.9999 |
-| swin_s | 13,966 | 70.6 | −1.4 ± 0.5 † | −1.7 | −3.5 (−2.5) | 93.0 | 0.9841 |
-| swin_t | 7,643 | 68.8 | −2.2 ± 0.4 | −1.7 | −5.0 (−4.5) | 90.5 | 0.9741 |
+| swin_s | 13,966 | 70.6 | −1.4 ± 0.5 † | −1.7 | −3.5 (−2.5) | 93.0 | 0.9811 |
+| swin_t | 7,643 | 68.8 | −2.2 ± 0.4 | −1.7 | −5.0 (−4.5) | 90.5 | 0.9732 |
 | vgg11 | 180 | 54.6 | −0.1 ± 0.2 | −0.1 | −1.5 (+0.0) | 96.0 | 0.9999 |
 | vgg11_bn | 180 | 56.0 | −0.6 ± 0.3 | −0.5 | +1.0 (+1.0) | 92.5 | 0.9997 |
 | vgg13 | 248 | 56.0 | +0.1 ± 0.3 † | +0.3 | −0.5 (+0.5) | 95.5 | 0.9999 |
 | vgg13_bn | 248 | 57.6 | +0.1 ± 0.3 † | −0.4 | +2.5 (+1.0) | 96.0 | 0.9998 |
-| vgg16 | 312 | 57.7 | −0.5 ± 0.3 † | +0.0 | −1.0 (−1.5) | 98.0 | 0.9998 |
-| vgg16_bn | 312 | 58.7 | −0.4 ± 0.3 † | +0.1 | −1.0 (−0.5) | 96.5 | 0.9997 |
-| vgg19 | 373 | 58.4 | +0.2 ± 0.3 † | +0.2 | −0.5 (−0.5) | 97.5 | 0.9999 |
-| vgg19_bn | 372 | 61.4 | −0.9 ± 0.3 † | −0.3 | −0.5 (−0.5) | 99.0 | 0.9997 |
-| vit_b_16 | 14,806 | 69.0 | −1.9 ± 0.6 † | −2.9 | +0.5 (−2.0) | 92.0 | 0.9886 |
+| vgg16 | 313 | 57.7 | −0.5 ± 0.3 † | +0.0 | −1.0 (−1.5) | 98.0 | 0.9998 |
+| vgg16_bn | 313 | 58.7 | −0.4 ± 0.3 † | +0.1 | −1.0 (−0.5) | 96.5 | 0.9997 |
+| vgg19 | 371 | 58.4 | +0.2 ± 0.3 † | +0.2 | −0.5 (−0.5) | 97.5 | 0.9999 |
+| vgg19_bn | 371 | 61.4 | −0.9 ± 0.3 † | −0.3 | −0.5 (−0.5) | 99.0 | 0.9997 |
+| vit_b_16 | 14,806 | 69.0 | −1.9 ± 0.6 † | −2.9 | +0.5 (−2.0) | 92.0 | 0.9879 |
 | vit_b_32 | 3,345 | 62.6 | −0.6 ± 0.3 | −0.1 | −0.5 (−1.0) | 89.0 | 0.9831 |
 | wide_resnet101_2 | 246 | 71.5 | −1.5 ± 0.5 † | −0.7 | −1.5 (−0.5) | 96.5 | 0.9976 |
 | wide_resnet50_2 | 182 | 69.3 | −0.5 ± 0.5 † | −1.1 | −1.5 (−0.5) | 95.5 | 0.9973 |
@@ -349,10 +350,11 @@ mobilenet_v3_small (6.1), efficientnet_b5 and regnet_y_16gf (4.4),
 mobilenet_v3_large and efficientnet_v2_l (3.8), efficientnet_b1 (3.6) and
 efficientnet_b4 (3.4). Those losses are in the fake-quant graph on the host, so
 they come from quantization, not from the board. On the same 200 images the
-board's change is within 3 pp of fake-quant's for every model and within 1.5 pp
-for all but 7. Its top-1 agrees with fake-quant's on 79.5-99.5% of the images,
-94.5% for the median model; the lowest are mobilenet_v3_small (79.5%),
-shufflenet_v2_x0_5 (82.5%) and efficientnet_b1 (86.0%).
+board's change is within 3 pp of fake-quant's for every model but
+mobilenet_v3_small (4 pp), and within 1.5 pp for all but 7. Its top-1 agrees with
+fake-quant's on 78.5-99.5% of the images, 94.5% for the median model; the lowest
+are mobilenet_v3_small (78.5%), shufflenet_v2_x0_5 (82.5%) and efficientnet_b1
+(86.0%).
 
 mnasnet1_0 takes twice mnasnet1_3's cycles, though it is the smaller model.
 That hasn't been explained.
@@ -366,7 +368,7 @@ classifiers' accuracy is in the table above. YOLO accuracy isn't measured.
 | `test_quantized_resnet.py` | 18 | 18 |
 | `test_quantized_resnext101.py` | 233 | 233 |
 | `test_quantized_googlenet.py` | 173 | 175 |
-| `test_quantized_inception_v3.py` | 2,196 | 2,198 |
+| `test_quantized_inception_v3.py` | 343 | 341 |
 | `test_quantized_mobilenet_v2.py` | 52 | 50 |
 | `test_quantized_mobilenet_v3.py` | 59 | 59 |
 | `test_quantized_shufflenet_v2.py` | 37 | 37 |
