@@ -18,7 +18,7 @@
 # Usage:
 #   src/runtime/ti_dsp/validate_all.sh --board <j722s|beagley-ai>
 #       [--ddr <4gb|8gb>] [--skip-deploy]
-#       [--x86-wheel <path>] [--arm64-wheel <path>] [--only <env|board>]
+#       [--x86-wheel <path>] [--deb <path>] [--only <env|board>]
 #
 # --skip-deploy assumes the board already has the firmware/ARM client this
 # checkout just built (e.g. a prior invocation already deployed it) -- the
@@ -29,12 +29,12 @@
 # 2-3). Jenkinsfile.docker uses them to run the pytest suites as separate
 # stages against that venv and board.
 #
-# --x86-wheel/--arm64-wheel each accept either an exact .whl file or a
-# directory to glob (same discovery rule as the default
-# packaging/ti_dsp/staging-{x86,arm64}/dist/ lookup) -- this is what lets a
-# wheel pair built elsewhere (e.g. a c7x-build-wheels.yml GitHub Actions
-# artifact) be validated against real hardware without a local build_all.sh
-# run first.
+# --x86-wheel and --deb (beagley-ai's board package) each accept either an
+# exact file or a directory to glob (same discovery rule as the default
+# packaging/ti_dsp/staging-{x86,deb}/dist/ lookup) -- this is
+# what lets packages built elsewhere (e.g. a c7x-build-wheels.yml GitHub
+# Actions artifact) be validated against real hardware without a local
+# build_all.sh run first.
 
 set -euo pipefail
 
@@ -46,7 +46,7 @@ TVM_BOARD=""
 TVM_DDR=""
 SKIP_DEPLOY=0
 X86_WHEEL_OVERRIDE=""
-ARM64_WHEEL_OVERRIDE=""
+DEB_OVERRIDE=""
 ONLY=""
 
 while [ $# -gt 0 ]; do
@@ -58,8 +58,8 @@ while [ $# -gt 0 ]; do
         --skip-deploy) SKIP_DEPLOY=1; shift ;;
         --x86-wheel) X86_WHEEL_OVERRIDE="$2"; shift 2 ;;
         --x86-wheel=*) X86_WHEEL_OVERRIDE="${1#*=}"; shift ;;
-        --arm64-wheel) ARM64_WHEEL_OVERRIDE="$2"; shift 2 ;;
-        --arm64-wheel=*) ARM64_WHEEL_OVERRIDE="${1#*=}"; shift ;;
+        --deb) DEB_OVERRIDE="$2"; shift 2 ;;
+        --deb=*) DEB_OVERRIDE="${1#*=}"; shift ;;
         --only) ONLY="$2"; shift 2 ;;
         --only=*) ONLY="${1#*=}"; shift ;;
         -h|--help) sed -n '2,37p' "$0"; exit 0 ;;
@@ -111,9 +111,9 @@ resolve_wheel() {
     local matches=("$dir"/$glob_pattern)
     shopt -u nullglob
     if [ "${#matches[@]}" -eq 0 ]; then
-        echo "ERROR: no $label wheel found under $dir" >&2
+        echo "ERROR: no $label package found under $dir" >&2
         echo "  Build it first: bash src/runtime/ti_dsp/build_all.sh --board $TVM_BOARD --wheels" >&2
-        echo "  Or pass an explicit --$label-wheel <path-to-.whl-or-dir>" >&2
+        echo "  Or pass an explicit --$label <file-or-dir>" >&2
         exit 1
     fi
     ls -t "${matches[@]}" | head -1
@@ -136,7 +136,7 @@ source tests/ti-dsp-runtime/setup_test_env.sh
 # same --force-reinstall --no-deps flags as tests/ti-dsp-runtime/Jenkinsfile's
 # own "Build & Install Wheels" stage.
 X86_WHEEL="$(resolve_wheel "$X86_WHEEL_OVERRIDE" "ti_tvm-*x86_64.whl" \
-    "$TVM_HOME/packaging/ti_dsp/staging-x86/dist" "x86")"
+    "$TVM_HOME/packaging/ti_dsp/staging-x86/dist" "x86-wheel")"
 uv pip install --force-reinstall --no-deps "$X86_WHEEL"
 
 # docker/bash.sh injects PYTHONPATH=<repo>/python into any *ci*-named
@@ -148,19 +148,32 @@ unset PYTHONPATH
 [ "$ONLY" = "env" ] && exit 0
 fi
 
+# BatchMode: key auth only. Without it, a key the board doesn't accept falls
+# back to password prompts that CI can't answer, and wait_for_ssh reads the
+# failure as a board still rebooting.
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no)
+
 wait_for_ssh() {
-    local tries=12
+    local tries=12 err
     for i in $(seq 1 "$tries"); do
-        ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
-            "root@${BOARD_TARGET_HOST}" true 2>/dev/null && return 0
+        err="$(ssh "${SSH_OPTS[@]}" -o ConnectTimeout=5 "root@${BOARD_TARGET_HOST}" true 2>&1)" \
+            && return 0
+        if [[ "$err" == *"Permission denied"* ]]; then
+            echo "ERROR: root@${BOARD_TARGET_HOST} rejected this user's SSH key:" >&2
+            echo "  $err" >&2
+            echo "  Add its public key to /root/.ssh/authorized_keys on the board." >&2
+            exit 1
+        fi
         echo "Waiting for ${BOARD_TARGET_HOST} to come back up... ($i/$tries)"
         sleep 10
     done
-    ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no "root@${BOARD_TARGET_HOST}" true
+    ssh "${SSH_OPTS[@]}" "root@${BOARD_TARGET_HOST}" true
 }
 
 reboot_and_wait() {
-    ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no "root@${BOARD_TARGET_HOST}" reboot || true
+    # Check access first: reboot's "|| true" would otherwise hide a rejected key.
+    wait_for_ssh
+    ssh "${SSH_OPTS[@]}" "root@${BOARD_TARGET_HOST}" reboot || true
     sleep 30
     wait_for_ssh
 }
@@ -169,47 +182,26 @@ if [ "$SKIP_DEPLOY" -eq 0 ]; then
     echo "=== [2/5] Deploy firmware + ARM client (board=$TVM_BOARD) ==="
     reboot_and_wait
     if [ "$TVM_BOARD" = "beagley-ai" ]; then
-        # BeagleY-AI deploys from the packaged arm64 inference wheel rather
-        # than scp'ing raw build output: tvm.data.ti_dsp.deploy (bundled in
-        # the wheel) copies the same firmware/CLI/runtime-lib files to the
-        # same system paths deploy-c7x.sh/arm/build.sh's `deploy` subcommand
-        # have always used, so nothing downstream (health check, quantized
-        # tests) needs to know which path produced them. This is also what
-        # lets --arm64-wheel point at a GitHub-Actions-built artifact instead
-        # of a local build.
-        ARM64_WHEEL="$(resolve_wheel "$ARM64_WHEEL_OVERRIDE" "ti_tvm-*aarch64.whl" \
-            "$TVM_HOME/packaging/ti_dsp/staging-arm64/dist" "arm64")"
-        REMOTE_WHEEL="/tmp/$(basename "$ARM64_WHEEL")"
-        scp -o ConnectTimeout=10 "$ARM64_WHEEL" "root@${BOARD_TARGET_HOST}:${REMOTE_WHEEL}"
-        # One ssh session so `python3` resolves identically for the install
-        # and the deploy helper. A stock BeagleY-AI image has no pip at all
-        # (no python3-pip, no ensurepip) -- install it via apt on demand,
-        # forwarding the proxy vars the same way docker/README_c7x.md
-        # already documents for the numpy prerequisite. Once pip exists,
-        # probe for --break-system-packages support statically (grep on
-        # `pip --help`) rather than guessing or retrying after a failed
-        # install: this board's pip enforces PEP 668
-        # externally-managed-environment restrictions, and this way there's
-        # no double-install either way.
-        ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no "root@${BOARD_TARGET_HOST}" \
-            bash -s -- "$REMOTE_WHEEL" "${http_proxy:-}" "${https_proxy:-}" <<'REMOTE_EOF'
+        # BeagleY-AI installs the board runtime .deb: apt puts the firmware,
+        # CLI, runtime library, header and Python module at the standard
+        # /usr paths and pulls python3-numpy if it is missing. --deb can
+        # point at a GitHub-Actions-built package instead of a local build.
+        DEB="$(resolve_wheel "$DEB_OVERRIDE" "tvm-ti-c7x-inference_*_arm64.deb" \
+            "$TVM_HOME/packaging/ti_dsp/staging-deb/dist" "deb")"
+        REMOTE_DEB="/tmp/$(basename "$DEB")"
+        scp "${SSH_OPTS[@]}" "$DEB" "root@${BOARD_TARGET_HOST}:${REMOTE_DEB}"
+        # --reinstall: a rebuilt package with an unchanged version still
+        # replaces the old files.
+        ssh "${SSH_OPTS[@]}" "root@${BOARD_TARGET_HOST}" \
+            bash -s -- "$REMOTE_DEB" "${http_proxy:-}" "${https_proxy:-}" <<'REMOTE_EOF'
 set -e
-remote_wheel="$1"
-export http_proxy="$2"
-export https_proxy="$3"
-if ! python3 -m pip --version >/dev/null 2>&1; then
-    export DEBIAN_FRONTEND=noninteractive
+remote_deb="$1"
+export http_proxy="$2" https_proxy="$3" DEBIAN_FRONTEND=noninteractive
+if ! apt-get install -y -qq --reinstall "$remote_deb"; then
     apt-get update -qq
-    apt-get install -y -qq python3-pip
+    apt-get install -y -qq --reinstall "$remote_deb"
 fi
-break_flag=""
-python3 -m pip install --help 2>/dev/null | grep -q -- --break-system-packages && \
-    break_flag="--break-system-packages"
-# $break_flag is deliberately unquoted: empty must vanish via word
-# splitting, not be passed to pip as a literal empty-string argument.
-python3 -m pip install --quiet --force-reinstall --no-deps $break_flag "$remote_wheel"
-python3 -m tvm.data.ti_dsp.deploy
-rm -f "$remote_wheel"
+rm -f "$remote_deb"
 REMOTE_EOF
     else
         ( cd "$TVM_HOME/src/runtime/ti_dsp/firmware/c7x" && \
@@ -229,18 +221,18 @@ echo "=== [3/5] Board health check ==="
 # c7x_compute by name, with /usr/local/bin (where the j722s scp deploy puts
 # it) added: the Arago image leaves it off the non-interactive ssh PATH.
 BOARD_CLI='export PATH="$PATH:/usr/local/bin"; c7x_compute'
-if ! ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
+if ! ssh "${SSH_OPTS[@]}" \
         "root@${BOARD_TARGET_HOST}" "$BOARD_CLI status"; then
     echo "Board unresponsive -- attempting stop/start recovery"
     ( cd "$TVM_HOME/src/runtime/ti_dsp/firmware/c7x" && ./deploy-c7x.sh --board "$TVM_BOARD" --stop ) || true
     sleep 3
     ( cd "$TVM_HOME/src/runtime/ti_dsp/firmware/c7x" && ./deploy-c7x.sh --board "$TVM_BOARD" --start )
     sleep 3
-    if ! ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
+    if ! ssh "${SSH_OPTS[@]}" \
             "root@${BOARD_TARGET_HOST}" "$BOARD_CLI status"; then
         echo "Stop/start failed -- rebooting board"
         reboot_and_wait
-        ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
+        ssh "${SSH_OPTS[@]}" \
             "root@${BOARD_TARGET_HOST}" "$BOARD_CLI status"
     fi
 fi

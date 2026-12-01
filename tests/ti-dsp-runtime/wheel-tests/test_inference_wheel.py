@@ -6,17 +6,16 @@ are skipped on x86 (the .so is aarch64-only).  Artifact tests are
 skipped when running from a source tree.
 
 The TestInferenceWheelE2E class compiles a model on the host, installs
-the inference wheel on the AM67A board via SSH, and runs inference
-using C7xVirtualMachine from the wheel-installed package.
+the inference wheel on the board via SSH, and runs inference using
+C7xVirtualMachine from the wheel-installed package. beagley-ai ships
+its board runtime as a .deb instead; see test_inference_deb.py.
 """
 
 import os
 import platform
 import subprocess
-import tempfile
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 pytestmark = [pytest.mark.quick]
@@ -154,7 +153,8 @@ def _board_reachable(board):
 
 # dsp-cpp is already on sys.path by now -- inserted by the top-level
 # tests/ti-dsp-runtime/conftest.py, which pytest loads before this module.
-from dsp_utils import get_board_hostname  # noqa: E402
+from board_e2e import run_mlp_on_board  # noqa: E402
+from dsp_utils import get_board_hostname, get_current_board  # noqa: E402
 
 _BOARD = get_board_hostname()
 
@@ -176,121 +176,13 @@ class TestInferenceWheelE2E:
     @_skip_no_wheel
     @_skip_no_board
     def test_mlp_inference_via_wheel(self):
-        """Compile MLP on host, run on AM67A using the inference wheel."""
-        import sys
-
-        sys.path.insert(0, str(Path(__file__).parent.parent / "dsp-tests"))
-        sys.path.insert(0, str(Path(__file__).parent.parent / "dsp-cpp"))
-        from dsp_utils import build_dsp_dynmod, compile_for_dsp
-        from model_utils import create_mlp_model
-
-        import tvm
-        from tvm import relax
-
-        # --- Compile on host ---
-        tvm_mod, _, _ = create_mlp_model(input_size=64, hidden_size=32, output_size=8)
-
-        # CPU reference
-        ex = relax.build(tvm_mod, target=tvm.target.Target("llvm"))
-        vm = relax.VirtualMachine(ex, tvm.cpu())
-        np.random.seed(42)
-        inp = np.random.randn(1, 64).astype(np.float32)
-        ref_out = vm["main"](inp)
-        if hasattr(ref_out, "__getitem__") and not hasattr(ref_out, "numpy"):
-            ref_out = ref_out[0]
-        ref = ref_out.numpy()
-
-        # DSP module
-        gen_dir = Path(tempfile.mkdtemp(prefix="wheel_e2e_gen_"))
-        compile_for_dsp(tvm_mod, "c_static_lib -mcpu=c7x -use-cpp-api=1", output_dir=gen_dir)
-        build_dir = Path(tempfile.mkdtemp(prefix="wheel_e2e_build_"))
-        weights = gen_dir / "weights.bin"
-        lib0 = build_dsp_dynmod(
-            generated_dir=gen_dir,
-            build_dir=build_dir,
-            weights_file=weights if weights.exists() else None,
-        )
-
-        # --- Deploy to board ---
+        """Compile MLP on host, run on the board using the inference wheel."""
+        if get_current_board() == "beagley-ai":
+            pytest.skip("beagley-ai's board runtime is the .deb (test_inference_deb.py)")
         wheel = _find_inference_wheel()
-        remote = f"root@{_BOARD}"
-        remote_dir = "/tmp/_wheel_e2e_test"
-
-        subprocess.run(
-            [
-                "ssh",
-                "-o",
-                "StrictHostKeyChecking=no",
-                remote,
-                f"rm -rf {remote_dir} && mkdir -p {remote_dir}",
-            ],
-            check=True,
-            timeout=10,
+        # --no-deps: the board has no internet for PyPI
+        install = (
+            "subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', "
+            "'--force-reinstall', '--no-deps', '{remote_dir}/" + wheel.name + "'], check=True)"
         )
-
-        # SCP artifacts
-        inp_path = gen_dir / "inp.bin"
-        ref_path = gen_dir / "ref.bin"
-        inp_path.write_bytes(np.ascontiguousarray(inp).tobytes())
-        ref_path.write_bytes(np.ascontiguousarray(ref).tobytes())
-
-        for local in [str(lib0), str(inp_path), str(ref_path), str(wheel)]:
-            subprocess.run(
-                ["scp", "-q", local, f"{remote}:{remote_dir}/"],
-                check=True,
-                timeout=120,
-            )
-
-        # --- Run on board ---
-        wheel_name = wheel.name
-        script = f"""
-import subprocess, sys, json
-import numpy as np
-
-# Install inference wheel (--no-deps: board has no internet for PyPI)
-subprocess.run(
-    [sys.executable, '-m', 'pip', 'install', '--quiet', '--force-reinstall',
-     '--no-deps', '{remote_dir}/{wheel_name}'],
-    check=True,
-)
-
-from tvm.contrib.c7x import C7xVirtualMachine
-
-vm = C7xVirtualMachine('{remote_dir}/lib0.out')
-inp = np.frombuffer(open('{remote_dir}/inp.bin','rb').read(), dtype='float32').reshape(1,64)
-ref = np.frombuffer(open('{remote_dir}/ref.bin','rb').read(), dtype='float32').reshape(1,8)
-
-out = vm.run_nocopy(inp)
-max_diff = float(np.max(np.abs(out - ref)))
-cycles = vm.last_cycles
-vm.close()
-
-r = {{'max_diff': max_diff, 'cycles': cycles, 'shape': list(out.shape)}}
-print(json.dumps(r))
-"""
-        import shlex
-
-        result = subprocess.run(
-            ["ssh", "-o", "ConnectTimeout=10", remote, f"python3 -c {shlex.quote(script)}"],
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-
-        assert result.returncode == 0, (
-            f"Remote inference failed (rc={result.returncode}):\n"
-            f"stdout: {result.stdout}\nstderr: {result.stderr}"
-        )
-
-        import json
-
-        for line in reversed(result.stdout.strip().splitlines()):
-            if line.strip().startswith("{"):
-                r = json.loads(line)
-                break
-        else:
-            pytest.fail(f"No JSON output:\nstdout: {result.stdout}\nstderr: {result.stderr}")
-
-        assert r["shape"] == [1, 8], f"Wrong shape: {r['shape']}"
-        assert r["max_diff"] < 1e-3, f"max diff {r['max_diff']:.6f} exceeds 1e-3"
-        assert r["cycles"] > 0, "No cycle count reported"
+        run_mlp_on_board(_BOARD, [wheel], install, "_wheel_e2e_test")

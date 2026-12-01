@@ -60,5 +60,5 @@ jobs:
           name: c7x-wheels
           path: |
             packaging/ti_dsp/staging-x86/dist/*.whl
-            packaging/ti_dsp/staging-arm64/dist/*.whl
+            packaging/ti_dsp/staging-deb/dist/*.deb
           if-no-files-found: error

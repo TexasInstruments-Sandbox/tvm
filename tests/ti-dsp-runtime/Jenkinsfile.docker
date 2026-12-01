@@ -23,8 +23,11 @@
 //   3. Label the node "relax-c7x" (same node the native Jenkinsfile uses)
 //   4. Add the Jenkins build user (sdomcbuild) to the "docker" group on
 //      that node so it can run `docker build`/`docker run` without sudo.
-//      Docker itself is already installed there; this is the only host
-//      prerequisite for this job.
+//      Docker itself is already installed there.
+//   5. Authorize sdomcbuild's SSH public key for root on the beagley-ai
+//      board (/root/.ssh/authorized_keys), and give sdomcbuild an SSH
+//      config entry mapping "beagley-ai" to the board's address. Check
+//      with: sudo -u sdomcbuild ssh -o BatchMode=yes root@beagley-ai true
 //
 // Do not run concurrently with tests/ti-dsp-runtime/Jenkinsfile against
 // BOARD=beagley-ai -- there's no shared lock between the two pipelines yet,
@@ -167,12 +170,12 @@ pipeline {
         http_proxy             = 'http://webproxy.ext.ti.com:80'
         https_proxy            = 'http://webproxy.ext.ti.com:80'
         no_proxy               = 'ti.com,.ti.com,localhost,127.0.0.1'
-        // sdomcbuild's own ~/.ssh already has passwordless root access to
-        // beagley-ai, and ~/.cache/torch and ~/.cache/smollm hold the
-        // pre-cached torchvision weights and SmolLM model -- the same ones
-        // tests/ti-dsp-runtime/Jenkinsfile uses. inDocker() bind-mounts
-        // them read-only into the container. No separate deploy key or
-        // model cache is needed for this job.
+        // sdomcbuild's ~/.ssh (its key, and the config that maps
+        // beagley-ai to the board's address) and its ~/.cache/torch and
+        // ~/.cache/smollm (pre-cached torchvision weights and SmolLM model)
+        // are bind-mounted read-only into the container by inDocker(). The
+        // board's root account must accept that key -- see Jenkins setup
+        // step 5 above; validate_all.sh fails fast if it doesn't.
         HOST_SSH_DIR            = "${HOME}/.ssh"
         HOST_TORCH_CACHE        = "${HOME}/.cache/torch"
         HOST_SMOLLM_CACHE       = "${HOME}/.cache/smollm"
@@ -304,10 +307,11 @@ pipeline {
             stages {
                 stage('Deploy & Health Check') {
                     steps {
-                        // Installs the arm64 wheel on the board, deploys its
-                        // firmware/client and reboots (unless SKIP_DEPLOY),
-                        // then checks c7x_compute status, recovering with a
-                        // remoteproc stop/start and then a reboot.
+                        // Installs the board runtime .deb (firmware, CLI,
+                        // runtime library, Python module) on the board and
+                        // reboots (unless SKIP_DEPLOY), then checks
+                        // c7x_compute status, recovering with a remoteproc
+                        // stop/start and then a reboot.
                         inDocker('bash src/runtime/ti_dsp/validate_all.sh --board beagley-ai --only board' +
                                  (params.SKIP_DEPLOY ? ' --skip-deploy' : ''))
                     }
@@ -435,7 +439,10 @@ sleep 3
     post {
         always {
             junit testResults: 'results/*.xml', allowEmptyResults: true
-            archiveArtifacts artifacts: 'results/**', allowEmptyArchive: true
+            // The packages this build tested: the x86 compile wheel and the
+            // board runtime .deb.
+            archiveArtifacts artifacts: 'results/**, packaging/ti_dsp/staging-x86/dist/*.whl, packaging/ti_dsp/staging-deb/dist/*.deb',
+                             allowEmptyArchive: true
         }
         cleanup {
             script {
