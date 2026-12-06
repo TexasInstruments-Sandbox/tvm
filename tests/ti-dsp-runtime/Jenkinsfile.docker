@@ -221,9 +221,15 @@ pipeline {
             steps {
                 // --wheels is required here: every test stage below runs
                 // against the packaged x86 wheel, not a PYTHONPATH into
-                // this checkout (see validate_all.sh).
+                // this checkout (see validate_all.sh). The x86 wheel step
+                // builds the vendored tvm-ffi wheel, whose build backend
+                // uv fetches from PyPI, so the proxy goes in as for inDocker.
                 sh '''
-                    docker/bash.sh --net=host ${DOCKER_IMAGE} -- \
+                    docker/bash.sh --net=host \
+                        --env http_proxy=${http_proxy} \
+                        --env https_proxy=${https_proxy} \
+                        --env no_proxy=${no_proxy} \
+                        ${DOCKER_IMAGE} -- \
                         bash src/runtime/ti_dsp/build_all.sh --board beagley-ai --wheels
                 '''
             }

@@ -131,8 +131,10 @@ echo "=== Wheels ==="
 # `build` (for `python -m build`) lives in a venv baked into the image
 # at /opt/venv-build -- not created here in the mounted repo, so there's
 # no leftover-venv state to clean up between runs and no risk of it
-# ending up inside the repo checkout, and nothing here needs network
-# access. See docker/Dockerfile.ci_c7x.
+# ending up inside the repo checkout. See docker/Dockerfile.ci_c7x. The
+# x86 wheel step does need network access: it builds the vendored tvm-ffi
+# wheel, whose build requirements uv fetches from PyPI, so a container run
+# behind a proxy needs http_proxy/https_proxy passed in with --env.
 export VIRTUAL_ENV=/opt/venv-build
 export PATH="$VIRTUAL_ENV/bin:$PATH"
 
