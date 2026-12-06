@@ -329,7 +329,7 @@ pipeline {
                         sh '''
                             # Empty build/ and build-ci-c7x/ but keep the
                             # directories: build/ may be a real directory or a
-                            # symlink to build-ci-c7x. The .[!.]* globs catch
+                            # symlink to build-ci-c7x left by older runs. The .[!.]* globs catch
                             # hidden files (.ninja_deps, .ninja_log).
                             rm -rf build/* build/.[!.]* build-ci-c7x/* build-ci-c7x/.[!.]*
                             rm -rf .venv artifacts packaging/ti_dsp/staging*
@@ -432,7 +432,7 @@ pipeline {
                 stage('TVM Core & Wheels') {
                     steps {
                         // One call applies the vendored patches, builds TVM core
-                        // once into build-ci-c7x/ (linked as build/), stages the
+                        // once into build-ci-c7x/, stages the
                         // TIDL tools directory for the x86 wheel, and builds the
                         // x86 and arm64 wheels. --tidl/--mmalib are left to the
                         // script's per-board defaults, as for the firmware.

@@ -212,7 +212,7 @@ With `--firmware`, the files land at these paths on the board (all as `root`):
 | ARM client   | `src/runtime/ti_dsp/firmware/c7x/arm/build<suffix>/`                |
 | x86 wheel    | `packaging/ti_dsp/staging-x86/dist/*.whl`                           |
 | arm64 wheel  | `packaging/ti_dsp/staging-arm64/dist/*.whl`                         |
-| TVM core     | `build-ci-c7x/` (symlinked as `build/` for packaging)             |
+| TVM core     | `build-ci-c7x/` (a native `build/` is left untouched)             |
 
 Each wheel is built for one board, which appears in its version's local label.
 Every wheel is named `ti_tvm`, e.g.
@@ -300,6 +300,5 @@ python tvm_example.py --infer --models yamnet --board am62d
 | `uv not found on PATH`                  | Install uv (section 1.2) and open a new shell.                                            |
 | `pyenv-virtualenv plugin not installed` | Install it (`curl https://pyenv.run \| bash`).                                           |
 | numpy pin fails on Python 3.10            | The environment is not Python 3.12; recreate it with the setup flags.                     |
-| `.../build is a real directory`         | A native TVM build is in `build/`; move it so the script can symlink it.                |
 | `aarch64-none-linux-gnu-g++ not found`  | Set `ARM64_GCC_PATH` or `CROSS_COMPILE`.                                              |
 | Unknown argument `-all`                 | The flag is `--all`.                                                                    |

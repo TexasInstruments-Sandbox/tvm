@@ -11,7 +11,8 @@
 #
 # Prerequisites:
 #   - TVM built (cmake + ninja) with libtvm_runtime.so and libtvm_compiler.so
-#     in $TVM_HOME/build/lib/
+#     in <tvm-build-dir>/lib/ (--tvm-build-dir, default: build, relative to
+#     $TVM_HOME; build_all.sh and build_tvm.sh pass build-ci-c7x)
 #   - DSP runtime built: build_runtime.sh c7x_host && build_runtime.sh c7x
 #   - Firmware built: firmware/c7x/dsp/build.sh && firmware/c7x/arm/build.sh
 #   - TIDL .so built (x86 wheel only, and only when --tidl ON, the default --
@@ -71,6 +72,7 @@ TVM_BOARD=""
 TVM_DDR=""
 TVM_MMALIB=""
 TVM_TIDL_KERNELS=""
+TVM_BUILD_DIR="build"
 while [ $# -gt 0 ]; do
     case "$1" in
         --target) TARGET="$2"; shift 2 ;;
@@ -79,9 +81,15 @@ while [ $# -gt 0 ]; do
         --ddr) TVM_DDR="$2"; shift 2 ;;
         --mmalib) TVM_MMALIB="$2"; shift 2 ;;
         --tidl-kernels) TVM_TIDL_KERNELS="$2"; shift 2 ;;
+        --tvm-build-dir) TVM_BUILD_DIR="$2"; shift 2 ;;
         *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
+
+# TVM core build dir holding lib/libtvm_*.so; relative paths are under
+# $TVM_HOME.
+[[ "$TVM_BUILD_DIR" = /* ]] || TVM_BUILD_DIR="$TVM_HOME/$TVM_BUILD_DIR"
+TVM_LIB_DIR="$TVM_BUILD_DIR/lib"
 
 if [[ "$TARGET" != "x86" && "$TARGET" != "arm64" && "$TARGET" != "deb" ]]; then
     echo "ERROR: --target must be x86, arm64 or deb (got: $TARGET)"
@@ -187,17 +195,18 @@ print(m.group(1))
 build_x86() {
     echo "=== ti_tvm ${BOARD} wheel (x86) ==="
     echo "  TVM_HOME:      $TVM_HOME"
+    echo "  TVM libs:      $TVM_LIB_DIR"
     echo "  TIDL:          $TIDL"
     echo "  $BOARD_DDR_DESC"
     echo ""
 
     # --- Validate ---
-    check_file "$TVM_HOME/build/lib/libtvm_runtime.so" \
-        "Build TVM first: cd build && cmake -G Ninja .. && ninja"
-    check_file "$TVM_HOME/build/lib/libtvm_runtime_extra.so" \
-        "Build TVM first with USE_SORT=ON: cd build && cmake -G Ninja .. && ninja"
-    check_file "$TVM_HOME/build/lib/libtvm_compiler.so" \
-        "Build TVM first: cd build && cmake -G Ninja .. && ninja"
+    check_file "$TVM_LIB_DIR/libtvm_runtime.so" \
+        "Build TVM first: cd $TVM_BUILD_DIR && cmake -G Ninja .. && ninja, or pass --tvm-build-dir"
+    check_file "$TVM_LIB_DIR/libtvm_runtime_extra.so" \
+        "Build TVM first with USE_SORT=ON: cd $TVM_BUILD_DIR && cmake -G Ninja .. && ninja"
+    check_file "$TVM_LIB_DIR/libtvm_compiler.so" \
+        "Build TVM first: cd $TVM_BUILD_DIR && cmake -G Ninja .. && ninja, or pass --tvm-build-dir"
     check_file "$DSP_RT/build-c7x-host/libtvm_dsp_runtime_c7x_host.a" \
         "Build DSP runtime: bash build_runtime.sh c7x_host"
     check_file "$DSP_RT/build-c7x${RUNTIME_SUFFIX}/libtvm_dsp_runtime_c7x.a" \
@@ -256,9 +265,9 @@ build_x86() {
     mkdir -p "$STAGING/tvm/lib"
     for lib in libtvm_runtime.so libtvm_runtime_extra.so libtvm_compiler.so; do
         if [ "$STRIP_LIBS" = "1" ]; then
-            strip --strip-debug -o "$STAGING/tvm/lib/$lib" "$TVM_HOME/build/lib/$lib"
+            strip --strip-debug -o "$STAGING/tvm/lib/$lib" "$TVM_LIB_DIR/$lib"
         else
-            cp "$TVM_HOME/build/lib/$lib" "$STAGING/tvm/lib/"
+            cp "$TVM_LIB_DIR/$lib" "$STAGING/tvm/lib/"
         fi
     done
     

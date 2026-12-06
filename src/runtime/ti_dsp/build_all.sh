@@ -15,10 +15,7 @@
 #
 # --wheels additionally builds the x86 compile wheel and the board runtime
 # package: a .deb for beagley-ai, the arm64 wheel for j722s. Off by
-# default: packaging/ti_dsp/build_wheel.sh predates --board support and
-# hardcodes unsuffixed build/ directory names, so --wheels has to bridge
-# to it via symlinks (see below) -- more moving parts than the plain
-# artifact build, so it's opt-in rather than the default path.
+# default.
 #
 # Board-specific TIDL/MMALIB linkage follows this project's convention:
 # beagley-ai always builds --tidl OFF --mmalib ON (no TIDL subgraph
@@ -144,9 +141,9 @@ export PATH="$VIRTUAL_ENV/bin:$PATH"
 # the same file the builds above used) -- pass through the same board this
 # script just built for, or it silently defaults to j722s/8gb and looks
 # for artifacts in the wrong build-<board>-<ddr>[-tidl-*-mmalib-*] directory.
-# `build/lib/libtvm_{runtime,compiler}.so` is the one path it still expects unsuffixed.
-ln -sfn "$TVM_BUILD_DIR" build
-BOARD_WHEEL_ARGS=(--board "$TVM_BOARD" "${DDR_ARGS[@]}")
+# --tvm-build-dir points it at the libtvm_*.so built above, not whatever a
+# native build left in build/.
+BOARD_WHEEL_ARGS=(--board "$TVM_BOARD" "${DDR_ARGS[@]}" --tvm-build-dir "$TVM_BUILD_DIR")
 WHEEL_TIDL_ARGS=()
 [ "$TVM_BOARD" = "beagley-ai" ] && WHEEL_TIDL_ARGS=(--tidl OFF --mmalib ON)
 

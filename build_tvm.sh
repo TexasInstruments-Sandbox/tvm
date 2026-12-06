@@ -498,17 +498,6 @@ build_firmware() {
 }
 
 # ------------------------------------------------------------------------------
-# packaging/ti_dsp/build_wheel.sh expects an unsuffixed build/libtvm.so. Refuse
-# to replace a real build/ directory (e.g. a native TVM build) -- `ln -sfn`
-# would otherwise create the link inside it and package the wrong libtvm.so.
-link_build_dir() {
-    if [[ -e "${TVM_HOME}/build" && ! -L "${TVM_HOME}/build" ]]; then
-        die "${TVM_HOME}/build is a real directory; move or remove it so it can link to ${TVM_BUILD_DIR}"
-    fi
-    ln -sfn "$TVM_BUILD_DIR" "${TVM_HOME}/build"
-}
-
-# ------------------------------------------------------------------------------
 # The x86 wheel with TIDL bundles python/tvm/data/ti_dsp/tidl, which is staged
 # from the built c7x-mma-tidl tree (stage_tidl_tools.sh); build_wheel.sh stops
 # if it is missing. beagley-ai has no TIDL.
@@ -524,10 +513,9 @@ build_x86_wheel() {
     log "=== Building TVM x86 wheel (model compilation host) ==="
     cd "$TVM_HOME"
     stage_tidl_tools
-    link_build_dir
-    log "  \$ bash packaging/ti_dsp/build_wheel.sh --target x86 --board ${BOARD} ${DDR_ARGS[*]} ${WHEEL_TIDL_ARGS[*]}"
+    log "  \$ bash packaging/ti_dsp/build_wheel.sh --target x86 --board ${BOARD} ${DDR_ARGS[*]} ${WHEEL_TIDL_ARGS[*]} --tvm-build-dir ${TVM_BUILD_DIR}"
     bash packaging/ti_dsp/build_wheel.sh --target x86 \
-        --board "$BOARD" "${DDR_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}"
+        --board "$BOARD" "${DDR_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}" --tvm-build-dir "$TVM_BUILD_DIR"
     log "x86 wheel: $(ls "${TVM_HOME}"/packaging/ti_dsp/staging-x86/dist/*.whl | tail -1)"
     log "Use platform name \"${BOARD}\" when compiling models."
 }
@@ -536,10 +524,9 @@ build_x86_wheel() {
 build_aarch64_wheel() {
     log "=== Building TVM arm64 wheel (on-device inference) ==="
     cd "$TVM_HOME"
-    link_build_dir
-    log "  \$ bash packaging/ti_dsp/build_wheel.sh --target arm64 --board ${BOARD} ${DDR_ARGS[*]} ${WHEEL_TIDL_ARGS[*]}"
+    log "  \$ bash packaging/ti_dsp/build_wheel.sh --target arm64 --board ${BOARD} ${DDR_ARGS[*]} ${WHEEL_TIDL_ARGS[*]} --tvm-build-dir ${TVM_BUILD_DIR}"
     bash packaging/ti_dsp/build_wheel.sh --target arm64 \
-        --board "$BOARD" "${DDR_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}"
+        --board "$BOARD" "${DDR_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}" --tvm-build-dir "$TVM_BUILD_DIR"
     local wheel
     wheel=$(ls "${TVM_HOME}"/packaging/ti_dsp/staging-arm64/dist/*.whl 2>/dev/null | tail -1)
     [[ -n "$wheel" ]] || die "arm64 wheel not found in ${TVM_HOME}/packaging/ti_dsp/staging-arm64/dist"

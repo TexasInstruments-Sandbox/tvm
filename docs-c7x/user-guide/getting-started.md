@@ -31,7 +31,7 @@ first and export their paths (`TI_CGT_C7000_PATH`, `TI_SYSCONFIG_ROOT`,
 - `--board` is required (`j722s`, `beagley-ai` or `am62d`). `--tidl`
   defaults to `ON` (`OFF` on beagley-ai); `--ddr` does not apply to am62d.
   The runtime and firmware must be built with the same `--board`/`--ddr`.
-- TVM core builds into `build-ci-c7x/`, symlinked as `build/` for packaging.
+- TVM core builds into `build-ci-c7x/`, so a native `build/` is left untouched.
 - Outputs: `packaging/ti_dsp/staging-x86/dist/*.whl`
   (`ti_tvm` (x86), installed on the dev host) and
   `packaging/ti_dsp/staging-arm64/dist/*.whl` (`ti_tvm` (aarch64),

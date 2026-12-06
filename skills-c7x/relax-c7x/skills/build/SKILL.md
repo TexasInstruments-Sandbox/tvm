@@ -195,8 +195,9 @@ artifacts live without independently re-deriving the naming scheme.
 `build_all.sh` no longer sources it directly — since the wheel-step fix
 above, it just forwards `--board`/`--ddr`/`--mmalib`/`--tidl` and lets
 each downstream script (`build_wheel.sh` included) resolve its own
-suffixed paths; the symlink-bridging it used to do for `build_wheel.sh`
-(pre-dating that script's own `--board` support) is gone.
+suffixed paths. TVM core's libs are found the same way: `build_all.sh`
+and `build_tvm.sh` pass `--tvm-build-dir build-ci-c7x`, so no `build ->
+build-ci-c7x` symlink is made and a native `build/` is never packaged.
 
 ### After building: validate on hardware
 
