@@ -86,9 +86,12 @@ def test_masked_guard_kept(mode):
 
 def test_c7x_pipeline_drops_guard():
     """The c7x pipeline runs the pass: no equal/not/cast/max function remains."""
+    mod = _import_sdpa("none")
+    # The DSP entry point needs to know how many parameters are runtime inputs.
+    mod["main"] = mod["main"].with_attr("num_input", len(mod["main"].params))
     with tempfile.TemporaryDirectory() as tmp:
         gen = compile_for_dsp(
-            _import_sdpa("none"),
+            mod,
             "c_static_lib -mcpu=c7x -use-cpp-api=1",
             output_dir=Path(tmp),
         )

@@ -5,6 +5,8 @@
   than an unchecked ``((DLTensor*)...)->data[0]`` read.
 - A preserved anylist VM builtin with no compact-form handler must fail with
   an actionable codegen error instead of a cryptic base-class FATAL.
+- A DSP entry point needs the num_input attribute; without it codegen must
+  fail rather than emit a cg_main_dsp that rejects every call.
 """
 
 import os
@@ -84,6 +86,33 @@ def test_unhandled_anylist_builtin_clear_error():
     msg = str(exc_info.value)
     assert "vm.builtin.tuple_getitem" in msg
     assert "no compact-form handler" in msg
+
+
+@I.ir_module
+class NoNumInputModule:
+    @R.function
+    def main(x: R.Tensor((4,), "float32")) -> R.Tensor((4,), "float32"):
+        return R.add(x, R.const(1.0, "float32"))
+
+
+def test_dsp_entry_requires_num_input():
+    """Without num_input, cg_main_dsp would reject every call on the device."""
+    with pytest.raises(ValueError) as exc_info:
+        _build_and_get_source(NoNumInputModule, "c_static_lib -mcpu=c7x -tidl-kernels=0")
+
+    msg = str(exc_info.value)
+    assert "Relax function 'main'" in msg
+    assert "num_input" in msg
+    assert "keep_params_as_input=True" in msg
+
+
+def test_dsp_entry_with_num_input():
+    """With num_input, cg_main_dsp checks and copies that many inputs."""
+    mod = tvm.IRModule({"main": NoNumInputModule["main"].with_attr("num_input", 1)})
+    source = _build_and_get_source(mod, "c_static_lib -mcpu=c7x -tidl-kernels=0")
+
+    assert "num_inputs != 1" in source
+    assert "reg_file[0] = inputs[0];" in source
 
 
 if __name__ == "__main__":

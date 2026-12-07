@@ -23,6 +23,7 @@
  */
 #include "codegen_c_static_lib_wrapper.h"
 
+#include <tvm/ffi/error.h>
 #include <tvm/ffi/extra/module.h>
 #include <cstring>
 
@@ -204,6 +205,19 @@ void WrapperGenerator::EmitDSPWrappers(
 
     std::string wrapper_name = GetWrapperName(func_name, true);
     int reg_file_size = func_info.max_register_index + 1;
+
+    // The wrapper copies num_args inputs into the register file and rejects
+    // any other count. Without num_input it would accept no call at all, a
+    // failure that would only show on the device.
+    if (func_info.num_args < 0) {
+      std::string relax_name = GetWrapperName(func_name, false).substr(std::strlen(kWrapperPrefix));
+      TVM_FFI_THROW(ValueError)
+          << "c_static_lib: Relax function '" << relax_name
+          << "' has no num_input attribute, so the DSP entry point cannot tell how many "
+          << "parameters are runtime inputs. Set it on the function, e.g. "
+          << "R.func_attr({\"num_input\": N}), or import with "
+          << "from_exported_program(..., keep_params_as_input=True).";
+    }
 
     // Emit the wrapper function
     os << "/*!\n";
