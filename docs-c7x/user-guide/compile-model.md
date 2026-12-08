@@ -8,8 +8,8 @@ the native build. For the lower-level route it wraps, and for which one to use,
 see [Compiling a Model](compilation.md).
 
 **Runs on the dev host, not the board.** It needs an x86 host with the TI C7000
-compiler and `cmake`. To run the result on the board, see the [Inference API
-Reference](inference-api.md). For a guided walkthrough, see [Getting
+compiler and `cmake`. To run the result on the board, see [Running a Model on
+the Board](running-on-board.md#running-a-compile_model-artifact). For a guided walkthrough, see [Getting
 Started](getting-started.md#compile_model).
 
 **Prerequisites:**

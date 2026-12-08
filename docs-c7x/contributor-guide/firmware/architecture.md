@@ -11,8 +11,9 @@ in `common/c7x_compute_protocol.h`. Data is transferred through a 512 MB
 shared DDR buffer allocated from a DMA heap carveout. See
 [Firmware Design Deep-Dive](design-deep-dive.md) for the system
 architecture, protocol specification, memory layout, and DLOAD internals.
-For build/deploy/usage instructions, see
-[Deploying Firmware](../../user-guide/deploying-firmware.md).
+For deploying and checking the firmware, see
+[Deploying and Checking the Firmware](../../user-guide/deploying-firmware.md).
+The `c7x_compute` CLI is described [below](#the-c7x_compute-cli).
 
 ## Architecture Notes
 
@@ -57,8 +58,8 @@ serialised), but worth revisiting if that assumption changes.
 Internal design of the ARM-side IPC client (`libc7x_arm_runtime.so`) that
 backs the `C7xVirtualMachine` (Python) / `c7x::Module` (C++) APIs -- see
 [Inference API Reference](../../user-guide/inference-api.md) for the public API
-surface, and [Deploying Firmware](../../user-guide/deploying-firmware.md)
-for build/deploy instructions.
+surface, and [Deploying and Checking the Firmware](../../user-guide/deploying-firmware.md)
+for deploying and checking the firmware.
 
 #### Component layout
 
@@ -241,6 +242,56 @@ c7x_client_dyn_unload(client, handle);
 c7x_client_close(client);
 ```
 
+### The `c7x_compute` CLI
+
+`c7x_compute` is the command-line front end to the client library, installed
+with the runtime library. Only `ping`, `status` and `trace` are for checking a
+board by hand (see [Checking the board](../../user-guide/deploying-firmware.md#checking-the-board));
+the rest support the automated test script (`test/test_dynmod.sh`, see
+[Verifying Your Deployment](../testing/verifying-deployment.md)) and the
+pytest suite. Applications use `C7xVirtualMachine` or `c7x::Module` instead.
+
+| Command | What it does |
+|---------|-------|
+| `ping` | Version + uptime, ~90ms Linux ready time |
+| `status` | Version, uptime, job counts |
+| `trace` | Dump the DSP trace buffer |
+| `load` / `unload` (DLOAD) | ELF parse and relocate against the firmware's exported symbols; unload frees the module and resets pools for back-to-back cycles |
+| `model-load` / `model-unload` | Load or unload a separate weights file |
+| `infer` | `cg_main_dsp` in the loaded module, cycle count returned |
+| `run` | load+infer+unload in a single command, JSON output |
+| `profile` | Like `run`, repeated, with per-layer cycle output |
+| `session-run` | Keep a module loaded and serve inference requests over stdin |
+
+
+### DSP printf output
+
+When a TVM model is compiled with `-profile-layers`, the generated code
+calls `printf` during inference to emit per-layer cycle counts. On the
+DSP, `printf` is redirected to a 64 KB shared memory buffer (the last
+64 KB of the output buffer) via the TI RTS `add_device()` mechanism.
+The host CLI reads and displays this output after each inference
+completes -- no special flags or trace buffer polling required.
+
+```bash
+# From pytest:
+pytest tests/ti-dsp-runtime/dsp-tests/test_clista_dsp.py \
+    -v --dsp-mode=c7x_dload --use-cpp-api --profile-layers
+```
+
+The DSP's DebugP trace buffer (`trace0`) is still available for
+firmware-level debug messages via `c7x_compute trace`.
+
+### DMA-BUF exhaustion
+
+If repeated c7x_compute invocations fail with DMA-BUF errors, the host
+may be leaking DMA-BUF attachments. Ensure:
+1. The host CLI discovers the correct remoteproc index (matching
+   `7e000000.dsp`), not a hardcoded `/dev/remoteproc0`
+2. DMA-BUF is allocated/freed by the host (`c7x_client_open/close`),
+   not by UDMA init/deinit on the DSP.  The DSP-side UDMA driver
+   manages DRU channels, not DMA-BUF CMA allocations.
+
 ### Dynamic Module Loading (DLOAD)
 
 TI's C70 dynamic ELF loader handles relocation and symbol resolution at
@@ -301,5 +352,5 @@ in remoteproc mode.
 ## Related Documentation
 
 - [Firmware Design Deep-Dive](design-deep-dive.md) — System architecture, protocol specification, memory layout, DLOAD internals
-- [Deploying Firmware](../../user-guide/deploying-firmware.md) — Build, deploy, and usage instructions
+- [Deploying and Checking the Firmware](../../user-guide/deploying-firmware.md) — Deploy, check and recover a board
 - [Inference API Reference](../../user-guide/inference-api.md) — Public API surface

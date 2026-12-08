@@ -53,11 +53,12 @@ hardware.
 ## Documentation
 
 - **User Guide**: [Getting Started](user-guide/getting-started.md),
-  [Deploying Firmware](user-guide/deploying-firmware.md),
+  [Deploying and Checking the Firmware](user-guide/deploying-firmware.md),
   [Quantization](user-guide/quantization.md),
   [Compiling a Model](user-guide/compilation.md),
-  [Examples](user-guide/examples.md),
-  [Inference API Reference](user-guide/inference-api.md)
+  [Running a Model on the Board](user-guide/running-on-board.md),
+  [Inference API Reference](user-guide/inference-api.md),
+  [Examples](user-guide/examples.md)
 - **Contributor Guide**: [Architecture Overview](contributor-guide/architecture-overview.md)
   and the Backend/DSP Runtime/Firmware/Testing sections in the nav
 

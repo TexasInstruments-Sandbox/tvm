@@ -74,7 +74,7 @@ target attribute that tunes or extends what codegen does for that CPU.
 |-----------|------|---------|--------------|
 | `mcpu` | String | (unset) | Target CPU: `c66x`, `c7x` (also accepts `arm`-prefixed, `generic`) |
 | `use-cpp-api` | Bool | `true` | Direct C++ calls for VM operations instead of FFI dispatch (~12% faster on DSP). **Required** (not just faster) for `c7x_dload` -- DLOAD needs the C++-API codegen path. |
-| `profile-layers` | Bool | `false` | Per-layer DSP cycle profiling, printed via the shared-memory trace buffer (see [Deploying Firmware](deploying-firmware.md)) |
+| `profile-layers` | Bool | `false` | Per-layer DSP cycle profiling, printed after each inference via a shared-memory buffer (see [DSP printf output](../contributor-guide/firmware/architecture.md#dsp-printf-output)) |
 | `mmalib` | Bool | `false` | Route eligible conv2d/matmul ops to MMALIB kernels (requires `mcpu=c7x`; see [Quantization](quantization.md)) |
 | `tidl-kernels` | Bool | `true` | Firmware has TIDL-backed native kernels available (e.g. `c7x_int8_max_pool_tidl`). **Must be `0`** (`-tidl-kernels=0`) for firmware built `--tidl-kernels OFF`, e.g. BeagleY-AI's -- otherwise codegen emits a call to a symbol the firmware doesn't export, which fails only at DLOAD load time on the board, not at compile time. |
 | `tidl-runtime` | Bool | `false` | Emit `tidl_bridge_init_all()` in `cg_main_dsp`; set automatically when TIDL subgraphs are present. Not used by either example in this repo -- both offload via MMALIB directly, not TIDL subgraphs. |

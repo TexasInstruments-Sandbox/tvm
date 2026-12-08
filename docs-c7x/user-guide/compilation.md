@@ -3,7 +3,8 @@
 Compilation runs on the dev host and turns a model into one of two artifacts:
 
 - **`lib0.out`** (`c7x_dload`): a relocatable C7x ELF for the board, loaded by
-  the firmware's DLOAD and run through the [Inference API](inference-api.md).
+  the firmware's DLOAD and run through the [Inference API](inference-api.md)
+  (see [Running a Model on the Board](running-on-board.md)).
 - **`cg_dsp`** (`c7x_host`): an x86 executable that runs the same generated
   code in TI's C7x host emulation, with no board.
 

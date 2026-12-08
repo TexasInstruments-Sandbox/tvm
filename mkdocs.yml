@@ -37,13 +37,14 @@ nav:
     - Building with build_tvm.sh: user-guide/build-script.md
     - Building and Validating with Docker: user-guide/docker-build.md
     - Setting Up the BeagleY-AI Board: user-guide/beagley-ai-setup.md
-    - Deploying Firmware: user-guide/deploying-firmware.md
+    - Deploying and Checking the Firmware: user-guide/deploying-firmware.md
     - Quantization: user-guide/quantization.md
     - Compiling a Model: user-guide/compilation.md
     - Compiling with compile_model: user-guide/compile-model.md
     - Compiling with relax.build: user-guide/compile-relax-build.md
-    - Examples (YOLO26 & ResNet-18): user-guide/examples.md
+    - Running a Model on the Board: user-guide/running-on-board.md
     - Inference API Reference: user-guide/inference-api.md
+    - Examples (YOLO26 & ResNet-18): user-guide/examples.md
   - Contributor Guide:
     - Architecture Overview: contributor-guide/architecture-overview.md
     - Agentic Development: contributor-guide/agentic-development.md

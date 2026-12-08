@@ -1,210 +1,147 @@
-# Deploying Firmware
+# Deploying and Checking the Firmware
 
-Host-DSP compute service for TI J722S (AM67A, BeagleY-AI) and AM62D that enables Linux applications
-to offload data processing and ML inference to the C7x DSP via RPMessage IPC
-and shared DDR memory. Includes a dynamic module loader (DLOAD) for loading
-and executing TVM-compiled C7x ELF modules at runtime without reflashing
-firmware. See
-[Firmware Architecture](../contributor-guide/firmware/architecture.md) and
-[Firmware Design Deep-Dive](../contributor-guide/firmware/design-deep-dive.md)
-for the system architecture, protocol specification, memory layout, and
-DLOAD internals.
+A compiled `lib0.out` runs inside `c7x_compute`, the firmware on the C7x DSP.
+The firmware loads modules at run time with its dynamic loader (DLOAD), so a
+new model needs no firmware change, and the Arm-side runtime library
+(`libc7x_arm_runtime.so`) talks to it over RPMessage IPC and shared DDR. Both
+have to be on the board, from the same build, before you can run a model. See
+[Firmware Architecture](../contributor-guide/firmware/architecture.md) for how
+the firmware and the Arm client work.
 
-| Feature | Notes |
-|---------|-------|
-| `ping` | Version + uptime, ~90ms Linux ready time |
-| `status` | Version, uptime, job counts |
-| `trace` | Dump the DSP trace buffer |
-| `load` / `unload` (DLOAD) | ELF parse and relocate against the firmware's exported symbols; unload frees the module and resets pools for back-to-back cycles |
-| `model-load` / `model-unload` | Load or unload a separate weights file |
-| `infer` | `cg_main_dsp` in the loaded module, cycle count returned |
-| `run` | load+infer+unload in a single command, JSON output |
-| `profile` | Like `run`, repeated, with per-layer cycle output |
-| `session-run` | Keep a module loaded and serve inference requests over stdin |
+To build the firmware and the Arm client, see [Building with
+`build_tvm.sh`](build-script.md) (any board) or [Building and Validating with
+Docker](docker-build.md) (BeagleY-AI).
 
-!!! note "CLI scope"
-    `c7x_compute` is the test harness's command-line front end, not an
-    end-user API. Application code should use the `C7xVirtualMachine`
-    (Python) or `c7x::Module` (C++) API instead (see
-    [Inference API Reference](inference-api.md)), which link directly against
-    `libc7x_arm_runtime.so`. The C client library underneath them
-    (`c7x_compute_client.h`) is internal; see [Firmware
-    Architecture](../contributor-guide/firmware/architecture.md#c-client-api).
-    Of the commands above, only `ping`, `status`,
-    and `trace` are useful for manually checking a deployment; the rest
-    exist to support the automated test script
-    (`test/test_dynmod.sh` -- see
-    [Verifying Your Deployment](../contributor-guide/testing/verifying-deployment.md))
-    and the pytest suite.
+## Deploying
 
-## Building the DSP Firmware
+How the firmware and the Arm client get onto the board depends on the board:
 
-Build the firmware with [`build_tvm.sh --firmware`](build-script.md), for any
-board, or with [the Docker flow](docker-build.md) for BeagleY-AI.
+| Board | Deploy with |
+| ----- | ----------- |
+| BeagleY-AI | The `tvm-ti-c7x-inference` `.deb`, which installs the firmware, the `c7x_compute` CLI and the runtime library under `/usr`. See [Deploying without the test run](beagley-ai-setup.md#deploying-without-the-test-run) |
+| AM67A, AM62D | `build_tvm.sh --firmware --evm-host <board>`, or the two scripts below. They copy the firmware to `/lib/firmware` and the CLI and runtime library to `/usr/local` |
 
-## Building and Deploying the ARM Host Client
+The firmware lands at `/lib/firmware/j722s-c71_0-fw` (AM67A, BeagleY-AI) or
+`/lib/firmware/am62d-c71_0-fw` (AM62D). Deploying only copies it: **reboot the
+board** so remoteproc loads the new image.
 
-For the `C7xVirtualMachine` (Python) / `c7x::Module` (C++) API reference, see
-[Inference API Reference](inference-api.md). This section covers building and
-deploying `libc7x_arm_runtime.so` (which includes the `c7x_compute` CLI used
-throughout this page) -- see
-[Architecture Overview](../contributor-guide/architecture-overview.md) for
-how this fits into the overall compile/deploy pipeline.
-
-The Arm shared library is cross-compiled for aarch64 on the dev host. `build_tvm.sh
---firmware` builds it along with the firmware; to build it alone, run
-`./build.sh --board <board>` in `src/runtime/ti_dsp/firmware/c7x/arm`.
-
-`--board <j722s|beagley-ai|am62d>` is required (`--ddr <4gb|8gb>` stays
-optional, default per-board; it does not apply to `am62d`): besides build-dir
-naming consistency with `build_runtime.sh` and `dsp/build.sh`, `--board` also
-picks the `deploy` subcommand's default SSH host (`beagley-ai` ->
-`beagley-ai`, `am62d` -> `am62d`, else `am67a`). `CROSS_COMPILE` (default `aarch64-linux-gnu-`) is still
-configurable via an environment variable; there's no `BOARD_HOSTNAME`
-override for the deploy host — add an SSH-config alias if your board is
-reachable under a different name.
-
-Requires `gcc-aarch64-linux-gnu` and `g++-aarch64-linux-gnu` packages
-(on Ubuntu/Debian: `apt install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu`).
-
-See [Verifying Your
-Deployment](../contributor-guide/testing/verifying-deployment.md) for the
-standalone C++ test binary that exercises this API end-to-end against
-live DSP firmware.
-
-## Deployment
-
-!!! note "Board hostname"
-    All deployment commands below are run from the **Linux development host**.
-
-    `--board` is required: the deploy script SSHs into the hostname it maps to
-    (`beagley-ai` -> `beagley-ai`, `am62d` -> `am62d`, else `am67a`) and uses remoteproc to manage
-    the DSP firmware. Add an SSH-config alias if your board answers to a
-    different name.
-
-The deploy script only copies the firmware into `/lib/firmware`
-(`j722s-c71_0-fw`, or `am62d-c71_0-fw` on AM62D); reboot the board so
-remoteproc loads it.
+To deploy a firmware and Arm client you built, from the source tree on the dev
+host:
 
 ```bash
-# Copy the firmware to the board, then reboot it to load
-./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out
-ssh root@beagley-ai reboot
-
-# Deploy with trace buffer dump
-./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out --trace
-
-# Check status
-./deploy-c7x.sh --board beagley-ai --status
-
-# Stop DSP cleanly
-./deploy-c7x.sh --board beagley-ai --stop
-
-# Deploy host CLI to the board
-cd arm && ./build.sh --board beagley-ai deploy
+cd src/runtime/ti_dsp/firmware/c7x
+./deploy-c7x.sh --board <board> dsp/build-<suffix>/c7x_compute.out   # copy the firmware
+(cd arm && ./build.sh --board <board> deploy)                         # copy the CLI and library
+ssh root@<board-host> reboot                                          # load the new firmware
 ```
 
-The deploy script and host CLI both discover hardware by matching the device
-tree address `7e000000.dsp` in sysfs, so they work correctly even if
-remoteproc/rpmsg indices change across reboots.
+`<board>` is `j722s`, `beagley-ai` or `am62d`. The scripts reach the board as
+`root@<board-host>`, where the host comes from `--board`: `beagley-ai` for
+`beagley-ai`, `am62d` for `am62d`, and `am67a` for `j722s`. Add an SSH-config
+alias if your board answers to a different name, or pass `--host <name|ip>`
+to `deploy-c7x.sh`.
 
-Refer to `src/runtime/ti_dsp/validate_all.sh` for an example of using the deploy script.
+!!! note "BeagleY-AI: use the `.deb`"
+    The scripts above are for iterating on firmware from a source build. On a
+    BeagleY-AI board that has the `.deb` installed, they leave a second CLI and
+    library in `/usr/local`, which come first on `PATH` and in the loader's
+    search. Reinstalling the `.deb` removes them.
 
-!!! note "BeagleY-AI: install the package instead"
-    On BeagleY-AI the firmware, CLI and runtime library ship as the
-    `tvm-ti-c7x-inference` `.deb` (see [Setting Up the BeagleY-AI Board](beagley-ai-setup.md#deploying-without-the-test-run)),
-    which installs them under `/usr`. The commands above are for iterating on
-    firmware from a source build; they write to `/lib/firmware` and
-    `/usr/local`. If you use both on one board, the `/usr/local` copies come
-    first on `PATH` and in the loader's search, and reinstalling the `.deb`
-    removes them.
+## Checking the board
 
-## Usage
-
-All commands below are run **on the board** (via SSH or local
-terminal) and require root access (`/dev/mem` and `/dev/rpmsg*`).
+On the board, as root:
 
 ```bash
-# Test connectivity
-c7x_compute ping
-
-# Get service status
-c7x_compute status
-
-# View DSP trace buffer
-c7x_compute trace
+c7x_compute ping      # version and uptime
+c7x_compute status    # version, uptime, and completed/failed job counts
+c7x_compute trace     # the firmware's DebugP trace buffer
 ```
 
-### DSP Printf Output
-
-When a TVM model is compiled with `-profile-layers`, the generated code
-calls `printf` during inference to emit per-layer cycle counts. On the
-DSP, `printf` is redirected to a 64 KB shared memory buffer (the last
-64 KB of the output buffer) via the TI RTS `add_device()` mechanism.
-The host CLI reads and displays this output after each inference
-completes -- no special flags or trace buffer polling required.
+On AM67A and AM62D the CLI is in `/usr/local/bin`, which a non-interactive
+`ssh` shell doesn't search, so give the full path when checking from the dev
+host:
 
 ```bash
-# From pytest:
-pytest tests/ti-dsp-runtime/dsp-tests/test_clista_dsp.py \
-    -v --dsp-mode=c7x_dload --use-cpp-api --profile-layers
+ssh root@beagley-ai c7x_compute ping
+ssh root@am67a /usr/local/bin/c7x_compute ping
 ```
 
-The DSP's DebugP trace buffer (`trace0`) is still available for
-firmware-level debug messages via `c7x_compute trace`.
+A healthy board answers with the firmware's service version, for example
+`Version: 6.0.0`, and an uptime that restarts from zero after each reboot.
+`status` also counts jobs; a growing `Jobs failed` count means models are
+failing on the DSP.
 
-## Testing
-
-See [Verifying Your
-Deployment](../contributor-guide/testing/verifying-deployment.md) for the
-firmware's own hardware test suite (`test/test_dynmod.sh`), and
-[DSP Test Suite](../contributor-guide/testing/dsp-suite.md) for the
-pytest-based suite that automates the full TVM compilation, C7x ELF
-build, firmware deployment, and inference verification pipeline
-(`pytest tests/ti-dsp-runtime/dsp-tests/ -v --dsp-mode=c7x_dload`).
+From the dev host, `./deploy-c7x.sh --board <board> --status` shows the
+remoteproc state, and `--trace` shows the trace buffer (also after a deploy:
+`./deploy-c7x.sh --board <board> <firmware.out> --trace`).
 
 ## Troubleshooting
 
-### "Failed to open /dev/mem"
-Run as root. The shared memory buffers are accessed via `/dev/mem` mmap.
+### "Protocol mismatch: firmware is vX, this client speaks vY"
 
-### "Failed to find rpmsg_ctrl for device 7e000000.dsp"
-1. Check DSP is running: `cat /sys/class/remoteproc/remoteproc*/state`
+The firmware and the Arm client come from different builds. Deploy both from
+the same build (or reinstall the `.deb` on BeagleY-AI) and reboot.
+
+### "Failed to open DMA heap" or "DMA heap alloc failed"
+
+The client allocates its shared buffers from a DMA heap carved out by the
+device tree: `/dev/dma_heap/carveout_vision_apps_shared-memories` on J722S
+boards, `carveout_edgeai_shared-memories` on AM62D. If the heap is missing, the
+board is not booted with the overlay that defines it; on BeagleY-AI, see
+[Enable the vision-apps memory
+map](beagley-ai-setup.md#4-enable-the-vision-apps-memory-map). Run as root.
+
+### "Failed to find remoteproc for 7e000000.dsp"
+
+The C7x remoteproc is not there or not running.
+
+1. Check the DSP is running: `cat /sys/class/remoteproc/remoteproc*/state`
 2. Find which remoteproc is the C7x: `ls -l /sys/class/remoteproc/remoteproc*/device | grep 7e000000`
-3. Check rpmsg channel exists: `ls /sys/class/rpmsg/rpmsg_ctrl*`
-4. The host CLI scans all `/sys/class/rpmsg/rpmsg_ctrlN/device` paths looking for `7e000000.dsp` in the resolved symlink.
+3. Check that the RPMessage channel exists: `ls /sys/class/rpmsg/rpmsg_ctrl*`
+
+`dmesg` showing `Direct firmware load ... failed with error -2` means the
+firmware file is missing from `/lib/firmware`; deploy it and reboot.
 
 ### "Response timeout"
-1. Check DSP trace: `c7x_compute trace` or `cat /sys/kernel/debug/remoteproc/remoteproc*/trace0`
-2. Verify DSP shows "Service loop started, endpoint 20"
-3. Verify DSP shows "Announced rpmsg_chrdev"
+
+The firmware stopped answering.
+
+1. Check the DSP trace: `c7x_compute trace`, or `cat /sys/kernel/debug/remoteproc/remoteproc*/trace0`
+2. It should show "Service loop started, endpoint 20" and "Announced rpmsg_chrdev"
+
+A model whose code crashes the DSP also ends in a timeout; see the next entry.
+
+### A model fails to load, or the DSP stops during inference
+
+The module calls a function the firmware doesn't export. DLOAD does not reject
+an unresolved call: the DSP jumps to address 0 at inference and stops, so the
+call times out. The usual cause is a model compiled for TIDL's standalone
+kernels running on firmware built without them, the BeagleY-AI default.
+Compile with `-tidl-kernels=0` (`compile_model` does by default; see [Firmware
+manifest check](compile-model.md#firmware-manifest-check)), or deploy firmware
+built with the kernels.
+
+`c7x_compute trace | grep DLOAD` shows load errors.
 
 ### "remoteproc stop" times out
-The firmware must send `SHUTDOWN_ACK` before tearing down IPC. If using old
-firmware that doesn't handle shutdown, a reboot is required. Deploy the
-latest firmware which handles clean shutdown.
 
-### Dynamic module load fails
-1. Check trace for DLOAD errors: `c7x_compute trace | grep DLOAD`
-2. Verify module was built with DLOAD-compatible flags (relocatable ELF, exported `cg_main_dsp`)
-3. Check that module's imported symbols are in the firmware's export table
-   (see [Firmware Architecture -- Dynamic Module Loading
-   (DLOAD)](../contributor-guide/firmware/architecture.md#dynamic-module-loading-dload)
-   for the current count)
+The firmware must send `SHUTDOWN_ACK` before remoteproc tears down IPC, and
+firmware older than the clean-shutdown support doesn't. Reboot, and deploy
+current firmware.
 
-### DMA-BUF exhaustion
-If repeated c7x_compute invocations fail with DMA-BUF errors, the host
-may be leaking DMA-BUF attachments. Ensure:
-1. The host CLI discovers the correct remoteproc index (matching
-   `7e000000.dsp`), not a hardcoded `/dev/remoteproc0`
-2. DMA-BUF is allocated/freed by the host (`c7x_client_open/close`),
-   not by UDMA init/deinit on the DSP.  The DSP-side UDMA driver
-   manages DRU channels, not DMA-BUF CMA allocations.
+### Repeated runs fail with DMA-BUF errors
 
-### Recovery
+Reboot the board. If it keeps happening, the client is leaking DMA-BUF
+attachments; see [Firmware
+Architecture](../contributor-guide/firmware/architecture.md#per-buffer-dmabufs).
 
-If the C7x becomes unresponsive:
+## Recovery
 
-1. **Remoteproc restart**: `./deploy-c7x.sh --board beagley-ai --stop && ./deploy-c7x.sh --board beagley-ai --start`
-2. **Reboot board**: `ssh root@beagley-ai reboot`
+If the C7x stops responding:
+
+1. **Restart the DSP**: `./deploy-c7x.sh --board <board> --stop && ./deploy-c7x.sh --board <board> --start`
+2. **Reboot the board**: `ssh root@<board-host> reboot`
 3. **Power cycle** the board.
+
+Never run two inference sessions against the same board at once; that can
+exhaust the DMA-BUFs and hang the firmware until a reboot.

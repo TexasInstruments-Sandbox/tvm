@@ -375,8 +375,9 @@ the `tvm` repo rather than a local copy.
 ### Running on AM67A Hardware
 
 The C7x firmware and host CLI are in `src/runtime/ti_dsp/firmware/c7x/`.
-See [Deploying Firmware](../../user-guide/deploying-firmware.md) for
-build, deploy, and usage instructions, and
+See [Deploying and Checking the Firmware](../../user-guide/deploying-firmware.md)
+for deploying and checking it, [Firmware Architecture](../firmware/architecture.md)
+for the CLI, and
 [Firmware Design Deep-Dive](../firmware/design-deep-dive.md) for
 architecture and DLOAD internals.
 

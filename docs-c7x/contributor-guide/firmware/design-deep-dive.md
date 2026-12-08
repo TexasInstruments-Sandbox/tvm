@@ -15,9 +15,9 @@ The firmware's dynamic loader (DLOAD) loads this ELF at runtime, resolves
 symbols against the firmware's export table, and makes the model's entry
 point callable via an INFER command from the host.
 
-For build instructions, deployment, CLI usage, and troubleshooting, see
-[Deploying Firmware](../../user-guide/deploying-firmware.md) and
-[Firmware Architecture](architecture.md).
+For deployment and troubleshooting, see [Deploying and Checking the
+Firmware](../../user-guide/deploying-firmware.md); for the CLI, see [Firmware
+Architecture](architecture.md#the-c7x_compute-cli).
 
 ---
 

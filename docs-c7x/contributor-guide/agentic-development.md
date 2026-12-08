@@ -24,7 +24,7 @@ The skills live in `skills-c7x/relax-c7x/skills/`:
 
 | Skill | Covers | Related pages |
 |-------|--------|---------------|
-| `build` | TVM core, DSP runtime, firmware, ARM client and DLOAD builds; SDK paths and `--board`/`--ddr`; build failures | [Getting Started](../user-guide/getting-started.md), [Deploying Firmware](../user-guide/deploying-firmware.md) |
+| `build` | TVM core, DSP runtime, firmware, ARM client and DLOAD builds; SDK paths and `--board`/`--ddr`; build failures | [Getting Started](../user-guide/getting-started.md), [Deploying and Checking the Firmware](../user-guide/deploying-firmware.md) |
 | `cstatic` | The `c_static_lib` backend: code generation, target options, weight serialization, pipeline pass order | [C Static Lib Backend](backend/c-static-lib.md), [CodeGenCStaticLib Internals](backend/codegen-cstatic.md) |
 | `dsp-runtime` | The DSP runtime library: Model API, memory pools, allocator, KV cache | [Runtime Internals](dsp-runtime/internals.md) |
 | `firmware` | `c7x_compute`: DLOAD, IPC, DMA, memory layout, deployment | [Firmware Architecture](firmware/architecture.md), [Firmware Design Deep-Dive](firmware/design-deep-dive.md) |

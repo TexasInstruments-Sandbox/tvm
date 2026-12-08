@@ -27,7 +27,7 @@ which the Docker image already contains.
 
 A BeagleY-AI board needs a one-time setup first, whichever path you use; see
 [Setting Up the BeagleY-AI Board](beagley-ai-setup.md). AM67A and AM62D EVMs
-run TI's Processor SDK Linux; see [Deploying Firmware](deploying-firmware.md).
+run TI's Processor SDK Linux; see [Deploying and Checking the Firmware](deploying-firmware.md).
 
 
 ## Build with `build_tvm.sh`
@@ -112,21 +112,15 @@ The full flow, including the proxy, SSH and cache mounts left out above, is in
 
 ## Confirming the Board Is Alive
 
-`validate_all.sh` checks the board's health itself. After a deploy by hand
-(the BeagleY-AI `.deb`, `build_tvm.sh --evm-host`, or `deploy-c7x.sh` and
-`arm/build.sh deploy`), check that the firmware came up before running a
-model:
+`validate_all.sh` checks the board's health itself. After a deploy by hand,
+check that the firmware came up before running a model:
 
 ```bash
 ssh root@beagley-ai c7x_compute ping   # or: status
-# AM67A and AM62D EVMs: c7x_compute is in /usr/local/bin, off the ssh PATH
-ssh root@am67a /usr/local/bin/c7x_compute ping
 ```
 
-For the firmware's own hardware regression suite and a C++ API smoke
-test against live firmware, see [Verifying Your
-Deployment](../contributor-guide/testing/verifying-deployment.md) in the
-contributor guide.
+[Checking the board](deploying-firmware.md#checking-the-board) covers the
+AM67A and AM62D path, what a healthy answer looks like, and troubleshooting.
 
 ## Compile and Run a Model
 
@@ -201,9 +195,10 @@ ResNet-18 classification with the C++ API.
 See `tests/ti-dsp-runtime/dsp-cpp/dsp_utils.py` in the source tree for
 the lower-level build and deploy pipeline used by all pytest tests.
 
-See [Deploying Firmware](deploying-firmware.md) for building/deploying
-`libc7x_arm_runtime.so` and the firmware itself, including
-troubleshooting and recovery procedures.
+See [Running a Model on the Board](running-on-board.md) for running the
+compiled module, and [Deploying and Checking the
+Firmware](deploying-firmware.md) for getting the firmware and
+`libc7x_arm_runtime.so` onto the board, troubleshooting and recovery.
 
 ## MMALIB Offloading
 
@@ -317,7 +312,7 @@ as `tidl_tools_dir`.
 **Firmware.** A TIDL `lib0.out` calls into the TIDL runtime built into the
 `c7x_compute` firmware. Install the firmware from the same release as the
 wheel; the Arm client refuses firmware with a different major service version
-(`c7x_compute status` prints it). See [Deploying Firmware](deploying-firmware.md).
+(`c7x_compute status` prints it). See [Deploying and Checking the Firmware](deploying-firmware.md).
 
 See [TIDL Integration](../contributor-guide/backend/tidl-integration.md) for
 the supported ops, the full configuration, and how the tools directory is built.
@@ -332,5 +327,5 @@ the supported ops, the full configuration, and how the tools directory is built.
 
 The board selects the SDK, the firmware's memory map and which kernels the
 firmware links, so the runtime, the firmware and every compiled model must use
-the same `--board`. See [Deploying Firmware](deploying-firmware.md) for the
+the same `--board`. See [Deploying and Checking the Firmware](deploying-firmware.md) for the
 per-board firmware details.

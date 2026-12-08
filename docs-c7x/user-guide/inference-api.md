@@ -5,7 +5,8 @@ It uses the same call syntax as `relax.VirtualMachine`, in both Python and
 C++, and routes inference to the DSP via the `c7x_compute` IPC service.
 
 The C++ API is a direct mirror of the Python one, so this single document
-covers both.
+covers both. For which to use, and how a compiled model gets to the board, see
+[Running a Model on the Board](running-on-board.md).
 
 **Runs on the board, not the dev host.** Both APIs talk to the DSP over the
 board's local rpmsg IPC channel, so your Python/C++ process must run on the
@@ -21,7 +22,7 @@ run inference.
   (see [Setting Up the BeagleY-AI Board](beagley-ai-setup.md#deploying-without-the-test-run)),
   the `ti_tvm` (aarch64) wheel on AM67A and AM62D (see [Building with
   `build_tvm.sh`](build-script.md)), or the native cross-compile/scp flow in
-  [Deploying Firmware](deploying-firmware.md). [Locating Library and Header
+  [Deploying and Checking the Firmware](deploying-firmware.md). [Locating Library and Header
   Paths](#locating-library-and-header-paths) below covers resolving where
   either flow put the `.so`/header, for building your own application
   against these APIs.
@@ -237,11 +238,11 @@ yourself (e.g. `memcpy(my_buf, out.dl.data, out.data_size)` in C++, or use
 ## Locating Library and Header Paths
 
 `libc7x_arm_runtime.so` and `c7x_runtime.h` (used by both APIs above) are
-built and deployed to the board by [Getting Started](getting-started.md)'s
-package-based flow, or natively by [Deploying Firmware](deploying-firmware.md)
-(`arm/build.sh deploy`, i.e. cross-compile + scp + `ldconfig`) -- see
-[Deploying Firmware -- Testing](deploying-firmware.md#testing) for how to
-confirm either deploy actually works before building against it. This
+installed on the board by the BeagleY-AI `.deb`, the `ti_tvm` (aarch64)
+wheel, or a native deploy (`arm/build.sh deploy`, i.e. cross-compile + scp +
+`ldconfig`) -- see [Deploying and Checking the
+Firmware](deploying-firmware.md#checking-the-board) for how to confirm a
+deploy works before building against it. This
 section is only about resolving *where those files ended up* afterwards,
 for building your own application against the API -- not about the
 build/deploy step itself.
