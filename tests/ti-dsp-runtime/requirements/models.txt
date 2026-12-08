@@ -1,0 +1,7 @@
+# Model packages that depend on torch. Install after torch.txt, so they reuse
+# the CPU torch instead of pulling a CUDA build from PyPI (see README.md).
+
+# Pinned: 8.4.115's export path emits a relax.cumsum VMTIRCodeGen can't
+# lower for yolov8n/yolov8s/yolo26n (and a bare Relax.Constant-in-primfunc
+# for yolov5n) -- 8.4.14 doesn't hit either. Re-verify before bumping.
+ultralytics==8.4.14

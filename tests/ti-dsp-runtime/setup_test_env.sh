@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Python venv + test dependency setup for the TI DSP test suite. Extracted
-# from tests/ti-dsp-runtime/Jenkinsfile's "Python Setup" stage so the
-# docker-based validate flow (src/runtime/ti_dsp/validate_all.sh) and that
-# native stage install the exact same pinned versions -- this project has
-# already been bitten once by numpy version drift between two
-# separately-maintained install paths.
+# Python venv + test dependency setup for the TI DSP test suite, used by the
+# docker-based validate flow (src/runtime/ti_dsp/validate_all.sh). The native
+# Jenkins job's "Python Setup" stage runs build_tvm.sh --setup-venv instead.
+# Both install tests/ti-dsp-runtime/requirements/, so the two get the exact
+# same pinned versions -- this project has already been bitten once by numpy
+# version drift between two separately-maintained install paths.
 #
 # Meant to be `source`d (it needs to leave VIRTUAL_ENV/PATH set in the
 # calling shell for a subsequent pytest invocation), but running it
@@ -53,22 +53,13 @@ test -d "${VENV_DIR}" || uv venv "${VENV_DIR}"
 export VIRTUAL_ENV="$(cd "${VENV_DIR}" && pwd)"
 export PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
-# Pinned: transformers 5.18.0 records tensor.to(device) as aten.to.device in
-# exported graphs (handled by the PyTorch frontend); pinning keeps the exported
-# graph from changing between builds. Re-verify SmolLM export before bumping.
-# pytest/pytest-isolate pinned together: pytest 9.2.0 removed
-# _pytest.warnings.apply_warning_filters, which pytest-isolate (through
-# 0.0.17) still calls, so every --isolate test errors.
-uv pip install "numpy==2.5.1" "pytest==9.1.1" "pytest-isolate==0.0.17" scipy psutil ml_dtypes build pandas tqdm seaborn "transformers==5.18.0"
-uv pip install "torch>=2.5,<2.11" "torchvision>=0.20,<0.26" --extra-index-url https://download.pytorch.org/whl/cpu
-uv pip install "torchao==0.16.0" --extra-index-url https://download.pytorch.org/whl/cpu
-# Pinned: 8.4.115's export path emits a relax.cumsum VMTIRCodeGen can't
-# lower for yolov8n/yolov8s/yolo26n (and a bare Relax.Constant-in-primfunc
-# for yolov5n) -- 8.4.14 doesn't hit either. Re-verify before bumping.
-uv pip install "ultralytics==8.4.14"
-# audio/quartznet_c7x.py reads LibriSpeech's parquet file and decodes its
-# FLAC audio (soundfile's wheel bundles libsndfile).
-uv pip install pyarrow soundfile
+# The pins and why each is pinned are in tests/ti-dsp-runtime/requirements/.
+# build_tvm.sh --setup-venv installs the same files in the same order, which
+# matters (see requirements/README.md).
+REQ_DIR="tests/ti-dsp-runtime/requirements"
+uv pip install -r "${REQ_DIR}/base.txt"
+uv pip install -r "${REQ_DIR}/torch.txt"
+uv pip install -r "${REQ_DIR}/models.txt"
 # 3rdparty/tvm-ffi carries a local device-mapping patch (adds
 # c_static_lib -> kDLCPU in device.pxi). build_all.sh applies it via
 # patches/apply.sh, but this script is also run standalone, so apply it

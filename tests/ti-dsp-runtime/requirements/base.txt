@@ -1,0 +1,36 @@
+# Build and test dependencies for the TI DSP suites, installed by
+# build_tvm.sh --setup-venv/--setup-pyenv and tests/ti-dsp-runtime/setup_test_env.sh.
+# Install this file first, then torch.txt, then models.txt; see README.md.
+
+# Pinned: numpy is installed before torch so it resolves from PyPI, not from
+# the PyTorch index in torch.txt.
+numpy==2.5.1
+
+# pytest and pytest-isolate pinned together: pytest 9.2.0 removed
+# _pytest.warnings.apply_warning_filters, which pytest-isolate (through
+# 0.0.17) still calls, so every --isolate test errors.
+pytest==9.1.1
+pytest-isolate==0.0.17
+
+# Pinned: transformers 5.18.0 records tensor.to(device) as aten.to.device in
+# exported graphs (handled by the PyTorch frontend); pinning keeps the exported
+# graph from changing between builds. Re-verify SmolLM export before bumping.
+transformers==5.18.0
+
+scipy
+psutil
+ml_dtypes
+pandas
+tqdm
+seaborn
+
+# python -m build, for the wheel steps.
+build
+
+# compile_model loads ONNX models; the wheel tests exercise it.
+onnx
+
+# audio/quartznet_c7x.py reads LibriSpeech's parquet file and decodes its FLAC
+# audio (soundfile's wheel bundles libsndfile).
+pyarrow
+soundfile

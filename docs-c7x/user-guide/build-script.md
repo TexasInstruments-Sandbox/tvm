@@ -29,8 +29,9 @@ sudo apt-get install -y build-essential cmake ninja-build pkg-config git curl \
 ### 1.2 Python environment tooling
 
 The wheel steps run `python -m build`, and the TVM Python tests need the pinned
-packages (numpy, torch, transformers, ultralytics, ...). The script can create
-and populate an environment for you (section 2.2), using either **uv** or
+packages (numpy, torch, transformers, ultralytics, ...), listed in
+`tests/ti-dsp-runtime/requirements/`. The script can create and populate an
+environment for you (section 2.2), using either **uv** or
 **pyenv + pyenv-virtualenv**. Install only the one you choose. `uv` is needed
 in both cases, because it does the package installs.
 
@@ -116,7 +117,13 @@ with a `MISSING:` list if not.
 ### 2.2 Python environment setup
 
 Pick one. The setup runs first, then continues with any build steps you list.
-The two flags are mutually exclusive and install the same pinned dependencies.
+The two flags are mutually exclusive. Both install
+`tests/ti-dsp-runtime/requirements/`, the same packages
+`tests/ti-dsp-runtime/setup_test_env.sh` installs for the Docker validation
+run, so the environment can also run the test suites. To run them from the
+source tree rather than against the installed wheel, also install the patched
+`tvm-ffi` (`bash patches/apply.sh && uv pip install -e 3rdparty/tvm-ffi`), as
+`setup_test_env.sh` does.
 
 | Flag | Purpose | Default |
 | --- | --- | --- |

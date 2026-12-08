@@ -1,0 +1,6 @@
+# PyTorch, CPU builds only. Install after base.txt (see README.md).
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch>=2.5,<2.11
+torchvision>=0.20,<0.26
+torchao==0.16.0

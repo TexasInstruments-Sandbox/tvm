@@ -155,15 +155,12 @@ export TVM_HOME
 install_python_deps() {
     command -v uv >/dev/null 2>&1 || die "uv not found on PATH (needed to install packages)"
     log "=== Installing Python dependencies into ${VIRTUAL_ENV} ==="
-    uv pip install "numpy==2.5.1" "pytest==9.1.1" "pytest-isolate==0.0.17" \
-        scipy psutil ml_dtypes build pandas tqdm seaborn "transformers==5.18.0" onnx
-    uv pip install "torch>=2.5,<2.11" "torchvision>=0.20,<0.26" \
-        --extra-index-url https://download.pytorch.org/whl/cpu
-    uv pip install "torchao==0.16.0" --extra-index-url https://download.pytorch.org/whl/cpu
-    uv pip install "ultralytics==8.4.14"
-    # audio/quartznet_c7x.py reads LibriSpeech's parquet file and decodes its
-    # FLAC audio.
-    uv pip install pyarrow soundfile
+    # The same files and order as tests/ti-dsp-runtime/setup_test_env.sh; the
+    # order matters (see tests/ti-dsp-runtime/requirements/README.md).
+    local req="${TVM_HOME}/tests/ti-dsp-runtime/requirements"
+    uv pip install -r "${req}/base.txt"
+    uv pip install -r "${req}/torch.txt"
+    uv pip install -r "${req}/models.txt"
 }
 
 # Exports only affect this script (and the build steps after it in the same
