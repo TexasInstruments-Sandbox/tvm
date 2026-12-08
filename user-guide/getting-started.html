@@ -12,7 +12,7 @@
         <link rel="prev" href="../index.html">
       
       
-        <link rel="next" href="deploying-firmware.html">
+        <link rel="next" href="build-script.html">
       
       
         
@@ -434,10 +434,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#choose-a-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        Choose a path
       
     </span>
   </a>
@@ -445,22 +445,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#dependencies" class="md-nav__link">
+  <a href="#build-with-build_tvmsh" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dependencies
+        Build with build_tvm.sh
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Dependencies">
+    <nav class="md-nav" aria-label="Build with build_tvm.sh">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#installing-without-docker" class="md-nav__link">
+  <a href="#compile-and-run-yamnet" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Installing without Docker
+        Compile and run YAMNet
       
     </span>
   </a>
@@ -473,10 +473,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docker-recommended-self-contained-build-environment" class="md-nav__link">
+  <a href="#build-with-docker" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker (recommended self-contained build environment)
+        Build with Docker
       
     </span>
   </a>
@@ -502,6 +502,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Compile and Run a Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compile_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compile_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#further-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -544,10 +572,105 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#supported-boards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported boards
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -567,7 +690,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -623,7 +746,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -652,34 +887,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -1530,10 +1737,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#choose-a-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        Choose a path
       
     </span>
   </a>
@@ -1541,22 +1748,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#dependencies" class="md-nav__link">
+  <a href="#build-with-build_tvmsh" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dependencies
+        Build with build_tvm.sh
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Dependencies">
+    <nav class="md-nav" aria-label="Build with build_tvm.sh">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#installing-without-docker" class="md-nav__link">
+  <a href="#compile-and-run-yamnet" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Installing without Docker
+        Compile and run YAMNet
       
     </span>
   </a>
@@ -1569,10 +1776,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#docker-recommended-self-contained-build-environment" class="md-nav__link">
+  <a href="#build-with-docker" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Docker (recommended self-contained build environment)
+        Build with Docker
       
     </span>
   </a>
@@ -1598,6 +1805,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Compile and Run a Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compile_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compile_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#further-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Further examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1640,6 +1875,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#supported-boards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported boards
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1658,185 +1904,188 @@
 
 
 <h1 id="getting-started">Getting Started</h1>
-<h2 id="overview">Overview</h2>
-<p>Getting a model running on a real BeagleY-AI board is five steps, but
-only three commands -- <code>validate_all.sh</code> bundles the deploy, the two
-runnable examples, and an optional hardware test suite into one
-invocation:</p>
-<pre class="mermaid"><code>flowchart TD
-    A(["1: docker build&lt;br/&gt;build the ci_c7x image"]) --&gt; B["2: build_all.sh --wheels&lt;br/&gt;compile TVM + DSP runtime + firmware;&lt;br/&gt;package the x86 compile wheel +&lt;br/&gt;arm64 inference wheel"]
-    B --&gt; C["3: validate_all.sh&lt;br/&gt;install the x86 wheel on the host,&lt;br/&gt;install + deploy the arm64 wheel&lt;br/&gt;on the board, reboot"]
-    C --&gt; D["4: run the 2 examples&lt;br/&gt;YOLO26 detection, ResNet-18 classification"]
-    C -. optional .-&gt; E(["5: quantized MMALIB test suite"])</code></pre>
-<ol>
-<li><strong>Build the image</strong> -- <code>docker build ... -f docker/Dockerfile.ci_c7x</code>
-   bakes in the TI CGT C7000 compiler, PSDK RTOS, and the aarch64
-   cross-compiler, so none of that needs installing on the host.</li>
-<li><strong>Build the wheels</strong> -- <code>build_all.sh --board beagley-ai --wheels</code>
-   compiles TVM core, the DSP runtime, firmware, and the ARM client,
-   then packages two wheels: <code>tvm-ti-c7x-compile</code> (x86, compiles and
-   quantizes models on the dev host) and <code>tvm-ti-c7x-inference</code>
-   (arm64, deployed to the board).</li>
-<li><strong>Deploy</strong> -- <code>validate_all.sh --board beagley-ai</code> installs the x86
-   wheel into the host/container venv, then installs the arm64 wheel
-   directly on the board and runs its bundled
-   <code>python3 -m tvm.data.ti_dsp.deploy</code> helper, which copies the
-   wheel's bundled firmware image, ARM CLI, and runtime library onto
-   the board and reboots so remoteproc autostart picks up the new
-   firmware.</li>
-<li><strong>Run the 2 examples</strong> -- the same <code>validate_all.sh</code> invocation then
-   runs <code>run_yolo26_detection.py</code> and <code>run_resnet18_classification.py</code>
-   end to end (quantize, compile, deploy, infer) against the board.</li>
-<li><strong>Optional: quantized MMALIB test suite</strong> -- <code>validate_all.sh</code> also
-   runs the quantized MMALIB pytest suite against real hardware; this
-   is supplementary regression coverage, not required to get a model
-   running.</li>
-</ol>
-<p><code>--x86-wheel &lt;path&gt;</code> / <code>--arm64-wheel &lt;path&gt;</code> on <code>validate_all.sh</code>
-each accept an exact <code>.whl</code> file or a directory to glob, so a wheel
-pair you didn't build locally -- e.g. downloaded from the
-<code>c7x-build-wheels.yml</code> GitHub Actions nightly artifact -- can be
-deployed and validated against real hardware without a local
-<code>build_all.sh</code> run first.</p>
-<h2 id="dependencies">Dependencies</h2>
-<p>The Docker image below installs all of these. If you build outside it,
-<code>TI_CGT_C7000_PATH</code> must point at the compiler installation; the build
-scripts and CMake files stop with an error when it is unset and do not
-search for one.</p>
+<p>This page takes you from a source checkout to a model running on the C7x:
+build the compiler and the board software, set up a board, and compile and
+run a model. Three boards are supported, all with Arm cores and a C7x DSP
+(see <a href="#supported-boards">Supported boards</a>):</p>
+<ul>
+<li><strong>AM67A / J722S EVM</strong> (<code>j722s</code>): TIDL and MMALIB offload.</li>
+<li><strong>BeagleY-AI</strong> (<code>beagley-ai</code>): the same J722S SoC with 4 GB of DDR;
+  MMALIB offload only.</li>
+<li><strong>AM62D EVM</strong> (<code>am62d</code>): a C7504 core; TIDL and MMALIB offload.</li>
+</ul>
+<h2 id="choose-a-path">Choose a path</h2>
+<p>There are two ways to build, and they produce the same wheels, firmware and
+compiler. Pick by what you want to do:</p>
 <table>
 <thead>
 <tr>
-<th>Dependency</th>
-<th>Version</th>
-<th>Where to get it</th>
+<th>Path</th>
+<th>Use it for</th>
+<th>Boards</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>TI C7000 code generation tools (<code>cl7x</code>)</td>
-<td>6.2.1.LTS</td>
-<td><a href="https://www.ti.com/tool/C7000-CGT">https://www.ti.com/tool/C7000-CGT</a></td>
+<td><a href="#build-with-build_tvmsh"><code>build_tvm.sh</code> + <code>compile_model</code></a></td>
+<td>Day-to-day development: build one board's pieces, compile your own ONNX model, run it</td>
+<td><code>j722s</code>, <code>beagley-ai</code>, <code>am62d</code></td>
 </tr>
 <tr>
-<td>TI SysConfig</td>
-<td>1.28 (the 11.02 MCU+ SDK needs at least 1.26.2)</td>
-<td>pinned in <code>docker/Dockerfile.ci_c7x</code></td>
-</tr>
-<tr>
-<td>TI Processor SDK RTOS (J722S)</td>
-<td>11.02.01.03 for BeagleY-AI, 11.00.00.06 for <code>j722s-evm</code></td>
-<td>pinned in <code>docker/Dockerfile.ci_c7x</code> and <code>tests/ti-dsp-runtime/Jenkinsfile</code></td>
+<td><a href="docker-build.html">Docker + <code>build_all.sh</code> + <code>validate_all.sh</code></a></td>
+<td>A clean, self-contained build and a full hardware validation run</td>
+<td><code>beagley-ai</code> in Docker; <code>j722s</code> natively. <code>validate_all.sh</code> does not support <code>am62d</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="installing-without-docker">Installing without Docker</h3>
-<p>The Docker image is the tested path. To set up a host directly, install
-the following; <code>docker/Dockerfile.ci_c7x</code> is the source of truth for the
-system packages and <code>tests/ti-dsp-runtime/setup_test_env.sh</code> for the Python
-environment, so check them if this list and a build disagree. The image is
-based on Ubuntu 24.04; other distributions have not been tried.</p>
-<p>System packages (Ubuntu 24.04 names):</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--no-install-recommends<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>adduser<span class="w"> </span>apt-transport-https<span class="w"> </span>ca-certificates<span class="w"> </span>ccache<span class="w"> </span>cmake<span class="w"> </span>curl<span class="w"> </span>g++<span class="w"> </span>gdb<span class="w"> </span>git<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>graphviz<span class="w"> </span>libcurl4-openssl-dev<span class="w"> </span>libgl1<span class="w"> </span>libglib2.0-0<span class="w"> </span>libopenblas-dev<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>libssl-dev<span class="w"> </span>libtinfo-dev<span class="w"> </span>libz-dev<span class="w"> </span>llvm-18-dev<span class="w"> </span>make<span class="w"> </span>ninja-build<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>openssh-client<span class="w"> </span>parallel<span class="w"> </span>pkg-config<span class="w"> </span>python3-dev<span class="w"> </span>sudo<span class="w"> </span>unzip<span class="w"> </span>wget<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>g++-aarch64-linux-gnu<span class="w"> </span>gcc-aarch64-linux-gnu
+<p>If you only want to see a model run on a BeagleY-AI board, the Docker path is
+the shortest: three commands once the board is set up. Both paths need the TI
+toolchains and SDKs (see <a href="build-script.html#1-prerequisites">Prerequisites</a>),
+which the Docker image already contains.</p>
+<p>A BeagleY-AI board needs a one-time setup first, whichever path you use; see
+<a href="beagley-ai-setup.html">Setting Up the BeagleY-AI Board</a>. AM67A and AM62D EVMs
+run TI's Processor SDK Linux; see <a href="deploying-firmware.html">Deploying and Checking the Firmware</a>.</p>
+<h2 id="build-with-build_tvmsh">Build with <code>build_tvm.sh</code></h2>
+<p><code>build_tvm.sh</code> builds the DSP runtime, the C7x firmware and ARM client, TVM
+core, and the two wheels for one board. Install the TI toolchains and SDKs
+first and export their paths (<code>TI_CGT_C7000_PATH</code>, <code>TI_SYSCONFIG_ROOT</code>,
+<code>PSDK_INSTALL_PATH</code>, <code>MCU_PLUS_SDK_PATH</code>, <code>MMALIB_PATH</code>, <code>C7X_MMA_TIDL_PATH</code>,
+<code>ARM64_GCC_PATH</code>). The script's built-in defaults are developer-specific
+<code>/opt/ti</code> locations, so set your own.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># First time: create the Python environment and build everything</span>
+./build_tvm.sh<span class="w"> </span>--board<span class="w"> </span>am62d<span class="w"> </span>--setup-venv<span class="w"> </span>--all
+
+<span class="c1"># Or pick steps: --dsp-runtime, --firmware, --x86, --aarch64</span>
+./build_tvm.sh<span class="w"> </span>--board<span class="w"> </span>j722s<span class="w"> </span>--firmware<span class="w"> </span>--x86<span class="w"> </span>--aarch64
+
+<span class="c1"># Build the firmware + arm64 wheel and copy them to the board</span>
+./build_tvm.sh<span class="w"> </span>--board<span class="w"> </span>am62d<span class="w"> </span>--firmware<span class="w"> </span>--aarch64<span class="w"> </span>--evm-host<span class="w"> </span>&lt;board-ip&gt;
 </code></pre></div>
-<p><code>g++-aarch64-linux-gnu</code> and <code>gcc-aarch64-linux-gnu</code> cross-compile the Arm
-client that runs on the board. <code>libgl1</code> and <code>libglib2.0-0</code> are needed by
-OpenCV, which the YOLO tests import. <code>openssh-client</code> is used to deploy to
-and run on the board.</p>
-<p>Tools and SDKs from TI, installed to a location of your choice and exported
-as environment variables:</p>
-<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">TI_CGT_C7000_PATH</span><span class="o">=</span>&lt;path<span class="w"> </span>to<span class="w"> </span>TI<span class="w"> </span>C7000<span class="w"> </span>CGT&gt;
-<span class="nb">export</span><span class="w"> </span><span class="nv">TI_SYSCONFIG_ROOT</span><span class="o">=</span>&lt;path<span class="w"> </span>to<span class="w"> </span>SysConfig&gt;
-<span class="nb">export</span><span class="w"> </span><span class="nv">PSDK_INSTALL_PATH</span><span class="o">=</span>&lt;path<span class="w"> </span>to<span class="w"> </span>TI<span class="w"> </span>Processor<span class="w"> </span>SDK<span class="w"> </span>RTOS<span class="w"> </span><span class="k">for</span><span class="w"> </span>J722S&gt;
-<span class="c1"># MCU_PLUS_SDK_PATH and MMALIB_PATH are derived from PSDK_INSTALL_PATH</span>
-<span class="c1"># unless set explicitly.</span>
+<ul>
+<li><code>--board</code> is required (<code>j722s</code>, <code>beagley-ai</code> or <code>am62d</code>). <code>--tidl</code>
+  defaults to <code>ON</code> (<code>OFF</code> on beagley-ai); <code>--ddr</code> does not apply to am62d.
+  The runtime and firmware must be built with the same <code>--board</code>/<code>--ddr</code>.</li>
+<li>TVM core builds into <code>build-ci-c7x/</code>, so a native <code>build/</code> is left untouched.</li>
+<li>Outputs: <code>packaging/ti_dsp/staging-x86/dist/*.whl</code>
+  (<code>ti_tvm</code> (x86), installed on the dev host) and
+  <code>packaging/ti_dsp/staging-arm64/dist/*.whl</code> (<code>ti_tvm</code> (aarch64),
+  installed on the board).</li>
+<li>On BeagleY-AI the board runtime is a <code>.deb</code>, not the aarch64 wheel:
+  <code>--aarch64</code> builds <code>packaging/ti_dsp/staging-deb/dist/tvm-ti-c7x-inference_*_arm64.deb</code>,
+  installed on the board with <code>apt-get install</code> (see <a href="beagley-ai-setup.html#deploying-without-the-test-run">Deploying without the
+  test run</a>).
+  <code>--firmware --evm-host</code> doesn't copy files on BeagleY-AI, since the <code>.deb</code>
+  installs them.</li>
+<li><code>--evm-host</code> copies the firmware and ARM client to the board; reboot it so
+  remoteproc loads the new firmware.</li>
+</ul>
+<p>The full option reference, environment setup and troubleshooting are in
+<a href="build-script.html">Building with <code>build_tvm.sh</code></a>.</p>
+<h3 id="compile-and-run-yamnet">Compile and run YAMNet</h3>
+<p><code>python/tvm/ti_example/tvm_example.py</code> compiles and runs the models listed in
+its <code>config.yaml</code>; YAMNet ships with its input and a reference output.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>packaging/ti_dsp/staging-x86/dist/*.whl
+<span class="nb">export</span><span class="w"> </span><span class="nv">TI_CGT_C7000_PATH</span><span class="o">=</span>...<span class="w">        </span><span class="c1"># the C7000 compiler; cmake must be on PATH</span>
+<span class="nb">cd</span><span class="w"> </span>python/tvm/ti_example
+
+<span class="c1"># Compile for the board: builds the host-emulation and board artifacts</span>
+python<span class="w"> </span>tvm_example.py<span class="w"> </span>--compile<span class="w"> </span>--models<span class="w"> </span>yamnet<span class="w"> </span>--board<span class="w"> </span>am62d
+
+<span class="c1"># Run in x86 host emulation (no board needed)</span>
+python<span class="w"> </span>tvm_example.py<span class="w"> </span>--infer<span class="w"> </span>--models<span class="w"> </span>yamnet<span class="w"> </span>--board<span class="w"> </span>am62d
 </code></pre></div>
-<p>Python: install <a href="https://docs.astral.sh/uv/"><code>uv</code></a>, then from the repository
-root run the script that creates <code>.venv</code> and installs the pinned packages
-(numpy, pytest, torch, torchvision, torchao, transformers, ultralytics and the
-patched <code>tvm-ffi</code>):</p>
-<div class="highlight"><pre><span></span><code><span class="nb">source</span><span class="w"> </span>tests/ti-dsp-runtime/setup_test_env.sh
-</code></pre></div>
-<p>It also needs the torchvision model weights cached under
-<code>$TORCH_HOME/hub/checkpoints</code> (default <code>~/.cache/torch</code>); the script stops
-with the command to populate them if they are missing.</p>
-<p>This path has not been built end to end from a clean host as part of this
-change.</p>
-<h2 id="docker-recommended-self-contained-build-environment">Docker (recommended self-contained build environment)</h2>
-<p><code>docker/Dockerfile.ci_c7x</code> bakes in everything needed to build for
-BeagleY-AI -- the TI CGT C7000 compiler, TI SysConfig, PSDK RTOS, LLVM,
-the aarch64 cross-compiler, and <code>uv</code> -- so none of that needs installing
-on the host directly. Start from a fresh clone, including submodules:</p>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/TexasInstruments-Sandbox/tvm
-<span class="nb">cd</span><span class="w"> </span>tvm
-git<span class="w"> </span>submodule<span class="w"> </span>update<span class="w"> </span>--init<span class="w"> </span>--recursive
-</code></pre></div>
-<p>This is the fastest path from a clean checkout to a validated board;
-three commands:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># 1. Build the image. --build-arg BASE_IMAGE=ubuntu:24.04 is required.</span>
-<span class="c1">#    Behind a corporate proxy, also pass http_proxy/https_proxy as</span>
-<span class="c1">#    shown; otherwise drop those two lines.</span>
-docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>tvm.ci_c7x:latest<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--build-arg<span class="w"> </span><span class="nv">BASE_IMAGE</span><span class="o">=</span>ubuntu:24.04<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--build-arg<span class="w"> </span><span class="nv">http_proxy</span><span class="o">=</span><span class="nv">$http_proxy</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--build-arg<span class="w"> </span><span class="nv">https_proxy</span><span class="o">=</span><span class="nv">$https_proxy</span><span class="w"> </span><span class="se">\</span>
+<p>Artifacts land under <code>model-artifacts/&lt;model&gt;/</code>.</p>
+<p>To run on the board, copy <code>python/tvm/ti_example</code> and the arm64 wheel there
+and <code>pip install</code> the wheel. Then, on the board, run
+<code>python tvm_example.py --infer --models yamnet --board am62d</code>.</p>
+<h2 id="build-with-docker">Build with Docker</h2>
+<p><code>docker/Dockerfile.ci_c7x</code> bundles the TI compiler, SDKs and cross-compiler, so
+nothing but Docker is installed on the host. Three commands build everything
+for BeagleY-AI, deploy it to a board, and run the examples and the hardware
+tests:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>tvm.ci_c7x:latest<span class="w"> </span>--build-arg<span class="w"> </span><span class="nv">BASE_IMAGE</span><span class="o">=</span>ubuntu:24.04<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-f<span class="w"> </span>docker/Dockerfile.ci_c7x<span class="w"> </span>docker/
-
-<span class="c1"># 2. Build TVM + DSP runtime + firmware + ARM client + packaging</span>
-<span class="c1">#    wheels for BeagleY-AI</span>
-docker/bash.sh<span class="w"> </span>tvm.ci_c7x<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>bash<span class="w"> </span>src/runtime/ti_dsp/build_all.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai<span class="w"> </span>--wheels
-
-<span class="c1"># 3. Deploy firmware and hardware-validate on a BeagleY-AI board,</span>
-<span class="c1">#    installing and testing the wheel from step 2 (not this checkout).</span>
-<span class="c1">#    Needs SSH access to the board and cached torchvision weights; see</span>
-<span class="c1">#    docker/README_c7x.md for mount/proxy details.</span>
-docker/bash.sh<span class="w"> </span>--net<span class="o">=</span>host<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-v<span class="w"> </span>~/.ssh:<span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/.ssh:ro<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-v<span class="w"> </span>~/.cache/torch:<span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/.cache/torch:ro<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--env<span class="w"> </span><span class="nv">http_proxy</span><span class="o">=</span><span class="nv">$http_proxy</span><span class="w"> </span>--env<span class="w"> </span><span class="nv">https_proxy</span><span class="o">=</span><span class="nv">$https_proxy</span><span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>tvm.ci_c7x<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>bash<span class="w"> </span>src/runtime/ti_dsp/validate_all.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai
+docker/bash.sh<span class="w"> </span>tvm.ci_c7x<span class="w"> </span>--<span class="w"> </span>bash<span class="w"> </span>src/runtime/ti_dsp/build_all.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai<span class="w"> </span>--wheels
+docker/bash.sh<span class="w"> </span>--net<span class="o">=</span>host<span class="w"> </span>...<span class="w"> </span>tvm.ci_c7x<span class="w"> </span>--<span class="w"> </span>bash<span class="w"> </span>src/runtime/ti_dsp/validate_all.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai
 </code></pre></div>
-<p><code>docker/bash.sh</code> bind-mounts this repo into the container and runs as
-your host user, so all output -- builds, wheels, the <code>.venv-ci-c7x</code> test
-venv -- lands in this same working tree, owned by you; nothing is
-copied into or built inside the image itself. Scoped to BeagleY-AI only
-today.</p>
-<p>See <code>docker/README_c7x.md</code> in the source tree for the SSH/torch cache
-mount details, why <code>PYTHONPATH</code> gets explicitly unset before testing,
-and how this wires into Jenkins.</p>
+<p>The full flow, including the proxy, SSH and cache mounts left out above, is in
+<a href="docker-build.html">Building and Validating with Docker</a>.</p>
 <h2 id="confirming-the-board-is-alive">Confirming the Board Is Alive</h2>
-<p><code>validate_all.sh</code> already health-checks the board itself (step 3 above),
-but to check by hand after any deploy -- <code>validate_all.sh</code>, or a manual
-<code>deploy-c7x.sh</code>/<code>arm/build.sh deploy</code> -- confirm the firmware actually
-came up before running a model:</p>
+<p><code>validate_all.sh</code> checks the board's health itself. After a deploy by hand,
+check that the firmware came up before running a model:</p>
 <div class="highlight"><pre><span></span><code>ssh<span class="w"> </span>root@beagley-ai<span class="w"> </span>c7x_compute<span class="w"> </span>ping<span class="w">   </span><span class="c1"># or: status</span>
 </code></pre></div>
-<p>For the firmware's own hardware regression suite and a C++ API smoke
-test against live firmware, see <a href="../contributor-guide/testing/verifying-deployment.html">Verifying Your
-Deployment</a> in the
-contributor guide.</p>
+<p><a href="deploying-firmware.html#checking-the-board">Checking the board</a> covers the
+AM67A and AM62D path, what a healthy answer looks like, and troubleshooting.</p>
 <h2 id="compile-and-run-a-model">Compile and Run a Model</h2>
-<p>For full runnable examples of both offload APIs -- YOLO26 object
-detection via the Python API (with optional MMALIB offload visualization
-and per-layer cycle profiling), and ResNet-18 classification via the C++
-API -- quantizing, compiling, deploying, and running end-to-end on a real
-BeagleY-AI/AM67A board, see <a href="examples.html">Examples: YOLO26 &amp; ResNet-18</a>.
+<h3 id="compile_model"><code>compile_model</code></h3>
+<p>There are two ways to compile, compared in <a href="compilation.html">Compiling a
+Model</a>: <code>compile_model</code>, below, for ONNX models and TIDL
+offload, and the lower-level <a href="compile-relax-build.html"><code>relax.build</code>
+path</a> that the PyTorch examples and test suites use.</p>
+<p><code>tvm.contrib.c7x.compile_model</code> (in the <code>ti_tvm</code> (x86) wheel) is the
+single entry point from a model to a board or host-emulation artifact. It
+loads the ONNX model, optionally runs the TIDL offload, builds the C sources
+and links them (see <a href="compile-model.html">Compiling with <code>compile_model</code></a> for
+the full reference):</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.contrib.c7x</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_model</span>
+
+<span class="n">ok</span> <span class="o">=</span> <span class="n">compile_model</span><span class="p">(</span>
+    <span class="n">platform</span><span class="o">=</span><span class="s2">"am62d"</span><span class="p">,</span>                    <span class="c1"># j722s | beagley-ai | am62d</span>
+    <span class="n">compile_for_device</span><span class="o">=</span><span class="p">[</span><span class="s2">"pc"</span><span class="p">,</span> <span class="s2">"evm"</span><span class="p">],</span>    <span class="c1"># pc = host emulation, evm = board</span>
+    <span class="n">compile_options</span><span class="o">=</span><span class="p">{},</span>
+    <span class="n">artifacts_dir</span><span class="o">=</span><span class="s2">"model-artifacts/model"</span><span class="p">,</span>
+    <span class="n">model_path</span><span class="o">=</span><span class="s2">"model.onnx"</span><span class="p">,</span>
+    <span class="n">input_shape_dict</span><span class="o">=</span><span class="p">{</span><span class="s2">"input"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">]},</span>
+<span class="p">)</span>
+<span class="c1"># ok is True when both built; the artifacts are</span>
+<span class="c1">#   model-artifacts/model/lib0.out.c7x_dload   (board)</span>
+<span class="c1">#   model-artifacts/model/cg_dsp.c7x_host      (host emulation)</span>
+</code></pre></div>
+<p>It builds the <code>c_static_lib</code> target string for the board for you
+(<code>-tidl-kernels=0</code> on beagley-ai, the smaller L2 on am62d, <code>-mmalib=1</code> by
+default), so you don't write one. For <code>c7x_dload</code> it first checks the request
+against the firmware's <code>manifest.json</code> (see
+<a href="compile-model.html#firmware-manifest-check">Firmware manifest check</a>). With both
+devices, a failure in one is printed and the other still builds, and
+<code>compile_model</code> returns <code>False</code>. Pass
+<code>compile_options={"profile_layers": True}</code> for per-layer cycle profiling.</p>
+<p>Build settings go in one <code>compile_options</code> dict, for example a block read
+from a config file. <code>tidl</code>, <code>mmalib</code>, <code>tidl_kernels</code> and <code>profile_layers</code> are
+keys of that dict, and every other key is passed to TIDL as an import option.
+<code>platform</code> is not a <code>compile_options</code> key; it is an argument to
+<code>compile_model</code>. <code>advanced_options:calibration_frames</code> also sets how many
+<code>calibration_input_list</code> frames are used; a single frame is repeated:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ok</span> <span class="o">=</span> <span class="n">compile_model</span><span class="p">(</span>
+    <span class="n">platform</span><span class="o">=</span><span class="s2">"am62d"</span><span class="p">,</span>
+    <span class="n">compile_for_device</span><span class="o">=</span><span class="p">[</span><span class="s2">"pc"</span><span class="p">,</span> <span class="s2">"evm"</span><span class="p">],</span>
+    <span class="n">compile_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"tidl"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                     <span class="s2">"advanced_options:calibration_frames"</span><span class="p">:</span> <span class="mi">2</span><span class="p">},</span>
+    <span class="n">artifacts_dir</span><span class="o">=</span><span class="s2">"model-artifacts/model"</span><span class="p">,</span>
+    <span class="n">calibration_input_list</span><span class="o">=</span><span class="n">calib_frames</span><span class="p">,</span>
+    <span class="n">model_path</span><span class="o">=</span><span class="s2">"model.onnx"</span><span class="p">,</span>
+    <span class="n">input_shape_dict</span><span class="o">=</span><span class="p">{</span><span class="s2">"input"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">]},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Run the resulting <code>lib0.out.c7x_dload</code> on the board with <code>C7xVirtualMachine</code>
+(see <a href="inference-api.html">Inference API</a>).</p>
+<h3 id="further-examples">Further examples</h3>
+<p><a href="examples.html">Examples: YOLO26 &amp; ResNet-18</a> has two full runnable
+examples that quantize, compile, deploy and run a model end to end on a
+BeagleY-AI or AM67A board: YOLO26 object detection with the Python API (with
+optional MMALIB offload visualization and per-layer cycle profiling), and
+ResNet-18 classification with the C++ API.
 See <code>tests/ti-dsp-runtime/dsp-cpp/dsp_utils.py</code> in the source tree for
 the lower-level build and deploy pipeline used by all pytest tests.</p>
-<p>See <a href="deploying-firmware.html">Deploying Firmware</a> for building/deploying
-<code>libc7x_arm_runtime.so</code> and the firmware itself, including
-troubleshooting and recovery procedures.</p>
+<p>See <a href="running-on-board.html">Running a Model on the Board</a> for running the
+compiled module, and <a href="deploying-firmware.html">Deploying and Checking the
+Firmware</a> for getting the firmware and
+<code>libc7x_arm_runtime.so</code> onto the board, troubleshooting and recovery.</p>
 <h2 id="mmalib-offloading">MMALIB Offloading</h2>
-<p>For ops in MMALIB's supported set, <code>-mmalib=1</code> routes them directly to
-TI's MMALIB library, which programs the C7x MMA coprocessor via a
-<code>call_extern</code> from the single generated <code>lib0.c</code> to an MMALIB wrapper,
-with quantization scale/shift/bias folded in at compile time:</p>
+<p><code>-mmalib=1</code> sends the ops MMALIB supports to TI's MMALIB library, which
+runs them on the C7x MMA coprocessor. The generated <code>lib0.c</code> calls an MMALIB
+wrapper through <code>call_extern</code>, with the quantization scale, shift and bias
+folded in at compile time:</p>
 <div class="highlight"><pre><span></span><code>target = "c_static_lib -mcpu=c7x -mmalib=1"
 </code></pre></div>
 <p>A single 64ch 56×56 int8 conv2d layer takes ~45M cycles as C7x
@@ -1847,9 +2096,9 @@ via DMA before the MMA call.</p>
 first place -- see <a href="quantization.html">Quantization</a> for how models in this
 repo get there (PT2E + <code>C7xMMAQuantizer</code>) and how to confirm a given op
 actually reached MMALIB rather than falling through to scalar loop
-codegen. See <a href="compilation.html">Compilation</a> for the <code>relax.build</code> /
-<code>export_library</code> / DLOAD-build sequence that turns this target string
-into a runnable module.</p>
+codegen. See <a href="compile-relax-build.html">Compiling with <code>relax.build</code></a> for
+the <code>relax.build</code> / <code>export_library</code> / DLOAD-build sequence that turns this
+target string into a runnable module.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Quick MMALIB kernel unit tests, host emulation</span>
 pytest<span class="w"> </span>--rootdir<span class="o">=</span>tests/ti-dsp-runtime<span class="w"> </span>tests/ti-dsp-runtime/mmalib-tests/<span class="w"> </span>-m<span class="w"> </span>quick<span class="w"> </span>--dsp-mode<span class="o">=</span>c7x_host<span class="w"> </span>-v
 
@@ -1862,15 +2111,33 @@ for the full QDQ fusion pipeline, supported-op constraints, per-model
 performance, and the firmware/codegen build flags that scope
 BeagleY-AI to MMALIB alone.</p>
 <h2 id="tidl-offloading">TIDL Offloading</h2>
-<p>On AM67A (<code>j722s-evm</code>), <code>TIDLOffloadCompiler</code> hands supported subgraphs of a
+<p>On AM67A (<code>j722s</code>) and AM62D, TIDL offload hands supported subgraphs of a
 float32 model to TIDL, which quantizes them to int8 with your calibration
 data and runs them on the MMA. The rest of the model stays in TVM. BeagleY-AI
 firmware is built without TIDL, so this path does not apply there.</p>
+<p>The simplest way is <code>compile_model</code>, which runs the TIDL import once and
+builds every requested target from it:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.contrib.c7x</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_model</span>
+
+<span class="n">ok</span> <span class="o">=</span> <span class="n">compile_model</span><span class="p">(</span>
+    <span class="n">platform</span><span class="o">=</span><span class="s2">"am62d"</span><span class="p">,</span>
+    <span class="n">compile_for_device</span><span class="o">=</span><span class="p">[</span><span class="s2">"pc"</span><span class="p">,</span> <span class="s2">"evm"</span><span class="p">],</span>
+    <span class="n">compile_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"tidl"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+    <span class="n">artifacts_dir</span><span class="o">=</span><span class="s2">"model-artifacts/model"</span><span class="p">,</span>
+    <span class="n">calibration_input_list</span><span class="o">=</span><span class="n">calib_frames</span><span class="p">,</span>   <span class="c1"># [{input_name: array}, ...]; required</span>
+    <span class="n">model_path</span><span class="o">=</span><span class="s2">"model.onnx"</span><span class="p">,</span>
+    <span class="n">input_shape_dict</span><span class="o">=</span><span class="p">{</span><span class="s2">"input"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">]},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>To work with the partition/import stages yourself, use
+<code>TIDLOffloadCompiler</code> directly:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.relax.backend.tidl</span><span class="w"> </span><span class="kn">import</span> <span class="n">TIDLOffloadCompiler</span>
 
 <span class="n">compiler</span> <span class="o">=</span> <span class="n">TIDLOffloadCompiler</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span>
-    <span class="s2">"board"</span><span class="p">:</span> <span class="s2">"j722s-evm"</span><span class="p">,</span>
-    <span class="s2">"calibration_inputs"</span><span class="p">:</span> <span class="n">calib_frames</span><span class="p">,</span>   <span class="c1"># list of (1, C, H, W) arrays</span>
+    <span class="s2">"board"</span><span class="p">:</span> <span class="s2">"j722s"</span><span class="p">,</span>
+    <span class="c1"># The backend takes positional frames, unlike compile_model's dicts:</span>
+    <span class="c1"># one (1, C, H, W) array per frame, or a list of arrays per frame.</span>
+    <span class="s2">"calibration_inputs"</span><span class="p">:</span> <span class="n">calib_frames</span><span class="p">,</span>
     <span class="s2">"num_calibration_frames"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">calib_frames</span><span class="p">),</span>
 <span class="p">})</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">compiler</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">mod</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span> <span class="n">exec_mode</span><span class="o">=</span><span class="s2">"c7x_dload"</span><span class="p">)</span>
@@ -1881,24 +2148,69 @@ board needed.</p>
 <h3 id="tidl-tools">TIDL tools</h3>
 <p>Compiling needs TI's prebuilt TIDL tools: the TIDL import library, the tools
 it runs, and the TIDL and MMALIB libraries for host emulation. The
-<code>tvm-ti-c7x-compile</code> wheel includes them in <code>tvm/data/ti_dsp/tidl</code>, and
+<code>ti_tvm</code> (x86) wheel includes them in <code>tvm/data/ti_dsp/tidl</code>, and
 <code>TIDLOffloadCompiler</code> uses that copy by default, so a wheel install needs no
 TI SDK and no environment variables.</p>
 <p>To use a different set of TIDL tools, pass the directory that holds them:</p>
-<div class="highlight"><pre><span></span><code><span class="n">TIDLOffloadCompiler</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"tidl_tools_dir"</span><span class="p">:</span> <span class="s2">"/path/to/tidl"</span><span class="p">,</span> <span class="o">...</span><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><span class="n">compile_model</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">compile_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"tidl"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"tidl_tools_path"</span><span class="p">:</span> <span class="s2">"/path/to/tidl"</span><span class="p">})</span>
+<span class="n">TIDLOffloadCompiler</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"tidl_tools_dir"</span><span class="p">:</span> <span class="s2">"/path/to/tidl"</span><span class="p">,</span> <span class="o">...</span><span class="p">})</span>
 </code></pre></div>
-<p>It must have the same layout as <code>tvm/data/ti_dsp/tidl</code> (see
-<a href="../contributor-guide/backend/tidl-integration.html#tidl-tools-directory">TIDL tools directory</a>).
+<p>It must be the directory that contains <code>tidl_tools/</code>, with the same layout as
+<code>tvm/data/ti_dsp/tidl</code> (see <a href="compile-model.html#tidl-tools-directory">the structure in the compile API
+reference</a>, and <a href="../contributor-guide/backend/tidl-integration.html#tidl-tools-directory">TIDL tools
+directory</a>
+for staging it).
 If it is missing or incomplete, compilation fails with an error that names the
 missing files; it does not fall back to the packaged copy. No environment
-variable selects the TIDL tools. The <code>tidl_tools_path</code> config key from earlier
-releases is no longer accepted.</p>
+variable selects the TIDL tools. <code>TIDLOffloadCompiler</code> itself takes the
+directory as <code>config["tidl_tools_dir"]</code> and rejects a <code>tidl_tools_path</code> key;
+<code>compile_model</code> accepts <code>compile_options["tidl_tools_path"]</code> and passes it on
+as <code>tidl_tools_dir</code>.</p>
 <p><strong>Firmware.</strong> A TIDL <code>lib0.out</code> calls into the TIDL runtime built into the
-<code>c7x_compute</code> firmware, so the board needs firmware service version 4.2.0 or
-later (<code>c7x_compute status</code> prints the version). Install the firmware from the
-same release as the wheel; see <a href="deploying-firmware.html">Deploying Firmware</a>.</p>
+<code>c7x_compute</code> firmware. Install the firmware from the same release as the
+wheel; the Arm client refuses firmware with a different major service version
+(<code>c7x_compute status</code> prints it). See <a href="deploying-firmware.html">Deploying and Checking the Firmware</a>.</p>
 <p>See <a href="../contributor-guide/backend/tidl-integration.html">TIDL Integration</a> for
 the supported ops, the full configuration, and how the tools directory is built.</p>
+<h2 id="supported-boards">Supported boards</h2>
+<table>
+<thead>
+<tr>
+<th>Board</th>
+<th><code>--board</code></th>
+<th>DSP core</th>
+<th>Offload</th>
+<th>Board runtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AM67A / J722S EVM</td>
+<td><code>j722s</code></td>
+<td>C7524</td>
+<td>TIDL + MMALIB</td>
+<td>aarch64 wheel</td>
+</tr>
+<tr>
+<td>BeagleY-AI</td>
+<td><code>beagley-ai</code></td>
+<td>C7524</td>
+<td>MMALIB only</td>
+<td><code>.deb</code></td>
+</tr>
+<tr>
+<td>AM62D EVM</td>
+<td><code>am62d</code></td>
+<td>C7504</td>
+<td>TIDL + MMALIB</td>
+<td>aarch64 wheel</td>
+</tr>
+</tbody>
+</table>
+<p>The board selects the SDK, the firmware's memory map and which kernels the
+firmware links, so the runtime, the firmware and every compiled model must use
+the same <code>--board</code>. See <a href="deploying-firmware.html">Deploying and Checking the Firmware</a> for the
+per-board firmware details.</p>
 
 
 

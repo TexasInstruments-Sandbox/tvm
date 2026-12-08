@@ -397,6 +397,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -404,7 +488,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -460,7 +544,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -489,34 +685,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -1020,17 +1188,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#max-and-min" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Max and Min
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#reduction-accumulators" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1079,6 +1236,17 @@
     <span class="md-ellipsis">
       
         C++ API Mode (-use-cpp-api=1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reference-ownership" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference Ownership
       
     </span>
   </a>
@@ -1838,17 +2006,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#max-and-min" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Max and Min
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#reduction-accumulators" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1897,6 +2054,17 @@
     <span class="md-ellipsis">
       
         C++ API Mode (-use-cpp-api=1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reference-ownership" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference Ownership
       
     </span>
   </a>
@@ -2130,17 +2298,6 @@ complex control flow).</p>
 - <code>tvm/runtime/crt/...</code> — CRT headers
 - <code>dma/tvm_dsp_dma.h</code> — DMA API (for DMA tiling)
 - <code>mmalib_wrappers.h</code> — MMALIB wrapper prototypes (via <code>--preinclude</code>)</p>
-<h3 id="max-and-min">Max and Min</h3>
-<p>Scalar float <code>Max</code>/<code>Min</code> print as the C7x intrinsics <code>__max</code>/<code>__min</code>
-(<code>fmax</code>/<code>fmin</code> on other targets). Scalar integer <code>Max</code>/<code>Min</code> print as
-<code>tvm_max&lt;T&gt;(a, b)</code>/<code>tvm_min&lt;T&gt;(a, b)</code>, by-value helpers defined in the
-generated headers, never as <code>std::max</code>/<code>std::min</code>. Those return a reference
-to an argument, so a reduction <code>red[i] = max(red[i], x)</code> becomes a load
-through <code>cond ? &amp;x : &amp;red[i]</code>. With <code>red</code> restrict-qualified, cl7x 5.0.1.LTS
-at <code>-O2</code>/<code>-O3</code> moves the stores to <code>red[i]</code> below that load. The reduction then
-returns whatever <code>red[i]</code> held before the call. Host emulation (g++) doesn't
-show it. <code>unit-tests/test_int_minmax_reduce.py</code> checks both the printed form
-and the result on hardware.</p>
 <h3 id="reduction-accumulators">Reduction Accumulators</h3>
 <p><code>tirx.PromoteReductionAccumulator</code> rewrites <code>out[i] = out[i] + x</code> over a
 reduction loop so that the loop accumulates in a one-element <code>local</code> buffer
@@ -2207,6 +2364,62 @@ in the requantize epilogue of its 77 generic int8 depthwise convs.
 <div class="highlight"><pre><span></span><code><span class="n">_r</span><span class="p">.</span><span class="n">SetNDArray</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">vm</span><span class="o">::</span><span class="n">AllocTensor</span><span class="p">(</span><span class="n">_r</span><span class="p">.</span><span class="n">GetStorage</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_c</span><span class="p">.</span><span class="n">GetShape</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="n">_c</span><span class="p">.</span><span class="n">GetDType</span><span class="p">(</span><span class="mi">6</span><span class="p">)));</span>
 </code></pre></div></p>
 <p>~12% cycle reduction, ~22% code size reduction on C66x.</p>
+<h3 id="reference-ownership">Reference Ownership</h3>
+<p>The register file owns a reference to every object in it: the <code>_r.Set*</code>
+calls release the old value before storing a new one, and <code>vm.builtin.null_value</code>
+becomes <code>_r.SetNone</code>, which frees the object when its count reaches zero. The
+call stack (<code>_stack</code>) owns nothing. <code>_stack.Borrow</code> copies a kernel argument
+without a reference, as <code>TVMBackendAnyListSetPackedArg</code> does in FFI mode,
+<code>_stack.Clear</code> resets a slot without a release, and <code>MoveFrom</code> takes a return
+value's reference off the stack. A stack that took references would need a
+release after every call; missing one keeps every activation alive and leaks
+it from the DDR pool on each inference.</p>
+<p>Two builtins take references of their own, so codegen adds none around them:</p>
+<ul>
+<li><strong><code>make_tuple</code>.</strong> <code>MakeTupleArray</code> takes one reference per element, which
+  <code>TVMDSPArrayDeleter</code> releases with the tuple. The codegen copies each element
+  into <code>_tuple_args</code> without one; a second <code>IncRef</code> there leaks every element.</li>
+<li><strong><code>reshape</code>.</strong> A view shares its source's data and holds a reference to the
+  source in <code>storage_ref</code>, which <code>ReshapeViewDeleter</code> releases. A view of an
+  input therefore keeps that input alive for as long as the view lives,
+  including inside the output.</li>
+</ul>
+<p><code>cg_main_dsp</code> keeps its register file in static storage. Before it returns,
+on success or failure, it releases every register and gives the caller its own
+reference to the output, so a module that runs many inferences in one session
+holds only one inference's memory. The caller releases the output when it's
+done: the firmware once it has copied it to the result buffer, <code>Model</code> at the
+next <code>Infer</code>. Releasing the registers there rather than at the next call
+matters for two reasons. A reshape view holds a reference to its source, and
+the firmware's input NDArrays don't outlive the request. And on entry the
+registers are only zeroed, so the first call doesn't depend on what the loader
+left in <code>.bss</code>.</p>
+<p>At the <code>cg_main_dsp</code> boundary:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Who holds the reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inputs</td>
+<td>The caller. They are stored in the registers without a reference and cleared, not released, on return, so the caller keeps each one alive until the call returns and releases it afterward.</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>The caller, which gets one reference of its own on success (when the output is an object) and releases it.</td>
+</tr>
+<tr>
+<td>Every other register</td>
+<td><code>cg_main_dsp</code>, which releases it before returning, on success or failure.</td>
+</tr>
+</tbody>
+</table>
+<p>The generated code never writes to an input register: Relax's
+<code>KillAfterLastUse</code> kills only variables bound inside the function, never
+parameters. That is what makes clearing the inputs without a release safe.</p>
 <h2 id="wrappergenerator">WrapperGenerator</h2>
 <p>Generates <code>cg_main_dsp</code> entry point and I/O marshalling.</p>
 <h3 id="cg_main_dsp">cg_main_dsp</h3>

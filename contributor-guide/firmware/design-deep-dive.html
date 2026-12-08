@@ -397,6 +397,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -404,7 +488,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -460,7 +544,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -489,34 +685,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -2884,9 +3052,9 @@ C7x DSP. The TVM C static lib backend produces a relocatable C7x ELF module
 The firmware's dynamic loader (DLOAD) loads this ELF at runtime, resolves
 symbols against the firmware's export table, and makes the model's entry
 point callable via an INFER command from the host.</p>
-<p>For build instructions, deployment, CLI usage, and troubleshooting, see
-<a href="../../user-guide/deploying-firmware.html">Deploying Firmware</a> and
-<a href="architecture.html">Firmware Architecture</a>.</p>
+<p>For deployment and troubleshooting, see <a href="../../user-guide/deploying-firmware.html">Deploying and Checking the
+Firmware</a>; for the CLI, see <a href="architecture.html#the-c7x_compute-cli">Firmware
+Architecture</a>.</p>
 <hr />
 <h2 id="system-architecture">System Architecture</h2>
 <div class="highlight"><pre><span></span><code>+------------------------------------------------------------------+
@@ -3210,7 +3378,7 @@ the RPMessage IPC boundary, across to the C7x DSP firmware, and back.</p>
 <li>
 <p><strong>Protocol version handshake</strong> via a PING round-trip, comparing the
    firmware's major version against <code>C7X_SERVICE_VERSION</code> (currently
-   v5.2.0; see the version table in the firmware skill). A major mismatch aborts
+   v6.0.0; see the version table in the firmware skill). A major mismatch aborts
    <code>open()</code> with an explicit message instead of failing later, deeper,
    with something that reads like an unrelated bug.</p>
 </li>
@@ -3744,7 +3912,7 @@ physical address translated through that one linear mapping.</p>
 <p>(468 + 12 + 32 = 512 MB against <code>common/c7x_compute_protocol.h</code>'s
 <code>C7X_STAGING_SIZE</code>/<code>C7X_KV_SIZE</code> defines and the ~32 MB remaining for
 <code>printf_buf</code>/<code>input_buf</code>/<code>output_buf</code>. The physical base above
-[0x900000000] is an 8 GB-board value (e.g. <code>j722s-evm</code>); 4 GB boards like
+[0x900000000] is an 8 GB-board value (e.g. <code>j722s</code>); 4 GB boards like
 BeagleY-AI use 0x8a0000000 instead, via <code>C7X_SHARED_PHYS_BASE</code>.)</p>
 <h4 id="extended-ddr-above-4-gb-mmu-translated">Extended DDR (above 4 GB, MMU-translated)</h4>
 <table>
@@ -3844,6 +4012,18 @@ L1D while the next kernel reads the same buffer through the streaming engine,
 which reads from L2 and gets the old values. Host emulation has no such cache, so
 this shows up only on hardware, as output that varies from run to run. Write-through
 costs cycles, most in kernels that store a lot.</p>
+<p>Every <code>CacheP_inv</code>, <code>CacheP_wb</code> and <code>CacheP_wbInv</code> call in the firmware and the
+DMA layer is followed by <code>__se_cache_wait()</code>. On the C7x these SDK functions issue
+a <code>BLKCMO</code> block cache operation through the streaming engine, then call
+<code>CacheP_wait()</code>, which does an advancing <code>SE0</code> read and an <code>MFENCE</code>. That leaves
+<code>SE0</code> in a state that corrupts the next streaming-engine user, even one that opens
+<code>SE0</code> itself: an MMALIB <code>matrixMatrixMultiplyBias</code> call right after the post-DMA
+<code>CacheP_inv</code> in <code>tvm_dsp_dma_wait()</code> intermittently returned its first few 32-column
+panels correct and the rest zero. Waiting longer does not clear it; the compiler's
+<code>__se_cache_wait()</code> (a non-advancing <code>SE0</code> read) or an <code>SE0</code> open/close does. The
+state persists until something touches <code>SE0</code>, so the wait goes after every cache
+operation, not only those followed directly by a streaming kernel. <code>CacheP_wbInvAll</code>
+uses the global cache command, not <code>BLKCMO</code>, and needs no wait.</p>
 <h3 id="mmu-configuration">MMU Configuration</h3>
 <p>Defined in <code>dsp/configs/c75ss0.syscfg</code> (16 regions). Key MAIR attribute indices:</p>
 <table>
@@ -4207,7 +4387,7 @@ all memory sections including the DLOAD code/data placement.</p>
 - TI MCU+ SDK 11_00_00_06
 - TI CGT C7000 (see Getting Started for the supported version)
 - TI SysConfig 1.26.0</p>
-<p>Output: <code>dsp/build/c7x_compute.out</code> (~6.9 MB)</p>
+<p>Output: <code>dsp/build-j722s-8gb/c7x_compute.out</code> (~6.9 MB)</p>
 <h3 id="host-application">Host Application</h3>
 <p>C++14 CMake build with <code>aarch64-linux-gnu-g++</code> cross-compilation. Links against
 pthread. Uses RAII wrappers (<code>UniqueFd</code>, <code>MmapRegion</code>, <code>UniqueFile</code>) for automatic

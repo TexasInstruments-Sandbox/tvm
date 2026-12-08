@@ -402,6 +402,90 @@
   
   
     <li class="md-nav__item">
+      <a href="build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="deploying-firmware.html" class="md-nav__link">
         
   
@@ -409,7 +493,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -622,7 +706,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -651,34 +847,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -1701,8 +1869,9 @@ standard PT2E <code>prepare</code> / calibrate / <code>convert</code> sequence; 
 only decides <em>which</em> ops get annotated and with what quantization scheme, so
 that the resulting graph is one the backend can offload to MMALIB.</p>
 <p><code>mod</code> is a regular Relax <code>IRModule</code> from here on -- compile it for <code>c_static_lib
--mcpu=c7x -mmalib=1</code> the same way as any other model; see
-<a href="compilation.html">Compilation</a> for that step.</p>
+-mcpu=c7x -mmalib=1</code> the same way as any other model; see <a href="compile-relax-build.html">Compiling with
+<code>relax.build</code></a> for that step, or pass it to
+<a href="compile-model.html#pytorch-models"><code>compile_model</code></a> with <code>mmalib: True</code>.</p>
 <h2 id="calibration-use-real-data">Calibration: Use Real Data</h2>
 <p><code>prepared(sample)</code> runs each calibration sample through the model to record
 the activation ranges each Q/DQ node's scale/zero-point is computed from.</p>
@@ -1772,6 +1941,11 @@ int16 has the resolution to spare:</p>
 <td>The residual stream of LayerNorm blocks (ViT, Swin, ConvNeXt): the residual adds, and an add a LayerNorm reads, such as a ViT's position embedding add</td>
 <td>not quantized: the adds run in float and the LayerNorms read float; any other reader (a conv) still reads it in int8</td>
 <td><code>float_layernorm_residuals=False</code></td>
+</tr>
+<tr>
+<td>A classifier's logits: the output of a linear that is the model's output and that nothing else reads</td>
+<td>not quantized: the linear still reads int8 activations and weights; a calibrated range clips the largest logits of images that score higher than any calibration image did, so classes tie</td>
+<td><code>float_logits=False</code></td>
 </tr>
 </tbody>
 </table>
@@ -1918,7 +2092,8 @@ on ImageNetV2; see <a href="../contributor-guide/testing/quantized-sweep.html#me
 <li>If your model isn't one of the families above, measure with each range rule
    turned off as well (<code>smooth_activation_percentile=None</code>,
    <code>depthwise_block_percentile=None</code>, <code>concat_batch_norm_percentile=None</code>,
-   <code>depthwise_input_headroom=None</code>, <code>float_layernorm_residuals=False</code>). The rules
+   <code>depthwise_input_headroom=None</code>, <code>float_layernorm_residuals=False</code>,
+   <code>float_logits=False</code>). The rules
    were measured on those families.</li>
 <li>Use <code>dtype="int16"</code>. It costs speed and narrows MMALIB coverage (see the
    table above), and is the fallback when int8 can't represent the model.</li>
@@ -1951,12 +2126,12 @@ commands.</p>
 </ul>
 <h2 id="see-also">See Also</h2>
 <ul>
-<li><a href="compilation.html">Compilation</a> for the target string, the public
-  <code>relax.build</code> API, and the end-to-end build/deploy flow.</li>
+<li><a href="compile-relax-build.html">Compiling with <code>relax.build</code></a> for the target
+  string, the public <code>relax.build</code> API, and the end-to-end build/deploy flow.</li>
 <li><a href="../contributor-guide/backend/mmalib-integration.html">MMALIB Integration</a>
   for the compiler pass pipeline, per-op dtype/shape constraints, and full
   performance tables.</li>
-<li><a href="python-api.html">Python / C++ API Reference</a> for running the compiled,
+<li><a href="inference-api.html">Inference API Reference</a> for running the compiled,
   quantized model on the board.</li>
 </ul>
 

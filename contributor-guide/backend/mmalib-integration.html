@@ -397,6 +397,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -404,7 +488,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -460,7 +544,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -489,34 +685,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -2206,16 +2374,25 @@ TVM compilation, nothing at inference time.</p>
 <h2 id="firmware-decoupling-mmalib-from-tidl">Firmware: Decoupling MMALIB from TIDL</h2>
 <p>BeagleY-AI firmware is built <code>--tidl OFF --mmalib ON</code>:</p>
 <ul>
-<li><strong><code>firmware/c7x/dsp/CMakeLists.txt</code></strong> has two independent CMake options,
-  <code>USE_TIDL_RUNTIME</code> and <code>USE_TI_MMALIB</code>. <code>--tidl &lt;ON|OFF&gt;</code> and
-  <code>--mmalib &lt;ON|OFF&gt;</code> on <code>build.sh</code> forward to them. <code>--tidl ON</code> still
-  forces <code>--mmalib ON</code> (TIDL's own algo lib has unresolved
-  <code>MMALIB_CNN_*</code>/<code>MMALIB_LINALG_*</code> symbols at link time), but the reverse
-  isn't true: <code>--tidl OFF --mmalib ON</code> links MMALIB without TIDL.</li>
-<li><strong><code>dyn_loader.c</code></strong> guards TIDL-only symbols (<code>c7x_int8_max_pool_tidl</code>,
-  <code>TIDL_VISION_FXNS</code>) behind <code>#ifdef USE_TIDL_RUNTIME</code> and MMALIB symbols
-  behind <code>#ifdef USE_TI_MMALIB</code>, so a no-TIDL firmware's export table
-  never references a TIDL symbol that isn't linked.</li>
+<li><strong><code>firmware/c7x/dsp/CMakeLists.txt</code></strong> has three independent CMake options:
+  <code>USE_TIDL_IMPORT</code> (TIDL subgraph offload: the TIDL runtime and the
+  <code>tidl_api.c</code> IALG wrapper), <code>USE_TIDL_KERNELS</code> (TIDL's standalone C7x
+  kernels, today <code>c7x_int8_max_pool_tidl</code>), and <code>USE_TI_MMALIB</code>.
+  <code>--tidl</code>, <code>--tidl-kernels</code> and <code>--mmalib</code> on <code>build.sh</code> forward to them.
+  <code>--tidl ON</code> forces <code>--mmalib ON</code> (TIDL's own algo lib has unresolved
+  <code>MMALIB_CNN_*</code>/<code>MMALIB_LINALG_*</code> symbols at link time) and
+  <code>--tidl-kernels ON</code>. <code>USE_TIDL_KERNELS</code> alone needs neither the TIDL
+  runtime nor MMALIB: from <code>tidl_algo.lib</code> it pulls in only
+  <code>tidl_commonUtils.obj</code>. <code>--tidl-kernels</code> defaults to ON for <code>am62d</code>,
+  which links the kernels from a c7x-mma-tidl tree built with
+  <code>build_j722s.sh --soc am62a</code> (<code>tidl_kernels.lib</code> + <code>tidl_algo.lib</code>, as on
+  J722S), and OFF for <code>beagley-ai</code>.</li>
+<li><strong><code>dyn_loader.c</code></strong> guards <code>c7x_int8_max_pool_tidl</code> behind
+  <code>#ifdef USE_TIDL_KERNELS</code>, the TIDL subgraph entry points
+  (<code>TIDL_VISION_FXNS</code>, <code>init/process/free_tidl_subgraph</code>) behind
+  <code>#ifdef USE_TIDL_IMPORT</code>, and MMALIB symbols behind
+  <code>#ifdef USE_TI_MMALIB</code>, so a firmware's export table never references a
+  symbol that isn't linked.</li>
 <li><strong>Codegen</strong>: <code>FuseQDQToTIDLMaxPool</code> — the one pass that unconditionally
   emitted a TIDL-backed kernel even outside TIDL-offload paths — now reads
   a <code>tidl-kernels</code> target attr (default <code>true</code>, preserving prior
@@ -2298,6 +2475,14 @@ codegen — whenever any of the following hold:</p>
   table).</li>
 <li>For matmul/FC: weight isn't a 2D constant tensor, or K/N aren't multiples
   of the MMA alignment for that dtype.</li>
+<li>For regular conv2d: the geometry fails MMALIB's row-kernel rules
+  (<code>_check_conv2d_row_kernel_geometry</code> in <code>ti_mmalib_legalize.py</code>). One
+  case is recovered instead of rejected: an unpadded or under-padded
+  stride-1 conv with an odd kernel, such as Inception_v3's 3x3 stem convs.
+  The int8 QDQ lowering runs it padded to SAME, where the rule passes, and
+  crops the result back with <code>strided_slice</code> (<code>_mmalib_crop_padding</code>): the
+  original output is the inner window of the padded one. The crop costs a
+  copy, about 1% of Inception_v3's cycles.</li>
 </ul>
 <h2 id="pipeline-pass-order-with-mmalib1">Pipeline Pass Order (with <code>-mmalib=1</code>)</h2>
 <p>The MMALIB-specific stages are inserted into the general <code>c_static_lib</code>
@@ -2489,8 +2674,13 @@ structs describing the input/weight/bias/output buffers, sizes a handle with
 the DDR heap through <code>Workspace</code>, calls <code>..._init(...)</code>, then <code>..._exec(...)</code>
 — and the handle frees itself when the wrapper returns. For strided
 convolutions this alloc/init/exec cycle repeats once per output-channel
-chunk. <code>mmalib_matmul_bias_i8</code> follows the same shape with a single
-init/exec pair and no chunking. Every wrapper checks its pointer arguments
+chunk. <code>mmalib_matmul_bias_i8</code> inits once and then calls exec once per
+32-column output panel, offsetting B, bias, scale, shift and the output (whose
+row stride stays the full width). When one exec covers several panels, the
+kernel reloads bias and scale/shift into the MMA between panels while the
+previous panel is still in flight, and on J722S that intermittently leaves
+every panel after the first few zero while the call still returns success. A
+single-panel exec never reloads mid-stream. Every wrapper checks its pointer arguments
 for NULL and returns <code>-1</code> before calling into MMALIB at all; MMALIB's own
 <code>_init</code>/<code>_exec</code> status codes are then propagated straight through as the
 wrapper's return value.</p>
@@ -2603,7 +2793,7 @@ build procedure.</p>
 </tr>
 <tr>
 <td><code>src/runtime/ti_dsp/firmware/c7x/dsp/CMakeLists.txt</code></td>
-<td><code>USE_TIDL_RUNTIME</code> / <code>USE_TI_MMALIB</code> build options</td>
+<td><code>USE_TIDL_IMPORT</code> / <code>USE_TIDL_KERNELS</code> / <code>USE_TI_MMALIB</code> build options</td>
 </tr>
 <tr>
 <td><code>src/runtime/ti_dsp/firmware/c7x/dsp/src/dyn_loader.c</code></td>

@@ -9,7 +9,7 @@
       
       
       
-        <link rel="prev" href="getting-started.html">
+        <link rel="prev" href="beagley-ai-setup.html">
       
       
         <link rel="next" href="quantization.html">
@@ -23,7 +23,7 @@
     
     
       
-        <title>Deploying Firmware - TVM for TI C7™ NPU</title>
+        <title>Deploying and Checking the Firmware - TVM for TI C7™ NPU</title>
       
     
     
@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#deploying-firmware" class="md-skip">
+        <a href="#deploying-and-checking-the-firmware" class="md-skip">
           Skip to content
         </a>
       
@@ -109,7 +109,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Deploying Firmware
+              Deploying and Checking the Firmware
             
           </span>
         </div>
@@ -399,6 +399,90 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -418,7 +502,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -436,7 +520,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -462,10 +546,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#building-the-dsp-firmware" class="md-nav__link">
+  <a href="#deploying" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Building the DSP Firmware
+        Deploying
       
     </span>
   </a>
@@ -473,71 +557,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#building-and-deploying-the-arm-host-client" class="md-nav__link">
+  <a href="#checking-the-board" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Building and Deploying the ARM Host Client
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#deployment" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Deployment
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#usage" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Usage
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Usage">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#dsp-printf-output" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DSP Printf Output
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#c-library-api" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        C Library API
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#testing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Testing
+        Checking the board
       
     </span>
   </a>
@@ -557,10 +580,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#failed-to-open-devmem" class="md-nav__link">
+  <a href="#protocol-mismatch-firmware-is-vx-this-client-speaks-vy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        "Failed to open /dev/mem"
+        "Protocol mismatch: firmware is vX, this client speaks vY"
       
     </span>
   </a>
@@ -568,10 +591,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#failed-to-find-rpmsg_ctrl-for-device-7e000000dsp" class="md-nav__link">
+  <a href="#failed-to-open-dma-heap-or-dma-heap-alloc-failed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        "Failed to find rpmsg_ctrl for device 7e000000.dsp"
+        "Failed to open DMA heap" or "DMA heap alloc failed"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-find-remoteproc-for-7e000000dsp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "Failed to find remoteproc for 7e000000.dsp"
       
     </span>
   </a>
@@ -590,6 +624,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-model-fails-to-load-or-the-dsp-stops-during-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A model fails to load, or the DSP stops during inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#remoteproc-stop-times-out" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -601,32 +646,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#dynamic-module-load-fails" class="md-nav__link">
+  <a href="#repeated-runs-fail-with-dma-buf-errors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dynamic module load fails
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dma-buf-exhaustion" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DMA-BUF exhaustion
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#recovery" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recovery
+        Repeated runs fail with DMA-BUF errors
       
     </span>
   </a>
@@ -635,6 +658,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovery
+      
+    </span>
+  </a>
   
 </li>
       
@@ -689,7 +723,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -718,34 +864,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -1596,10 +1714,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#building-the-dsp-firmware" class="md-nav__link">
+  <a href="#deploying" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Building the DSP Firmware
+        Deploying
       
     </span>
   </a>
@@ -1607,71 +1725,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#building-and-deploying-the-arm-host-client" class="md-nav__link">
+  <a href="#checking-the-board" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Building and Deploying the ARM Host Client
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#deployment" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Deployment
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#usage" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Usage
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Usage">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#dsp-printf-output" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DSP Printf Output
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#c-library-api" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        C Library API
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#testing" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Testing
+        Checking the board
       
     </span>
   </a>
@@ -1691,10 +1748,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#failed-to-open-devmem" class="md-nav__link">
+  <a href="#protocol-mismatch-firmware-is-vx-this-client-speaks-vy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        "Failed to open /dev/mem"
+        "Protocol mismatch: firmware is vX, this client speaks vY"
       
     </span>
   </a>
@@ -1702,10 +1759,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#failed-to-find-rpmsg_ctrl-for-device-7e000000dsp" class="md-nav__link">
+  <a href="#failed-to-open-dma-heap-or-dma-heap-alloc-failed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        "Failed to find rpmsg_ctrl for device 7e000000.dsp"
+        "Failed to open DMA heap" or "DMA heap alloc failed"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failed-to-find-remoteproc-for-7e000000dsp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "Failed to find remoteproc for 7e000000.dsp"
       
     </span>
   </a>
@@ -1724,6 +1792,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-model-fails-to-load-or-the-dsp-stops-during-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A model fails to load, or the DSP stops during inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#remoteproc-stop-times-out" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1735,32 +1814,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#dynamic-module-load-fails" class="md-nav__link">
+  <a href="#repeated-runs-fail-with-dma-buf-errors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Dynamic module load fails
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dma-buf-exhaustion" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        DMA-BUF exhaustion
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#recovery" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recovery
+        Repeated runs fail with DMA-BUF errors
       
     </span>
   </a>
@@ -1769,6 +1826,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovery
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1789,212 +1857,131 @@
 
 
 
-<h1 id="deploying-firmware">Deploying Firmware</h1>
-<p>Host-DSP compute service for TI J722S/AM67A that enables Linux applications
-to offload data processing and ML inference to the C7x DSP via RPMessage IPC
-and shared DDR memory. Includes a dynamic module loader (DLOAD) for loading
-and executing TVM-compiled C7x ELF modules at runtime without reflashing
-firmware. See
-<a href="../contributor-guide/firmware/architecture.html">Firmware Architecture</a> and
-<a href="../contributor-guide/firmware/design-deep-dive.html">Firmware Design Deep-Dive</a>
-for the system architecture, protocol specification, memory layout, and
-DLOAD internals.</p>
+<h1 id="deploying-and-checking-the-firmware">Deploying and Checking the Firmware</h1>
+<p>A compiled <code>lib0.out</code> runs inside <code>c7x_compute</code>, the firmware on the C7x DSP.
+The firmware loads modules at run time with its dynamic loader (DLOAD), so a
+new model needs no firmware change, and the Arm-side runtime library
+(<code>libc7x_arm_runtime.so</code>) talks to it over RPMessage IPC and shared DDR. Both
+have to be on the board, from the same build, before you can run a model. See
+<a href="../contributor-guide/firmware/architecture.html">Firmware Architecture</a> for how
+the firmware and the Arm client work.</p>
+<p>To build the firmware and the Arm client, see <a href="build-script.html">Building with
+<code>build_tvm.sh</code></a> (any board) or <a href="docker-build.html">Building and Validating with
+Docker</a> (BeagleY-AI).</p>
+<h2 id="deploying">Deploying</h2>
+<p>How the firmware and the Arm client get onto the board depends on the board:</p>
 <table>
 <thead>
 <tr>
-<th>Feature</th>
-<th>Notes</th>
+<th>Board</th>
+<th>Deploy with</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>ping</code></td>
-<td>Version + uptime, ~90ms Linux ready time</td>
+<td>BeagleY-AI</td>
+<td>The <code>tvm-ti-c7x-inference</code> <code>.deb</code>, which installs the firmware, the <code>c7x_compute</code> CLI and the runtime library under <code>/usr</code>. See <a href="beagley-ai-setup.html#deploying-without-the-test-run">Deploying without the test run</a></td>
 </tr>
 <tr>
-<td><code>status</code></td>
-<td>Version, uptime, job counts</td>
-</tr>
-<tr>
-<td><code>load</code> (DLOAD)</td>
-<td>ELF parse, relocate, 116 exported symbols</td>
-</tr>
-<tr>
-<td><code>infer</code></td>
-<td><code>cg_main_dsp</code> in loaded module, cycle count returned</td>
-</tr>
-<tr>
-<td><code>unload</code></td>
-<td>module memory, reset pools for back-to-back cycles</td>
-</tr>
-<tr>
-<td><code>run</code></td>
-<td>load+infer+unload in single command, JSON output</td>
+<td>AM67A, AM62D</td>
+<td><code>build_tvm.sh --firmware --evm-host &lt;board&gt;</code>, or the two scripts below. They copy the firmware to <code>/lib/firmware</code> and the CLI and runtime library to <code>/usr/local</code></td>
 </tr>
 </tbody>
 </table>
+<p>The firmware lands at <code>/lib/firmware/j722s-c71_0-fw</code> (AM67A, BeagleY-AI) or
+<code>/lib/firmware/am62d-c71_0-fw</code> (AM62D). Deploying only copies it: <strong>reboot the
+board</strong> so remoteproc loads the new image.</p>
+<p>To deploy a firmware and Arm client you built, from the source tree on the dev
+host:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>src/runtime/ti_dsp/firmware/c7x
+./deploy-c7x.sh<span class="w"> </span>--board<span class="w"> </span>&lt;board&gt;<span class="w"> </span>dsp/build-&lt;suffix&gt;/c7x_compute.out<span class="w">   </span><span class="c1"># copy the firmware</span>
+<span class="o">(</span><span class="nb">cd</span><span class="w"> </span>arm<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./build.sh<span class="w"> </span>--board<span class="w"> </span>&lt;board&gt;<span class="w"> </span>deploy<span class="o">)</span><span class="w">                         </span><span class="c1"># copy the CLI and library</span>
+ssh<span class="w"> </span>root@&lt;board-host&gt;<span class="w"> </span>reboot<span class="w">                                          </span><span class="c1"># load the new firmware</span>
+</code></pre></div>
+<p><code>&lt;board&gt;</code> is <code>j722s</code>, <code>beagley-ai</code> or <code>am62d</code>. The scripts reach the board as
+<code>root@&lt;board-host&gt;</code>, where the host comes from <code>--board</code>: <code>beagley-ai</code> for
+<code>beagley-ai</code>, <code>am62d</code> for <code>am62d</code>, and <code>am67a</code> for <code>j722s</code>. Add an SSH-config
+alias if your board answers to a different name, or pass <code>--host &lt;name|ip&gt;</code>
+to <code>deploy-c7x.sh</code>.</p>
 <div class="admonition note">
-<p class="admonition-title">CLI scope</p>
-<p><code>c7x_compute</code> is the test harness's command-line front end, not an
-end-user API. Application code should use the <code>C7xVirtualMachine</code>
-(Python) or <code>c7x::Module</code> (C++) API instead (see
-<a href="python-api.html">Python / C++ API Reference</a>), which link directly against
-<code>libc7x_arm_runtime.so</code>. Of the commands above, only <code>ping</code>, <code>status</code>,
-and <code>trace</code> are useful for manually checking a deployment; the rest
-exist to support the automated test script
-(<code>test/test_dynmod.sh</code> -- see
-<a href="../contributor-guide/testing/verifying-deployment.html">Verifying Your Deployment</a>)
-and the pytest suite.</p>
+<p class="admonition-title">BeagleY-AI: use the <code>.deb</code></p>
+<p>The scripts above are for iterating on firmware from a source build. On a
+BeagleY-AI board that has the <code>.deb</code> installed, they leave a second CLI and
+library in <code>/usr/local</code>, which come first on <code>PATH</code> and in the loader's
+search. Reinstalling the <code>.deb</code> removes them.</p>
 </div>
-<h2 id="building-the-dsp-firmware">Building the DSP Firmware</h2>
-<p>Refer to <code>src/runtime/ti_dsp/build_all.sh</code> for commands to build the firmware.</p>
-<h2 id="building-and-deploying-the-arm-host-client">Building and Deploying the ARM Host Client</h2>
-<p>For the <code>C7xVirtualMachine</code> (Python) / <code>c7x::Module</code> (C++) API reference, see
-<a href="python-api.html">Python / C++ API Reference</a>. This section covers building and
-deploying <code>libc7x_arm_runtime.so</code> (which includes the <code>c7x_compute</code> CLI used
-throughout this page) -- see
-<a href="../contributor-guide/architecture-overview.html">Architecture Overview</a> for
-how this fits into the overall compile/deploy pipeline.</p>
-<p>The Arm shared library is cross-compiled for aarch64 on the dev host.</p>
-<p>Refer to <code>src/runtime/ti_dsp/build_all.sh</code> for commands to build the Arm shared library.</p>
-<p><code>--board &lt;j722s-evm|beagley-ai|am62d&gt;</code> is required (<code>--ddr &lt;4gb|8gb&gt;</code> stays
-optional, default per-board; it does not apply to <code>am62d</code>): besides build-dir
-naming consistency with <code>build_runtime.sh</code> and <code>dsp/build.sh</code>, <code>--board</code> also
-picks the <code>deploy</code> subcommand's default SSH host (<code>beagley-ai</code> -&gt;
-<code>beagley-ai</code>, <code>am62d</code> -&gt; <code>am62d</code>, else <code>am67a</code>). <code>CROSS_COMPILE</code> (default <code>aarch64-linux-gnu-</code>) is still
-configurable via an environment variable; there's no <code>BOARD_HOSTNAME</code>
-override for the deploy host — add an SSH-config alias if your board is
-reachable under a different name.</p>
-<p>Requires <code>gcc-aarch64-linux-gnu</code> and <code>g++-aarch64-linux-gnu</code> packages
-(on Ubuntu/Debian: <code>apt install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu</code>).</p>
-<p>See <a href="../contributor-guide/testing/verifying-deployment.html">Verifying Your
-Deployment</a> for the
-standalone C++ test binary that exercises this API end-to-end against
-live DSP firmware.</p>
-<h2 id="deployment">Deployment</h2>
-<div class="admonition note">
-<p class="admonition-title">Board hostname</p>
-<p>All deployment commands below are run from the <strong>Linux development host</strong>.</p>
-<p><code>--board</code> is required: the deploy script SSHs into the hostname it maps to
-(<code>beagley-ai</code> -&gt; <code>beagley-ai</code>, <code>am62d</code> -&gt; <code>am62d</code>, else <code>am67a</code>) and uses remoteproc to manage
-the DSP firmware. Add an SSH-config alias if your board answers to a
-different name.</p>
-</div>
-<div class="highlight"><pre><span></span><code><span class="c1"># Deploy firmware (stop -&gt; copy -&gt; start -&gt; verify)</span>
-./deploy-c7x.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai<span class="w"> </span>dsp/build/c7x_compute.out
-
-<span class="c1"># Deploy with trace buffer dump</span>
-./deploy-c7x.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai<span class="w"> </span>dsp/build/c7x_compute.out<span class="w"> </span>--trace
-
-<span class="c1"># Check status</span>
-./deploy-c7x.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai<span class="w"> </span>--status
-
-<span class="c1"># Stop DSP cleanly</span>
-./deploy-c7x.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai<span class="w"> </span>--stop
-
-<span class="c1"># Deploy host CLI to the board</span>
-<span class="nb">cd</span><span class="w"> </span>arm<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./build.sh<span class="w"> </span>--board<span class="w"> </span>beagley-ai<span class="w"> </span>deploy
+<h2 id="checking-the-board">Checking the board</h2>
+<p>On the board, as root:</p>
+<div class="highlight"><pre><span></span><code>c7x_compute<span class="w"> </span>ping<span class="w">      </span><span class="c1"># version and uptime</span>
+c7x_compute<span class="w"> </span>status<span class="w">    </span><span class="c1"># version, uptime, and completed/failed job counts</span>
+c7x_compute<span class="w"> </span>trace<span class="w">     </span><span class="c1"># the firmware's DebugP trace buffer</span>
 </code></pre></div>
-<p>The deploy script and host CLI both discover hardware by matching the device
-tree address <code>7e000000.dsp</code> in sysfs, so they work correctly even if
-remoteproc/rpmsg indices change across reboots.</p>
-<p>Refer to <code>src/runtime/ti_dsp/validate_all.sh</code> for an example of using the deploy script.</p>
-<h2 id="usage">Usage</h2>
-<p>All commands below are run <strong>on the board</strong> (via SSH or local
-terminal) and require root access (<code>/dev/mem</code> and <code>/dev/rpmsg*</code>).</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Test connectivity</span>
-c7x_compute<span class="w"> </span>ping
-
-<span class="c1"># Get service status</span>
-c7x_compute<span class="w"> </span>status
-
-<span class="c1"># View DSP trace buffer</span>
-c7x_compute<span class="w"> </span>trace
+<p>On AM67A and AM62D the CLI is in <code>/usr/local/bin</code>, which a non-interactive
+<code>ssh</code> shell doesn't search, so give the full path when checking from the dev
+host:</p>
+<div class="highlight"><pre><span></span><code>ssh<span class="w"> </span>root@beagley-ai<span class="w"> </span>c7x_compute<span class="w"> </span>ping
+ssh<span class="w"> </span>root@am67a<span class="w"> </span>/usr/local/bin/c7x_compute<span class="w"> </span>ping
 </code></pre></div>
-<h3 id="dsp-printf-output">DSP Printf Output</h3>
-<p>When a TVM model is compiled with <code>-profile-layers</code>, the generated code
-calls <code>printf</code> during inference to emit per-layer cycle counts. On the
-DSP, <code>printf</code> is redirected to a 64 KB shared memory buffer (the last
-64 KB of the output buffer) via the TI RTS <code>add_device()</code> mechanism.
-The host CLI reads and displays this output after each inference
-completes -- no special flags or trace buffer polling required.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># From pytest:</span>
-pytest<span class="w"> </span>tests/ti-dsp-runtime/dsp-tests/test_clista_dsp.py<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-v<span class="w"> </span>--dsp-mode<span class="o">=</span>c7x_dload<span class="w"> </span>--use-cpp-api<span class="w"> </span>--profile-layers
-</code></pre></div>
-<p>The DSP's DebugP trace buffer (<code>trace0</code>) is still available for
-firmware-level debug messages via <code>c7x_compute trace</code>.</p>
-<h3 id="c-library-api">C Library API</h3>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"c7x_compute_client.h"</span>
-
-<span class="n">c7x_client_t</span><span class="w"> </span><span class="o">*</span><span class="n">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c7x_client_open</span><span class="p">();</span>
-
-<span class="c1">// Dynamic module loading and inference</span>
-<span class="kt">uint32_t</span><span class="w"> </span><span class="n">handle</span><span class="p">;</span>
-<span class="n">c7x_client_dyn_load</span><span class="p">(</span><span class="n">client</span><span class="p">,</span><span class="w"> </span><span class="s">"lib0.out"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">handle</span><span class="p">);</span>
-
-<span class="n">c7x_tensor_desc_t</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">.</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_data</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">data_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span>
-<span class="n">c7x_tensor_desc_t</span><span class="w"> </span><span class="n">output</span><span class="p">;</span>
-<span class="kt">int</span><span class="w"> </span><span class="n">num_outputs</span><span class="p">;</span>
-<span class="kt">uint64_t</span><span class="w"> </span><span class="n">cycles</span><span class="p">;</span>
-<span class="n">c7x_client_infer</span><span class="p">(</span><span class="n">client</span><span class="p">,</span><span class="w"> </span><span class="n">handle</span><span class="p">,</span><span class="w"> </span><span class="n">model_id</span><span class="p">,</span>
-<span class="w">                 </span><span class="o">&amp;</span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">output</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">num_outputs</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cycles</span><span class="p">);</span>
-
-<span class="n">c7x_client_dyn_unload</span><span class="p">(</span><span class="n">client</span><span class="p">,</span><span class="w"> </span><span class="n">handle</span><span class="p">);</span>
-<span class="n">c7x_client_close</span><span class="p">(</span><span class="n">client</span><span class="p">);</span>
-</code></pre></div>
-<h2 id="testing">Testing</h2>
-<p>See <a href="../contributor-guide/testing/verifying-deployment.html">Verifying Your
-Deployment</a> for the
-firmware's own hardware test suite (<code>test/test_dynmod.sh</code>), and
-<a href="../contributor-guide/testing/dsp-suite.html">DSP Test Suite</a> for the
-pytest-based suite that automates the full TVM compilation, C7x ELF
-build, firmware deployment, and inference verification pipeline
-(<code>pytest tests/ti-dsp-runtime/dsp-tests/ -v --dsp-mode=c7x_dload</code>).</p>
+<p>A healthy board answers with the firmware's service version, for example
+<code>Version: 6.0.0</code>, and an uptime that restarts from zero after each reboot.
+<code>status</code> also counts jobs; a growing <code>Jobs failed</code> count means models are
+failing on the DSP.</p>
+<p>From the dev host, <code>./deploy-c7x.sh --board &lt;board&gt; --status</code> shows the
+remoteproc state, and <code>--trace</code> shows the trace buffer (also after a deploy:
+<code>./deploy-c7x.sh --board &lt;board&gt; &lt;firmware.out&gt; --trace</code>).</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
-<h3 id="failed-to-open-devmem">"Failed to open /dev/mem"</h3>
-<p>Run as root. The shared memory buffers are accessed via <code>/dev/mem</code> mmap.</p>
-<h3 id="failed-to-find-rpmsg_ctrl-for-device-7e000000dsp">"Failed to find rpmsg_ctrl for device 7e000000.dsp"</h3>
+<h3 id="protocol-mismatch-firmware-is-vx-this-client-speaks-vy">"Protocol mismatch: firmware is vX, this client speaks vY"</h3>
+<p>The firmware and the Arm client come from different builds. Deploy both from
+the same build (or reinstall the <code>.deb</code> on BeagleY-AI) and reboot.</p>
+<h3 id="failed-to-open-dma-heap-or-dma-heap-alloc-failed">"Failed to open DMA heap" or "DMA heap alloc failed"</h3>
+<p>The client allocates its shared buffers from a DMA heap carved out by the
+device tree: <code>/dev/dma_heap/carveout_vision_apps_shared-memories</code> on J722S
+boards, <code>carveout_edgeai_shared-memories</code> on AM62D. If the heap is missing, the
+board is not booted with the overlay that defines it; on BeagleY-AI, see
+<a href="beagley-ai-setup.html#4-enable-the-vision-apps-memory-map">Enable the vision-apps memory
+map</a>. Run as root.</p>
+<h3 id="failed-to-find-remoteproc-for-7e000000dsp">"Failed to find remoteproc for 7e000000.dsp"</h3>
+<p>The C7x remoteproc is not there or not running.</p>
 <ol>
-<li>Check DSP is running: <code>cat /sys/class/remoteproc/remoteproc*/state</code></li>
+<li>Check the DSP is running: <code>cat /sys/class/remoteproc/remoteproc*/state</code></li>
 <li>Find which remoteproc is the C7x: <code>ls -l /sys/class/remoteproc/remoteproc*/device | grep 7e000000</code></li>
-<li>Check rpmsg channel exists: <code>ls /sys/class/rpmsg/rpmsg_ctrl*</code></li>
-<li>The host CLI scans all <code>/sys/class/rpmsg/rpmsg_ctrlN/device</code> paths looking for <code>7e000000.dsp</code> in the resolved symlink.</li>
+<li>Check that the RPMessage channel exists: <code>ls /sys/class/rpmsg/rpmsg_ctrl*</code></li>
 </ol>
+<p><code>dmesg</code> showing <code>Direct firmware load ... failed with error -2</code> means the
+firmware file is missing from <code>/lib/firmware</code>; deploy it and reboot.</p>
 <h3 id="response-timeout">"Response timeout"</h3>
+<p>The firmware stopped answering.</p>
 <ol>
-<li>Check DSP trace: <code>c7x_compute trace</code> or <code>cat /sys/kernel/debug/remoteproc/remoteproc*/trace0</code></li>
-<li>Verify DSP shows "Service loop started, endpoint 20"</li>
-<li>Verify DSP shows "Announced rpmsg_chrdev"</li>
+<li>Check the DSP trace: <code>c7x_compute trace</code>, or <code>cat /sys/kernel/debug/remoteproc/remoteproc*/trace0</code></li>
+<li>It should show "Service loop started, endpoint 20" and "Announced rpmsg_chrdev"</li>
 </ol>
+<p>A model whose code crashes the DSP also ends in a timeout; see the next entry.</p>
+<h3 id="a-model-fails-to-load-or-the-dsp-stops-during-inference">A model fails to load, or the DSP stops during inference</h3>
+<p>The module calls a function the firmware doesn't export. DLOAD does not reject
+an unresolved call: the DSP jumps to address 0 at inference and stops, so the
+call times out. The usual cause is a model compiled for TIDL's standalone
+kernels running on firmware built without them, the BeagleY-AI default.
+Compile with <code>-tidl-kernels=0</code> (<code>compile_model</code> does by default; see <a href="compile-model.html#firmware-manifest-check">Firmware
+manifest check</a>), or deploy firmware
+built with the kernels.</p>
+<p><code>c7x_compute trace | grep DLOAD</code> shows load errors.</p>
 <h3 id="remoteproc-stop-times-out">"remoteproc stop" times out</h3>
-<p>The firmware must send <code>SHUTDOWN_ACK</code> before tearing down IPC. If using old
-firmware that doesn't handle shutdown, a reboot is required. Deploy the
-latest firmware which handles clean shutdown.</p>
-<h3 id="dynamic-module-load-fails">Dynamic module load fails</h3>
+<p>The firmware must send <code>SHUTDOWN_ACK</code> before remoteproc tears down IPC, and
+firmware older than the clean-shutdown support doesn't. Reboot, and deploy
+current firmware.</p>
+<h3 id="repeated-runs-fail-with-dma-buf-errors">Repeated runs fail with DMA-BUF errors</h3>
+<p>Reboot the board. If it keeps happening, the client is leaking DMA-BUF
+attachments; see <a href="../contributor-guide/firmware/architecture.html#per-buffer-dmabufs">Firmware
+Architecture</a>.</p>
+<h2 id="recovery">Recovery</h2>
+<p>If the C7x stops responding:</p>
 <ol>
-<li>Check trace for DLOAD errors: <code>c7x_compute trace | grep DLOAD</code></li>
-<li>Verify module was built with DLOAD-compatible flags (relocatable ELF, exported <code>cg_main_dsp</code>)</li>
-<li>Check that module's imported symbols are in the firmware's export table
-   (see <a href="../contributor-guide/firmware/architecture.html#dynamic-module-loading-dload">Firmware Architecture -- Dynamic Module Loading
-   (DLOAD)</a>
-   for the current count)</li>
-</ol>
-<h3 id="dma-buf-exhaustion">DMA-BUF exhaustion</h3>
-<p>If repeated c7x_compute invocations fail with DMA-BUF errors, the host
-may be leaking DMA-BUF attachments. Ensure:
-1. The host CLI discovers the correct remoteproc index (matching
-   <code>7e000000.dsp</code>), not a hardcoded <code>/dev/remoteproc0</code>
-2. DMA-BUF is allocated/freed by the host (<code>c7x_client_open/close</code>),
-   not by UDMA init/deinit on the DSP.  The DSP-side UDMA driver
-   manages DRU channels, not DMA-BUF CMA allocations.</p>
-<h3 id="recovery">Recovery</h3>
-<p>If the C7x becomes unresponsive:</p>
-<ol>
-<li><strong>Remoteproc restart</strong>: <code>./deploy-c7x.sh --board beagley-ai --stop &amp;&amp; ./deploy-c7x.sh --board beagley-ai --start</code></li>
-<li><strong>Reboot board</strong>: <code>ssh root@beagley-ai reboot</code></li>
+<li><strong>Restart the DSP</strong>: <code>./deploy-c7x.sh --board &lt;board&gt; --stop &amp;&amp; ./deploy-c7x.sh --board &lt;board&gt; --start</code></li>
+<li><strong>Reboot the board</strong>: <code>ssh root@&lt;board-host&gt; reboot</code></li>
 <li><strong>Power cycle</strong> the board.</li>
 </ol>
+<p>Never run two inference sessions against the same board at once; that can
+exhaust the DMA-BUFs and hang the firmware until a reboot.</p>
 
 
 

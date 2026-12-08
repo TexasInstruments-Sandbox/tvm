@@ -397,6 +397,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -404,7 +488,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -460,7 +544,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -489,34 +685,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -859,6 +1027,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Pipeline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#entry-point-compile_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entry point: compile_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1623,6 +1808,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Pipeline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#entry-point-compile_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Entry point: compile_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1776,14 +1978,16 @@ accelerator, via the <code>TIDLOffloadCompiler</code> pipeline in
 execute as generated C code on the C7x scalar pipeline.</p>
 <blockquote>
 <p><strong>J722S and AM62D only.</strong> TIDL subgraph offload requires firmware built
-with <code>--tidl ON</code> (the <code>j722s-evm</code>/AM67A default, which also forces
+with <code>--tidl ON</code> (the <code>j722s</code>/AM67A default, which also forces
 <code>--mmalib ON</code>, as does <code>am62d</code>, see below). BeagleY-AI firmware is always
 built <code>--tidl OFF --mmalib ON</code> — no TIDL offload path exists on that board. See
 <a href="mmalib-integration.html#firmware-decoupling-mmalib-from-tidl">MMALIB Integration</a>
-for the firmware-side <code>USE_TIDL_RUNTIME</code>/<code>USE_TI_MMALIB</code> split, and pass
-<code>-tidl-kernels=0</code> when compiling for BeagleY-AI regardless of whether a
-given model uses TIDL subgraph offload at all (it also controls whether
-<code>max_pool2d</code> targets the TIDL-backed kernel).</p>
+for the firmware-side <code>USE_TIDL_IMPORT</code>/<code>USE_TIDL_KERNELS</code>/<code>USE_TI_MMALIB</code>
+split, and pass <code>-tidl-kernels=0</code> when compiling for BeagleY-AI regardless
+of whether a given model uses TIDL subgraph offload at all (it also
+controls whether <code>max_pool2d</code> targets the TIDL-backed kernel). AM62D
+firmware links the TIDL kernels without subgraph offload, so it needs no
+<code>-tidl-kernels=0</code>.</p>
 </blockquote>
 <p>Target string: <code>c_static_lib -mcpu=c7x</code> (TIDL artifacts are embedded and
 <code>-tidl-runtime=1</code> is applied automatically by <code>TIDLOffloadCompiler.build()</code>
@@ -1792,23 +1996,30 @@ whenever a model actually produces TIDL subgraphs).</p>
 <p>On <code>--board am62d</code> (C7504) the same flow applies with AM62A-flavoured TIDL
 libraries and the C7504 MMALIB:</p>
 <ul>
-<li>Build the importer and TIDL libs with <code>c7x-mma-tidl/build_am62d.sh</code>
-  (<code>TARGET_SOC=AM62A</code>), then build the firmware with
+<li>Build the TIDL libs with <code>build_j722s.sh --soc am62a</code> in c7x-mma-tidl
+  (<code>TARGET_SOC=AM62A</code>; it skips the importer and other host tools unless
+  <code>BUILD_HOST_TOOLS=1</code>), then build the firmware with
   <code>firmware/c7x/dsp/build.sh --board am62d</code> (<code>--tidl ON</code> is the default; it
-  needs <code>C7X_MMA_TIDL_PATH</code>). The <a href="#tidl-tools-directory">TIDL tools directory</a>
-  is J722S-only so far, so AM62D compiles need a <code>tidl_tools_dir</code> staged from
-  an AM62A c7x-mma-tidl build.</li>
-<li><code>TIDLOffloadCompiler</code> takes the board from <code>config["board"]</code> (<code>j722s-evm</code>,
-  <code>beagley-ai</code> or <code>am62d</code>; default <code>j722s-evm</code>) and maps it to a device
+  needs <code>C7X_MMA_TIDL_PATH</code>). Stage the <a href="#tidl-tools-directory">TIDL tools directory</a>
+  for AM62D with <code>build_runtime.sh tidl-tools --board am62d</code> (which
+  <code>build_tvm.sh --board am62d</code> runs for you); it uses the AM62A TIDL PC
+  libraries and the C7504 MMALIB. Alternatively, pass a <code>tidl_tools_dir</code>
+  staged from an AM62A c7x-mma-tidl build.</li>
+<li><code>TIDLOffloadCompiler</code> takes the board from <code>config["board"]</code> (<code>j722s</code>,
+  <code>beagley-ai</code> or <code>am62d</code>; default <code>j722s</code>) and maps it to a device
   (<code>j722s</code> or <code>am62d</code>). The <code>c_static_lib</code> target only knows the device: the
   default target gets <code>-device=&lt;device&gt;</code>, an explicit target's <code>-device=</code> wins,
-  and <code>-device=am62d</code> defaults <code>l2-sram-size</code> to 240 KB. The AM62D toolchain
+  and <code>-device=am62d</code> defaults <code>l2-sram-size</code> to 1 MB (the L2 MAIN bank the
+  firmware gives generated code as scratch). The AM62D toolchain
   and PC libs follow from the device. The dynmod build needs no SDK: the TIDL
   wrapper is in the firmware (see <a href="#firmware-side-wrapper">Firmware-side wrapper</a>).</li>
 <li>TIDL's "L2" is the 240 KB L2 AUX bank and its "L3" the 1 MB L2 MAIN bank,
-  the same assignment as on J722S (see <a href="#on-chip-memory">On-chip memory</a>).</li>
+  the same assignment as on J722S (see <a href="#on-chip-memory">On-chip memory</a>).
+  TVM's generated-code L2 scratch also uses the MAIN bank, and the TVM fast
+  pool the AUX bank; each use lasts one kernel, as on J722S.</li>
 <li>Verified on an AM62D EVM: MobileNetV2 (<code>test_tidl_mv2_e2e.py -k correctness
-  --board am62d --dsp-mode=c7x_dload</code>). On hardware the top two classes swap,
+  --board am62d --dsp-mode=c7x_dload --tidl-kernels=1</code>; without the flag the
+  harness assumes the default <code>--tidl OFF</code> AM62D firmware). On hardware the top two classes swap,
   which the test records as an xfail near-tie (<code>mean_diff</code> still checked).
   Other tidl-tests have not been run on AM62D yet.</li>
 <li>Use per-board work directories; a CMake cache reused across boards keeps the
@@ -1910,6 +2121,84 @@ executable instead of a DLOAD module, using the PC TIDL reference
 libraries, for pipeline validation without hardware. Individual stages
 are available for step-by-step debugging — see the README linked above
 for both usage styles.</p>
+<h3 id="entry-point-compile_model">Entry point: <code>compile_model</code></h3>
+<p>Most users do not call <code>TIDLOffloadCompiler</code> directly. The supported entry
+point is <code>tvm.contrib.c7x.compile.compile_model</code> (shipped in the
+<code>ti_tvm</code> (x86) wheel), which wraps the whole flow:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.contrib.c7x</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_model</span>
+
+<span class="n">ok</span> <span class="o">=</span> <span class="n">compile_model</span><span class="p">(</span>
+    <span class="n">platform</span><span class="o">=</span><span class="s2">"am62d"</span><span class="p">,</span>
+    <span class="n">compile_for_device</span><span class="o">=</span><span class="p">[</span><span class="s2">"pc"</span><span class="p">,</span> <span class="s2">"evm"</span><span class="p">],</span>   <span class="c1"># pc = c7x_host, evm = c7x_dload</span>
+    <span class="n">compile_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"tidl"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+    <span class="n">artifacts_dir</span><span class="o">=</span><span class="s2">"model-artifacts/model"</span><span class="p">,</span>
+    <span class="n">calibration_input_list</span><span class="o">=</span><span class="n">calib_frames</span><span class="p">,</span>    <span class="c1"># [{input_name: array}, ...]; required with tidl</span>
+    <span class="n">model_path</span><span class="o">=</span><span class="s2">"model.onnx"</span><span class="p">,</span>
+    <span class="n">input_shape_dict</span><span class="o">=</span><span class="p">{</span><span class="s2">"input"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">]},</span>
+<span class="p">)</span>
+<span class="c1"># ok is True when both built:</span>
+<span class="c1">#   model-artifacts/model/lib0.out.c7x_dload   (evm)</span>
+<span class="c1">#   model-artifacts/model/cg_dsp.c7x_host      (pc)</span>
+</code></pre></div>
+<p>What it does, relative to the <a href="#pipeline">pipeline</a> above:</p>
+<ul>
+<li>Loads the ONNX model into Relax with its weights bound as constants. A Relax
+  <code>mod</code> must end up with its weights bound (already, or through <code>params</code>); one
+  whose <code>main</code> still takes weight params is rejected with a <code>ValueError</code>.</li>
+<li>Runs the TIDL pre-step once, <code>TIDLOffloadCompiler.compile()</code> (partition,
+  import, calibrate, lower), and shares the result across targets. With both
+  devices the import and calibration are not repeated.</li>
+<li>Builds each target from that module: <code>build_c_sources</code> (the single
+  <code>relax.build</code> call, which also generates the bridge), then <code>build_dynmod</code>
+  (<code>lib0.out</code>) for <code>c7x_dload</code> or <code>build_c7x_host</code> (<code>cg_dsp</code>) for <code>c7x_host</code>,
+  and copies the result to <code>artifacts_dir</code> as <code>lib0.out.c7x_dload</code> /
+  <code>cg_dsp.c7x_host</code>.</li>
+<li>Constructs the target string in <code>make_target_string</code>, the one place that
+  holds the per-board flags:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Applied when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-use-cpp-api=1</code></td>
+<td><code>c7x_dload</code>; <code>c7x_host</code> only for non-TIDL builds</td>
+</tr>
+<tr>
+<td><code>-tidl-kernels=0</code></td>
+<td><code>c7x_dload</code> on <code>beagley-ai</code> and <code>am62d</code></td>
+</tr>
+<tr>
+<td><code>-l2-sram-size=245760</code></td>
+<td><code>am62d</code> (240 KB)</td>
+</tr>
+<tr>
+<td><code>-mmalib=1</code></td>
+<td>the <code>mmalib</code> argument; <code>make_target_string</code> defaults on, <code>compile_model</code> defaults off</td>
+</tr>
+<tr>
+<td><code>-tidl-runtime=1</code></td>
+<td>TIDL artifacts exist</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Uses <code>compile_options["tidl_tools_path"]</code> (default: auto-detected, the
+  packaged tools directory) and the remaining <code>compile_options</code> keys (forwarded to <code>TIDL_relaxInit</code>); see
+  <a href="#tidl-tools-directory">TIDL tools directory</a>.</li>
+</ul>
+<p><strong>Failure model.</strong> Targets are built independently. A failure in one is
+printed and does not stop the other; <code>compile_model</code> then returns <code>False</code>
+(it also returns <code>False</code> when every device failed, rather than raising). A missing toolchain (<code>TI_CGT_C7000_PATH</code>, <code>cmake</code>)
+or bad arguments (unknown board or device, <code>tidl</code> on without <code>calibration_input_list</code>)
+raise <code>EnvironmentError</code> / <code>ValueError</code> before anything is built.</p>
+<p>Use <code>TIDLOffloadCompiler</code> directly when you need stage-by-stage access (for
+example to inspect the partitioned module); <code>compile_model</code> is the same
+pipeline with the build steps and board flags filled in.</p>
 <p>Batch normalization is not partitioned as its own pattern: <code>prepare()</code>
 runs <code>FoldBatchnormToConv2D</code> + <code>FoldConstant</code> first, algebraically folding
 inference-mode BN parameters into the preceding conv2d's weight/bias so
@@ -2177,7 +2466,7 @@ pytest<span class="w"> </span>tidl-tests/test_tidl_declines.py<span class="w"> <
 <span class="w">  </span>tidl-tests/test_tidl_partition_snapshot.py<span class="w"> </span>tidl-tests/test_tidl_allownode.py<span class="w"> </span>-v
 
 <span class="c1"># Numeric check of accepted configs on AM67A (serial; one board)</span>
-pytest<span class="w"> </span>tidl-tests/test_tidl_declines_hw.py<span class="w"> </span>--dsp-mode<span class="o">=</span>c7x_dload<span class="w"> </span>--board<span class="w"> </span>j722s-evm<span class="w"> </span>-v
+pytest<span class="w"> </span>tidl-tests/test_tidl_declines_hw.py<span class="w"> </span>--dsp-mode<span class="o">=</span>c7x_dload<span class="w"> </span>--board<span class="w"> </span>j722s<span class="w"> </span>-v
 
 <span class="c1"># Import pipeline tests (needs tidl_model_import_relax.so)</span>
 pytest<span class="w"> </span>tidl-tests/test_tidl_relax_import.py<span class="w"> </span>-v
@@ -2246,6 +2535,7 @@ live in one directory with a fixed layout:</p>
     PC_dsp_test_dl_algo.out       calibration, run by the import library
     ti_cnnperfsim.out             network compiler, run by the import library
     device_config.cfg             L2/MSMC sizes, read at TIDL_relaxInit
+    tidl_graphVisualiser.out      required by the import-time file check
   host/                           c7x_host link
     libtidl_api_host.a            tidl_api.c and helpers, -DHOST_EMULATION
     libtidl_{algo,ref,priv,kernels,avx_kernels,custom}.a
@@ -2281,8 +2571,9 @@ different <code>itidl_ti.h</code> would shift struct layouts without any error.<
 <ul>
 <li><strong>Source tree:</strong> <code>src/runtime/ti_dsp/build_runtime.sh tidl-tools</code> stages into
   <code>python/tvm/data/ti_dsp/tidl</code> (git-ignored), reading <code>C7X_MMA_TIDL_PATH</code>,
-  <code>PSDK_INSTALL_PATH</code> and optionally <code>MMALIB_PATH</code>. <code>build_all.sh</code> runs it for
-  <code>j722s-evm</code>, and so does the Jenkins <code>TIDL Tools Directory</code> stage. These SDK
+  <code>PSDK_INSTALL_PATH</code> and optionally <code>MMALIB_PATH</code>. <code>build_tvm.sh --x86</code> runs it
+  (with <code>--board</code>) when TIDL is on (never for beagley-ai), <code>build_all.sh</code> runs it
+  for <code>j722s</code>, and so does the Jenkins <code>TIDL Tools Directory</code> stage. These SDK
   variables are read only here, when the directory is built; compiling a
   model never reads them.</li>
 <li><strong>Wheel:</strong> <code>build_wheel.sh --tidl ON</code> packages <code>python/tvm</code> as-is, so it

@@ -1,0 +1,2430 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="compilation.html">
+      
+      
+        <link rel="next" href="compile-relax-build.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Compiling with compile_model - TVM for TI C7™ NPU</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Open Sans";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#compiling-with-compile_model" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="TVM for TI C7™ NPU" class="md-header__button md-logo" aria-label="TVM for TI C7™ NPU" data-md-component="logo">
+      
+  <img src="../img/ti_logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TVM for TI C7™ NPU
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Compiling with compile_model
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="getting-started.html" class="md-tabs__link">
+          
+  
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../contributor-guide/architecture-overview.html" class="md-tabs__link">
+          
+  
+  
+  Contributor Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="TVM for TI C7™ NPU" class="md-nav__button md-logo" aria-label="TVM for TI C7™ NPU" data-md-component="logo">
+      
+  <img src="../img/ti_logo.png" alt="logo">
+
+    </a>
+    TVM for TI C7™ NPU
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deploying-firmware.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying and Checking the Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="quantization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quantization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compilation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="compile-model.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#signature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signature
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Signature">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compile_options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compile_options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calibration-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calibration data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#relax-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relax modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch models
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#target-string" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target string
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#input-shapes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input shapes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tidl-tools-directory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TIDL tools directory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#firmware-manifest-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Firmware manifest check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#return-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Return value
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples (YOLO26 & ResNet-18)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributor Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Contributor Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/architecture-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/agentic-development.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/c-static-lib.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C Static Lib Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/mmalib-integration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MMALIB Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/tidl-integration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TIDL Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/authoring-passes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authoring Passes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/te-extern-lowering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    te.extern Lowering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/codegen-cstatic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CodeGenCStaticLib Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/extending-quantizer.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extending Quantizer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/backend/debugging-passes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging Passes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DSP Runtime
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    DSP Runtime
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/dsp-runtime/internals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Firmware
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/firmware/architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/firmware/design-deep-dive.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Firmware Design Deep-Dive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Testing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/testing/overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/testing/dsp-suite.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DSP Suite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/testing/verifying-deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verifying Your Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/testing/pt2e-suite.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PT2E Quantizer Suite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributor-guide/testing/quantized-sweep.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quantized Model Sweep
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#signature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signature
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Signature">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compile_options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compile_options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calibration-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calibration data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#relax-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relax modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch models
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#target-string" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target string
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#input-shapes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input shapes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tidl-tools-directory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TIDL tools directory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#firmware-manifest-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Firmware manifest check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#return-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Return value
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="compiling-with-compile_model">Compiling with <code>compile_model</code></h1>
+<p><code>tvm.contrib.c7x.compile_model</code> turns an ONNX model, or a Relax <code>IRModule</code>,
+into a C7x artifact in one call: a relocatable <code>lib0.out.c7x_dload</code> for the
+board, a <code>cg_dsp.c7x_host</code> host-emulation executable, or both. It builds the
+target string for the board, optionally offloads subgraphs to TIDL, and runs
+the native build. For the lower-level route it wraps, and for which one to use,
+see <a href="compilation.html">Compiling a Model</a>.</p>
+<p><strong>Runs on the dev host, not the board.</strong> It needs an x86 host with the TI C7000
+compiler and <code>cmake</code>. To run the result on the board, see <a href="running-on-board.html#running-a-compile_model-artifact">Running a Model on
+the Board</a>. For a guided walkthrough, see <a href="getting-started.html#compile_model">Getting
+Started</a>.</p>
+<p><strong>Prerequisites:</strong></p>
+<ul>
+<li><code>TI_CGT_C7000_PATH</code> set to the TI C7000 compiler (<code>compile_model</code> raises
+  <code>EnvironmentError</code> if it is unset or <code>cmake</code> is not on <code>PATH</code>)</li>
+<li>With <code>compile_options["tidl"]</code> true, the TIDL tools directory. The wheel
+  includes it, so no environment variable is needed (see
+  <a href="#tidl-tools-directory">TIDL tools directory</a> to use another one)</li>
+<li>The <code>ti_tvm</code> (x86) wheel, or a source tree with <code>PYTHONPATH</code> set (see
+  <a href="getting-started.html">Getting Started</a>). Both devices build from the
+  installed wheel.</li>
+<li><code>onnx</code>, for <code>model_path</code>. It is not a dependency of the wheel; install it
+  with <code>pip install onnx</code>.</li>
+</ul>
+<hr />
+<h2 id="usage">Usage</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.contrib.c7x</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_model</span>
+
+<span class="n">ok</span> <span class="o">=</span> <span class="n">compile_model</span><span class="p">(</span>
+    <span class="n">platform</span><span class="o">=</span><span class="s2">"j722s"</span><span class="p">,</span>                        <span class="c1"># j722s | beagley-ai | am62d</span>
+    <span class="n">compile_for_device</span><span class="o">=</span><span class="p">[</span><span class="s2">"evm"</span><span class="p">],</span>              <span class="c1"># "pc" | "evm" | ["pc", "evm"] | "pc,evm"</span>
+    <span class="n">compile_options</span><span class="o">=</span><span class="p">{},</span>                      <span class="c1"># build settings and TIDL options</span>
+    <span class="n">artifacts_dir</span><span class="o">=</span><span class="s2">"artifacts/resnet18"</span><span class="p">,</span>
+    <span class="n">model_path</span><span class="o">=</span><span class="s2">"resnet18.onnx"</span><span class="p">,</span>
+    <span class="n">input_shape_dict</span><span class="o">=</span><span class="p">{</span><span class="s2">"input.1"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">]},</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ok</span><span class="p">)</span>                    <span class="c1"># True; artifacts/resnet18/lib0.out.c7x_dload</span>
+</code></pre></div>
+<p><code>from tvm.contrib.c7x.compile import compile_model</code> is equivalent. Every
+argument is keyword-only. <code>platform</code>, <code>compile_for_device</code>, <code>compile_options</code>,
+<code>artifacts_dir</code> and a model source are required, as in neo-tvm: either
+<code>model_path</code> with <code>input_shape_dict</code>, or <code>mod</code> with <code>params</code>.
+<code>calibration_input_list</code> is required only when <code>compile_options["tidl"]</code> is true.
+You never write a <code>c_static_lib</code> target string: <code>compile_model</code> builds it for
+the board, as described in <a href="#target-string">Target string</a>.</p>
+<h2 id="signature">Signature</h2>
+<div class="highlight"><pre><span></span><code><span class="n">compile_model</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">platform</span><span class="p">,</span>
+    <span class="n">compile_for_device</span><span class="p">,</span>
+    <span class="n">compile_options</span><span class="p">,</span>
+    <span class="n">artifacts_dir</span><span class="p">,</span>
+    <span class="n">calibration_input_list</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">model_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">input_shape_dict</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">mod</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">firmware_manifest</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">keep_generated</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>platform</code></td>
+<td><code>j722s</code>, <code>beagley-ai</code> or <code>am62d</code>; any other value raises <code>ValueError</code>. Required.</td>
+</tr>
+<tr>
+<td><code>compile_for_device</code></td>
+<td>Where the result runs: <code>"pc"</code> (x86 host emulation, builds <code>cg_dsp.c7x_host</code>), <code>"evm"</code> (the board, builds <code>lib0.out.c7x_dload</code>), or both as <code>["pc", "evm"]</code> or <code>"pc,evm"</code>. See <a href="#devices">Devices</a>.</td>
+</tr>
+<tr>
+<td><code>compile_options</code></td>
+<td>Build settings and TIDL import options; pass <code>{}</code> for the defaults. See <a href="#compile_options"><code>compile_options</code></a>.</td>
+</tr>
+<tr>
+<td><code>artifacts_dir</code></td>
+<td>Receives the artifacts (see <a href="#output-layout">Output layout</a>).</td>
+</tr>
+<tr>
+<td><code>calibration_input_list</code></td>
+<td>List of per-frame dicts <code>{input_name: array}</code>, as in neo-tvm; a single dict is one frame. See <a href="#calibration-data">Calibration data</a>. Required when <code>compile_options["tidl"]</code> is true, ignored otherwise.</td>
+</tr>
+<tr>
+<td><code>model_path</code></td>
+<td>Path to an <code>.onnx</code> file. Give this (with <code>input_shape_dict</code>) or <code>mod</code>, not both.</td>
+</tr>
+<tr>
+<td><code>input_shape_dict</code></td>
+<td><code>{input_name: shape}</code> with a static shape for every runtime input of the ONNX model. Required with <code>model_path</code>, ignored with <code>mod</code>. See <a href="#input-shapes">Input shapes</a>.</td>
+</tr>
+<tr>
+<td><code>mod</code></td>
+<td>A Relax <code>IRModule</code> instead of an ONNX file. See <a href="#relax-modules">Relax modules</a>.</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td><code>{name: array}</code> weights to bind into <code>mod</code>. Only with <code>mod</code>.</td>
+</tr>
+<tr>
+<td><code>firmware_manifest</code></td>
+<td>Firmware <code>manifest.json</code>, or the build directory holding it. See <a href="#firmware-manifest-check">Firmware manifest check</a>.</td>
+</tr>
+<tr>
+<td><code>keep_generated</code></td>
+<td>Keep <code>generated_&lt;target&gt;/</code> (the generated C sources) after the build. Default <code>True</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="devices">Devices</h3>
+<p><code>compile_for_device</code> takes one or more device names, as a list or a
+comma-separated string. Unknown or empty values raise <code>ValueError</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Device</th>
+<th>Builds</th>
+<th>Artifact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pc</code></td>
+<td>x86 host emulation</td>
+<td><code>cg_dsp.c7x_host</code></td>
+</tr>
+<tr>
+<td><code>evm</code></td>
+<td>the board, loaded through DLOAD</td>
+<td><code>lib0.out.c7x_dload</code></td>
+</tr>
+</tbody>
+</table>
+<p>With both devices the TIDL import and calibration run once and each device is
+built from the result. A failure in one device is printed and the other still
+builds, but the call then returns <code>False</code>.</p>
+<h3 id="compile_options"><code>compile_options</code></h3>
+<p><code>compile_options</code> takes a block as written in a config file. These keys select
+how the model is built:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tidl</code></td>
+<td>Offload eligible subgraphs to TIDL. Default off. Needs <code>calibration_input_list</code>.</td>
+</tr>
+<tr>
+<td><code>mmalib</code></td>
+<td>Append <code>-mmalib=1</code>. Default: off.</td>
+</tr>
+<tr>
+<td><code>tidl_kernels</code></td>
+<td>Whether the firmware exports TIDL's standalone kernels (<code>c7x_dload</code> only). Default: off, which adds <code>-tidl-kernels=0</code>. Set <code>True</code> for firmware built with <code>--tidl-kernels ON</code>.</td>
+</tr>
+<tr>
+<td><code>profile_layers</code></td>
+<td>Build with <code>-profile-layers</code> for per-layer DSP cycle profiling. Default off.</td>
+</tr>
+<tr>
+<td><code>tidl_tools_path</code></td>
+<td>Staged TIDL tools directory (the one that contains <code>tidl_tools/</code>), used only when <code>tidl</code> is on. Default: auto-detected, which is the copy packaged in <code>tvm</code>. See <a href="#tidl-tools-directory">TIDL tools directory</a> for its structure.</td>
+</tr>
+</tbody>
+</table>
+<p>Every other key is passed to TIDL (<code>TIDL_relaxInit</code>) as an import option,
+for example <code>tensor_bits</code> or <code>advanced_options:calibration_iterations</code>. <code>platform</code> is not a
+<code>compile_options</code> key: pass it as the <code>platform</code> argument, and <code>compile_model</code>
+raises <code>ValueError</code> if it finds it in the dict.</p>
+<p><code>advanced_options:calibration_frames</code> also sets how many <code>calibration_input_list</code>
+frames are used. A single frame is repeated that many times, and a larger count
+than the frames given is an error.</p>
+<h3 id="calibration-data">Calibration data</h3>
+<p><code>calibration_input_list</code> holds one dict per calibration frame, mapping each
+model input name to its array:</p>
+<div class="highlight"><pre><span></span><code><span class="n">calibration_input_list</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="n">frame0_a</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="n">frame0_b</span><span class="p">},</span>    <span class="c1"># a model with two inputs</span>
+    <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="n">frame1_a</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="n">frame1_b</span><span class="p">},</span>
+<span class="p">]</span>
+</code></pre></div>
+<p>Inputs are matched by name, so the key order inside a dict does not matter.
+Every frame must name every runtime input of the model (weights are not
+inputs), and a name that is not a model input raises <code>ValueError</code>, as does a
+frame that is not a dict. Arrays are numpy arrays or TVM tensors.</p>
+<h3 id="relax-modules">Relax modules</h3>
+<p>Pass a <code>tvm.IRModule</code> as <code>mod</code> to skip the ONNX import. It must have a
+function named <code>main</code> (rename the entry point with
+<code>with_attr("global_symbol", "main")</code> if your frontend named it otherwise), and
+every weight of <code>main</code> must be bound as a constant by the time it is compiled.
+Give the weights as <code>params</code>, or bind them yourself first:</p>
+<div class="highlight"><pre><span></span><code><span class="n">mod</span> <span class="o">=</span> <span class="n">tvm</span><span class="o">.</span><span class="n">IRModule</span><span class="p">({</span><span class="s2">"main"</span><span class="p">:</span> <span class="n">mod</span><span class="p">[</span><span class="s2">"forward"</span><span class="p">]</span><span class="o">.</span><span class="n">with_attr</span><span class="p">(</span><span class="s2">"global_symbol"</span><span class="p">,</span> <span class="s2">"main"</span><span class="p">)})</span>
+<span class="n">compile_model</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">mod</span><span class="o">=</span><span class="n">mod</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"conv.weight"</span><span class="p">:</span> <span class="n">weight_array</span><span class="p">})</span>   <span class="c1"># name -&gt; numpy/tvm array</span>
+</code></pre></div>
+<p><code>params</code> are bound with <code>relax.transform.BindParams("main", params)</code>. Keys are
+parameter names; a name that is not an unbound parameter of <code>main</code> raises
+<code>ValueError</code>. Values are numpy arrays or TVM tensors.</p>
+<p><code>compile_model</code> checks this up front. A <code>main</code> with params beyond its runtime
+inputs (an unbound weight left over) raises <code>ValueError</code> naming them, instead of
+building a module that expects the weight as an extra input at run time.
+<code>input_shape_dict</code> is ignored with <code>mod</code>, and <code>params</code> is rejected with
+<code>model_path</code> because an ONNX file carries its own weights. Giving both
+<code>model_path</code> and <code>mod</code>, or neither, raises <code>ValueError</code>.</p>
+<h3 id="pytorch-models">PyTorch models</h3>
+<p><code>compile_model</code> has no PyTorch import of its own, and it does not quantize. To
+compile a PyTorch model with it, import the model to Relax yourself and pass
+the result as <code>mod</code>, with its weights as <code>params</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tvm.relax.frontend</span><span class="w"> </span><span class="kn">import</span> <span class="n">detach_params</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tvm.relax.frontend.torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_exported_program</span>
+
+<span class="n">exported</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">export</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">(),</span> <span class="n">example_args</span><span class="p">)</span>
+<span class="n">mod</span> <span class="o">=</span> <span class="n">from_exported_program</span><span class="p">(</span><span class="n">exported</span><span class="p">,</span> <span class="n">keep_params_as_input</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">mod</span><span class="p">,</span> <span class="n">params</span> <span class="o">=</span> <span class="n">detach_params</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span>
+<span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">mod</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="n">mod</span><span class="p">[</span><span class="s2">"main"</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"num_input"</span><span class="p">]:]]</span>
+
+<span class="n">ok</span> <span class="o">=</span> <span class="n">compile_model</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">mod</span><span class="o">=</span><span class="n">mod</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">params</span><span class="p">[</span><span class="s2">"main"</span><span class="p">])))</span>
+</code></pre></div>
+<p><code>keep_params_as_input=True</code> is required: it is what sets <code>num_input</code>, the
+number of runtime inputs, and the DSP entry point cannot be built without it.</p>
+<p>A model compiled this way stays float32 unless it was quantized before export.
+For MMALIB offload of a quantized model, quantize it with PT2E first (see
+<a href="quantization.html">Quantization</a>), then export and import the converted model as
+above and pass <code>mmalib: True</code>. The examples and test suites do this through the
+<a href="compile-relax-build.html"><code>relax.build</code> path</a> instead.</p>
+<h3 id="target-string">Target string</h3>
+<p><code>compile_model</code> builds the <code>c_static_lib</code> target string from the board and
+<code>compile_options</code>. With the defaults (<code>mmalib</code> and <code>tidl_kernels</code> off), it is:</p>
+<table>
+<thead>
+<tr>
+<th>Board</th>
+<th><code>evm</code> (<code>c7x_dload</code>)</th>
+<th><code>pc</code> (<code>c7x_host</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>j722s</code></td>
+<td><code>c_static_lib -mcpu=c7x -use-cpp-api=1 -tidl-kernels=0</code></td>
+<td><code>c_static_lib -mcpu=c7x -use-cpp-api=1</code></td>
+</tr>
+<tr>
+<td><code>beagley-ai</code></td>
+<td><code>c_static_lib -mcpu=c7x -use-cpp-api=1 -tidl-kernels=0</code></td>
+<td><code>c_static_lib -mcpu=c7x -use-cpp-api=1</code></td>
+</tr>
+<tr>
+<td><code>am62d</code></td>
+<td><code>c_static_lib -mcpu=c7x -use-cpp-api=1 -tidl-kernels=0 -l2-sram-size=245760</code></td>
+<td><code>c_static_lib -mcpu=c7x -use-cpp-api=1 -l2-sram-size=245760</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>mmalib: True</code> adds <code>-mmalib=1</code>, <code>tidl_kernels: True</code> drops <code>-tidl-kernels=0</code>,
+<code>profile_layers: True</code> adds <code>-profile-layers</code>, and TIDL offload adds
+<code>-tidl-runtime=1</code>. <code>am62d</code> always gets the smaller L2 scratch size. See the
+<a href="compile-relax-build.html#target-attributes-reference">Target Attributes Reference</a>
+for what each attribute does.</p>
+<h3 id="input-shapes">Input shapes</h3>
+<p>For ONNX models, <code>input_shape_dict</code> maps each runtime input name to a static
+shape, as in neo-tvm. It must name every input of the model (weights are not
+inputs) and nothing else. An empty dict, a name that is not a model input, or an
+input left out raises <code>ValueError</code> listing the model's inputs. <code>mod</code> ignores <code>input_shape_dict</code>.</p>
+<h2 id="tidl-tools-directory">TIDL tools directory</h2>
+<p>With <code>tidl</code> on, compiling reads prebuilt TIDL files from one directory. The
+default is the copy in the wheel (<code>tvm/data/ti_dsp/tidl</code>), so a wheel install
+needs nothing. To use another set, put <code>tidl_tools_path</code> in <code>compile_options</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="n">compile_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"tidl"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"tidl_tools_path"</span><span class="p">:</span> <span class="s2">"/path/to/tidl"</span><span class="p">}</span>
+</code></pre></div>
+<p>The path must be the directory that <strong>contains</strong> <code>tidl_tools/</code>, not
+<code>tidl_tools/</code> itself. <code>~</code> and relative paths are accepted. Its structure:</p>
+<div class="highlight"><pre><span></span><code>&lt;tidl_tools_path&gt;/
+  tidl_model_import_relax.so      partition and import
+  tidl_model_custom_import.so     loaded by the one above
+  tidl_tools/
+    PC_dsp_test_dl_algo.out       calibration
+    ti_cnnperfsim.out             network compiler
+    device_config.cfg             L2/MSMC sizes
+    tidl_graphVisualiser.out
+  host/                           only for compile_for_device "pc"
+    libtidl_api_host.a            TIDL glue for host emulation
+    libtidl_algo.a  libtidl_ref.a  libtidl_priv.a  libtidl_kernels.a
+    libtidl_avx_kernels.a  libtidl_custom.a
+    libmmalib_x86_64.a  libmmalib_cn_x86_64.a  libcommon_x86_64.a
+    libperfEst_x86_64.a           am62d only
+</code></pre></div>
+<p>Everything in it must come from one TIDL build; mixing files from different
+builds is not detected. <code>packaging/ti_dsp/stage_tidl_tools.sh</code> assembles this
+layout. See the <a href="../contributor-guide/backend/tidl-integration.html#tidl-tools-directory">TIDL tools
+directory</a>
+section for the staging command.</p>
+<p><strong>What is checked, and what a problem looks like</strong></p>
+<table>
+<thead>
+<tr>
+<th>Missing</th>
+<th>When it is found</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Any of the six files above <code>host/</code> (or the wrong directory level)</td>
+<td>Before anything is built</td>
+<td><code>RuntimeError</code> whose message ends <code>Underlying error: ... is missing: &lt;files&gt;</code>; the cause is a <code>FileNotFoundError</code></td>
+</tr>
+<tr>
+<td><code>host/libtidl_api_host.a</code></td>
+<td>When the <code>pc</code> build starts</td>
+<td>Printed as <code>Build failed for c7x_host: FileNotFoundError ... is missing: host/libtidl_api_host.a</code>; the call returns <code>False</code></td>
+</tr>
+<tr>
+<td>Any other <code>host/</code> library</td>
+<td>When CMake configures the <code>pc</code> build</td>
+<td><code>Build failed for c7x_host: RuntimeError: CMake configuration failed</code>; the call returns <code>False</code>, and the missing library is named in <code>build_c7x_host/cmake.log</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>host/</code> is not needed for <code>evm</code> builds, so a directory without it still works
+for <code>c7x_dload</code>, and the <code>evm</code> build is unaffected when the <code>pc</code> one fails. A
+configured directory never falls back to the packaged copy.</p>
+<ul>
+<li>There is no environment variable for this, because TIDL files from different
+  builds must not be mixed. The import library loads once per process, so a
+  second, different <code>tidl_tools_path</code> in the same process is an error.</li>
+<li>A neo-tvm <code>TIDL_TOOLS_PATH</code> directory cannot be reused as is: its import
+  library is <code>tidl_model_import_relay.so</code>, and this flow needs
+  <code>tidl_model_import_relax.so</code> and the layout above.</li>
+</ul>
+<h2 id="firmware-manifest-check">Firmware manifest check</h2>
+<p>A <code>c7x_dload</code> module only runs on firmware that exports every symbol it
+calls, and DLOAD does not reject an unresolved call (the DSP jumps to address
+0). So <code>compile_model</code> checks a <code>c7x_dload</code> build
+against the firmware's <code>manifest.json</code>, written by the firmware build, before
+building anything. It prints a warning if the firmware was built for a
+different board, or if <code>tidl</code>, <code>mmalib</code> or <code>tidl_kernels</code> is requested and the
+firmware was built without it, and still builds with the options as given:
+the manifest it finds may not be the firmware actually on the board (see
+below), so a mismatch is not treated as fatal. Options left unset (<code>mmalib</code>, <code>tidl_kernels</code>)
+are not taken from the manifest: they default to off, so pass <code>mmalib</code> and
+<code>tidl_kernels</code> in <code>compile_options</code> to match the firmware.</p>
+<p>The manifest is looked up in this order:</p>
+<ol>
+<li>the <code>firmware_manifest=</code> argument, else <code>$TVM_C7X_FIRMWARE_MANIFEST</code> (a
+   <code>manifest.json</code>, or the firmware build directory that contains it);</li>
+<li><code>tvm/data/ti_dsp/firmware/manifest.json</code>, bundled in the compile wheel;</li>
+<li>in a source tree, <code>src/runtime/ti_dsp/firmware/c7x/dsp/build*/manifest.json</code>
+   for the requested board, under <code>$TVM_HOME</code> or else the checkout <code>tvm</code> was
+   imported from. If several builds match, the newest is used and a warning
+   lists the others; set the argument or the environment variable to choose
+   the one deployed.</li>
+</ol>
+<p>If no manifest is found, the check is skipped with a warning. Either way,
+<code>mmalib</code> and <code>tidl_kernels</code> stay off unless set in <code>compile_options</code>.
+<code>c7x_host</code> builds link their own runtime and are not checked.
+The warning printed during <code>compile_model</code> names the manifest that was used.</p>
+<h2 id="return-value">Return value</h2>
+<p><code>compile_model</code> returns a <code>bool</code>, as neo-tvm's does: <code>True</code> if every requested
+device was built, <code>False</code> if any failed. The failure is printed (the device and
+the exception), and the artifacts of devices that did build stay in
+<code>artifacts_dir</code>. To find them, see <a href="#output-layout">Output layout</a>: each device
+writes a fixed file name.</p>
+<p>The final summary line says which devices built and which failed:</p>
+<div class="highlight"><pre><span></span><code>Compilation finished: built=['evm'] failed=['pc']
+</code></pre></div>
+<h2 id="output-layout">Output layout</h2>
+<p>Per built device, <code>artifacts_dir</code> holds:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lib0.out.c7x_dload</code> / <code>cg_dsp.c7x_host</code></td>
+<td>The final artifact.</td>
+</tr>
+<tr>
+<td><code>build_&lt;target&gt;/</code></td>
+<td>Raw cmake output (<code>lib0.out</code> / <code>cg_dsp</code>).</td>
+</tr>
+<tr>
+<td><code>generated_&lt;target&gt;/</code></td>
+<td><code>lib0.c</code>, <code>weights.bin</code> and bridge sources (unless <code>keep_generated=False</code>).</td>
+</tr>
+<tr>
+<td><code>tidl_artifacts/</code></td>
+<td>TIDL import output, with <code>tidl</code> on only.</td>
+</tr>
+</tbody>
+</table>
+<p>Each call deletes the previous run's <code>generated_*</code>, <code>build_*</code>, <code>tidl_artifacts/</code>
+and final artifact files in <code>artifacts_dir</code>. Other top-level files are kept.</p>
+<h2 id="errors">Errors</h2>
+<ul>
+<li><code>ValueError</code> for bad arguments (unknown board, an unknown or empty
+  <code>compile_for_device</code>, a missing <code>calibration_input_list</code> with <code>tidl</code> on, or
+  <code>platform</code> or <code>board</code> inside <code>compile_options</code>). Omitting a required argument raises
+  <code>TypeError</code>.</li>
+<li><code>EnvironmentError</code> for a missing toolchain.</li>
+</ul>
+<p>A build that fails (a compiler error, a missing file) is <strong>not</strong> raised: the
+call returns <code>False</code> and prints the error. With both devices, a failure in one
+does not stop the other, so always check the return value.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="compilation.html">Compiling a Model</a>: choosing between <code>compile_model</code> and
+  the lower-level <code>relax.build</code> path</li>
+<li><a href="compile-relax-build.html">Compiling with <code>relax.build</code></a>: the target
+  attributes, and what the build produces</li>
+<li><a href="getting-started.html#compile_model">Getting Started</a>: the walkthrough,
+  including TIDL offload</li>
+<li><a href="inference-api.html">Inference API Reference</a>: running the resulting artifact</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

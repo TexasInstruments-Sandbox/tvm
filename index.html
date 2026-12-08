@@ -486,6 +486,90 @@
   
   
     <li class="md-nav__item">
+      <a href="user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -493,7 +577,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -549,7 +633,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -578,34 +774,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -1569,7 +1737,7 @@ firmware build scripts (see the usage header in
 <code>src/runtime/ti_dsp/build_runtime.sh</code>); <code>--board</code> is required for any
 hardware build -- there is no default:</p>
 <ul>
-<li><strong><a href="https://www.ti.com/tool/J722SXH01EVM">AM67A EVM</a></strong> (<code>j722s-evm</code>)
+<li><strong><a href="https://www.ti.com/tool/J722SXH01EVM">AM67A EVM</a></strong> (<code>j722s</code>)
   -- TI's evaluation module, orderable directly from TI.</li>
 <li><strong><a href="https://www.beagleboard.org/boards/beagley-ai">BeagleY-AI</a></strong>
   (<code>beagley-ai</code>) -- an open-hardware single-board computer built around
@@ -1580,11 +1748,12 @@ hardware.</p>
 <h2 id="documentation">Documentation</h2>
 <ul>
 <li><strong>User Guide</strong>: <a href="user-guide/getting-started.html">Getting Started</a>,
-  <a href="user-guide/deploying-firmware.html">Deploying Firmware</a>,
+  <a href="user-guide/deploying-firmware.html">Deploying and Checking the Firmware</a>,
   <a href="user-guide/quantization.html">Quantization</a>,
-  <a href="user-guide/compilation.html">Compilation</a>,
-  <a href="user-guide/examples.html">Examples</a>,
-  <a href="user-guide/python-api.html">Python / C++ API Reference</a></li>
+  <a href="user-guide/compilation.html">Compiling a Model</a>,
+  <a href="user-guide/running-on-board.html">Running a Model on the Board</a>,
+  <a href="user-guide/inference-api.html">Inference API Reference</a>,
+  <a href="user-guide/examples.html">Examples</a></li>
 <li><strong>Contributor Guide</strong>: <a href="contributor-guide/architecture-overview.html">Architecture Overview</a>
   and the Backend/DSP Runtime/Firmware/Testing sections in the nav</li>
 </ul>

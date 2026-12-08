@@ -9,10 +9,10 @@
       
       
       
-        <link rel="prev" href="examples.html">
+        <link rel="prev" href="running-on-board.html">
       
       
-        <link rel="next" href="../contributor-guide/architecture-overview.html">
+        <link rel="next" href="examples.html">
       
       
         
@@ -23,7 +23,7 @@
     
     
       
-        <title>Python / C++ API Reference - TVM for TI C7™ NPU</title>
+        <title>Inference API Reference - TVM for TI C7™ NPU</title>
       
     
     
@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#python-c-api-reference-c7xvirtualmachine-c7xmodule" class="md-skip">
+        <a href="#inference-api-reference-c7xvirtualmachine-c7xmodule" class="md-skip">
           Skip to content
         </a>
       
@@ -109,7 +109,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Python / C++ API Reference
+              Inference API Reference
             
           </span>
         </div>
@@ -402,6 +402,90 @@
   
   
     <li class="md-nav__item">
+      <a href="build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="deploying-firmware.html" class="md-nav__link">
         
   
@@ -409,7 +493,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -465,7 +549,7 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
   
 
     
@@ -486,14 +570,70 @@
   
   
     <li class="md-nav__item">
-      <a href="examples.html" class="md-nav__link">
+      <a href="compile-model.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Examples (YOLO26 & ResNet-18)
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
   
 
     
@@ -530,7 +670,7 @@
   <span class="md-ellipsis">
     
   
-    Python / C++ API Reference
+    Inference API Reference
   
 
     
@@ -541,14 +681,14 @@
           <span class="md-nav__icon md-icon"></span>
         </label>
       
-      <a href="python-api.html" class="md-nav__link md-nav__link--active">
+      <a href="inference-api.html" class="md-nav__link md-nav__link--active">
         
   
   
   <span class="md-ellipsis">
     
   
-    Python / C++ API Reference
+    Inference API Reference
   
 
     
@@ -586,10 +726,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#standard-usage-copy-based-inputs" class="md-nav__link">
+  <a href="#standard-usage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Standard usage (copy-based inputs)
+        Standard usage
       
     </span>
   </a>
@@ -658,7 +798,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#standard-usage" class="md-nav__link">
+  <a href="#standard-usage_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Standard usage
@@ -743,6 +883,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples (YOLO26 & ResNet-18)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1597,10 +1765,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#standard-usage-copy-based-inputs" class="md-nav__link">
+  <a href="#standard-usage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Standard usage (copy-based inputs)
+        Standard usage
       
     </span>
   </a>
@@ -1669,7 +1837,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#standard-usage" class="md-nav__link">
+  <a href="#standard-usage_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Standard usage
@@ -1767,25 +1935,27 @@
 
 
 
-<h1 id="python-c-api-reference-c7xvirtualmachine-c7xmodule">Python / C++ API Reference: <code>C7xVirtualMachine</code> / <code>c7x::Module</code></h1>
+<h1 id="inference-api-reference-c7xvirtualmachine-c7xmodule">Inference API Reference: <code>C7xVirtualMachine</code> / <code>c7x::Module</code></h1>
 <p>Arm-side inference API for TVM <code>c_static_lib</code> modules running on the C7x DSP.
-Provides a <code>relax.VirtualMachine</code>-compatible interface in both Python and
-C++, routing inference to the DSP via the <code>c7x_compute</code> IPC service.</p>
+It uses the same call syntax as <code>relax.VirtualMachine</code>, in both Python and
+C++, and routes inference to the DSP via the <code>c7x_compute</code> IPC service.</p>
 <p>The C++ API is a direct mirror of the Python one, so this single document
-covers both.</p>
+covers both. For which to use, and how a compiled model gets to the board, see
+<a href="running-on-board.html">Running a Model on the Board</a>.</p>
 <p><strong>Runs on the board, not the dev host.</strong> Both APIs talk to the DSP over the
 board's local rpmsg IPC channel, so your Python/C++ process must run on the
-ARM Linux side of the target board (AM67A / BeagleY-AI) itself — it cannot
+ARM Linux side of the target board (AM67A, BeagleY-AI or AM62D) itself — it cannot
 connect to a board remotely over the network. Compile/quantize the model on
-your dev host, then copy the compiled artifact (<code>lib0.out</code>) to the board to
+your dev host (see <a href="compile-model.html">Compiling with <code>compile_model</code></a>), then copy the compiled artifact (<code>lib0.out</code>) to the board to
 run inference.</p>
 <p><strong>Prerequisites:</strong>
 - <code>c7x_compute</code> firmware already running on the DSP (check with
   <code>c7x_compute ping</code> on the board)
-- <code>libc7x_arm_runtime.so</code> installed on the board — see <a href="getting-started.html">Getting
-  Started</a> for the wheel-based build+deploy flow, or
-  <a href="deploying-firmware.html">Deploying Firmware</a> for the native
-  cross-compile/scp flow. <a href="#locating-library-and-header-paths">Locating Library and Header
+- <code>libc7x_arm_runtime.so</code> installed on the board — the BeagleY-AI <code>.deb</code>
+  (see <a href="beagley-ai-setup.html#deploying-without-the-test-run">Setting Up the BeagleY-AI Board</a>),
+  the <code>ti_tvm</code> (aarch64) wheel on AM67A and AM62D (see <a href="build-script.html">Building with
+  <code>build_tvm.sh</code></a>), or the native cross-compile/scp flow in
+  <a href="deploying-firmware.html">Deploying and Checking the Firmware</a>. <a href="#locating-library-and-header-paths">Locating Library and Header
   Paths</a> below covers resolving where
   either flow put the <code>.so</code>/header, for building your own application
   against these APIs.</p>
@@ -1794,38 +1964,45 @@ run inference.</p>
 <p><strong>Import:</strong></p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.contrib.c7x</span><span class="w"> </span><span class="kn">import</span> <span class="n">C7xVirtualMachine</span>
 </code></pre></div>
-<h3 id="standard-usage-copy-based-inputs">Standard usage (copy-based inputs)</h3>
-<p>Identical syntax to <code>relax.VirtualMachine</code> on CPU:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">tvm</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<h3 id="standard-usage">Standard usage</h3>
+<p>The same call syntax as <code>relax.VirtualMachine</code> on CPU, with numpy arrays in
+and out:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tvm.contrib.c7x</span><span class="w"> </span><span class="kn">import</span> <span class="n">C7xVirtualMachine</span>
 
 <span class="n">vm</span> <span class="o">=</span> <span class="n">C7xVirtualMachine</span><span class="p">(</span><span class="s2">"/models/resnet18.out"</span><span class="p">)</span>
-<span class="n">inp</span> <span class="o">=</span> <span class="n">tvm</span><span class="o">.</span><span class="n">nd</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">))</span>
-<span class="n">out</span> <span class="o">=</span> <span class="n">vm</span><span class="p">[</span><span class="s2">"main"</span><span class="p">](</span><span class="n">inp</span><span class="p">)</span>        <span class="c1"># returns tvm.nd.NDArray</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">argmax</span><span class="p">())</span>
+<span class="n">inp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">vm</span><span class="p">[</span><span class="s2">"main"</span><span class="p">](</span><span class="n">inp</span><span class="p">)</span>        <span class="c1"># a numpy array (a list of them for several outputs)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">argmax</span><span class="p">())</span>
 
 <span class="n">vm</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
+<p>Inputs are numpy arrays, or anything with a <code>.numpy()</code> method such as a TVM
+tensor. Outputs are owned numpy copies, valid across later calls. Unlike
+<code>relax.VirtualMachine</code>, they are not TVM tensors: the board runtime has no TVM
+runtime, so there is no <code>.numpy()</code> to call on them.</p>
 <p>Context manager form (recommended for scripts):</p>
 <div class="highlight"><pre><span></span><code><span class="k">with</span> <span class="n">C7xVirtualMachine</span><span class="p">(</span><span class="s2">"/models/resnet18.out"</span><span class="p">)</span> <span class="k">as</span> <span class="n">vm</span><span class="p">:</span>
     <span class="n">out</span> <span class="o">=</span> <span class="n">vm</span><span class="p">[</span><span class="s2">"main"</span><span class="p">](</span><span class="n">inp</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="zero-copy-outputs-run_nocopy">Zero-copy outputs: <code>run_nocopy()</code></h3>
-<p><code>vm["main"]()</code> copies outputs from result DDR to new memory (safe across
-multiple calls).  <code>run_nocopy()</code> returns numpy views directly into the mmap'd
+<p><code>vm["main"]()</code> copies outputs from result DDR into new numpy arrays (safe
+across multiple calls).  <code>run_nocopy()</code> returns numpy views directly into the mmap'd
 result buffer — no copy — but they are <strong>only valid until the next
 <code>run_nocopy()</code> call</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">out_np</span> <span class="o">=</span> <span class="n">vm</span><span class="o">.</span><span class="n">run_nocopy</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>   <span class="c1"># numpy array, zero-copy</span>
 <span class="n">process</span><span class="p">(</span><span class="n">out_np</span><span class="p">)</span>                <span class="c1"># must finish before the next run_nocopy() call</span>
 </code></pre></div>
 <h3 id="zero-copy-inputs-create_input">Zero-copy inputs: <code>create_input()</code></h3>
-<p>Pre-allocate an input tensor inside the staging DDR buffer.  Writing to it
-skips the staging <code>memcpy</code> on the next inference call:</p>
+<p>Pre-allocate an input inside the staging DDR buffer.  It is a numpy array
+backed by that buffer; writing to it in place skips the staging <code>memcpy</code> on
+the next inference call:</p>
 <div class="highlight"><pre><span></span><code><span class="n">staging</span> <span class="o">=</span> <span class="n">vm</span><span class="o">.</span><span class="n">create_input</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">),</span> <span class="s2">"float32"</span><span class="p">)</span>  <span class="c1"># backed by staging DDR</span>
-<span class="n">staging</span><span class="o">.</span><span class="n">copyfrom</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>     <span class="c1"># writes directly to staging buffer</span>
+<span class="n">staging</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">frame</span>          <span class="c1"># writes directly to staging buffer</span>
 <span class="n">out</span> <span class="o">=</span> <span class="n">vm</span><span class="p">[</span><span class="s2">"main"</span><span class="p">](</span><span class="n">staging</span><span class="p">)</span>   <span class="c1"># no input copy</span>
 </code></pre></div>
-<p>The tensor is valid until <code>close()</code> is called.  Multiple inputs can be
+<p>The array is valid until <code>close()</code> is called. Assign into it (<code>staging[:] =</code>),
+don't rebind the name: <code>staging = frame</code> would drop the staging buffer.  Multiple inputs can be
 pre-staged; each call to <code>create_input()</code> advances the allocation offset by the
 tensor size (aligned to 64 bytes).</p>
 <h3 id="properties">Properties</h3>
@@ -1840,9 +2017,9 @@ tensor size (aligned to 64 bytes).</p>
 <li><code>so_path</code>: name or path of <code>libc7x_arm_runtime.so</code>. A bare name (the
   default) first checks the wheel's own bundled copy
   (<code>tvm.data.ti_dsp.paths.find_c7x_arm_runtime_so()</code>), then falls back to
-  <code>ctypes.util.find_library</code> + <code>LD_LIBRARY_PATH</code> -- so a <code>tvm-ti-c7x-inference</code>
-  wheel install needs no override at all; only a native/source-tree deploy
-  does (or pass an explicit absolute path to skip the lookup).</li>
+  <code>ctypes.util.find_library</code> + <code>LD_LIBRARY_PATH</code> -- so a BeagleY-AI <code>.deb</code>
+  install, a <code>ti_tvm</code> (aarch64) wheel install and an <code>arm/build.sh deploy</code>
+  all need no override (pass an explicit absolute path to skip the lookup).</li>
 </ul>
 <p>Connection to the DSP is established lazily on the first call to <code>vm["main"]</code>
 or <code>create_input()</code>.</p>
@@ -1851,12 +2028,15 @@ or <code>create_input()</code>.</p>
 <p><strong>Header:</strong>
 <code>c7x_runtime.h</code> (<code>src/runtime/ti_dsp/firmware/c7x/arm/include/c7x_runtime.h</code>
 in the source tree)
-— not deployed to <code>/usr/local/include/</code> by <code>./build.sh deploy</code>; resolve it
-from the <code>tvm-ti-c7x-inference</code> wheel or the source tree instead, see
+— installed to <code>/usr/include/c7x/</code> by the BeagleY-AI <code>.deb</code>, but not
+deployed by <code>./build.sh deploy</code>; otherwise resolve it from the
+<code>ti_tvm</code> (aarch64) wheel or the source tree, see
 <a href="#locating-library-and-header-paths">Locating Library and Header Paths</a></p>
 <p>No TVM runtime dependency — only DLPack is required, so this header can be
 used from any C++ application on the board.</p>
-<h3 id="standard-usage">Standard usage</h3>
+<h3 id="standard-usage_1">Standard usage</h3>
+<p>Outputs are zero-copy: <code>OutputTensor.dl.data</code> points into the result DDR
+buffer, unlike Python's <code>vm["main"]</code>, which copies.</p>
 <div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"c7x_runtime.h"</span>
 
 <span class="c1">// Load module — throws std::runtime_error on failure</span>
@@ -1934,38 +2114,44 @@ pre-staged inputs are views into shared DDR, not independent allocations:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>vm["main"](...)</code> / C++ <code>Run(...)</code></td>
-<td>Not time-limited — output is copied to new memory before return.</td>
+<td>Python <code>vm["main"](...)</code> output</td>
+<td>Not time-limited — an owned numpy copy.</td>
 </tr>
 <tr>
-<td><code>vm.run_nocopy(...)</code> output</td>
-<td>The <strong>next</strong> <code>run_nocopy()</code> call (no copy — a numpy view of <code>output_buf</code>).</td>
+<td>Python <code>vm.run_nocopy(...)</code> output</td>
+<td>The <strong>next</strong> inference call (no copy — a numpy view of <code>output_buf</code>).</td>
 </tr>
 <tr>
-<td>C++ <code>OutputTensor.dl.data</code></td>
-<td>The <strong>next</strong> <code>Run()</code> call, or <code>Close()</code>.</td>
+<td>C++ <code>Run(...)</code> / <code>vm["main"]</code> output (<code>OutputTensor.dl.data</code>)</td>
+<td>The <strong>next</strong> <code>Run()</code> call, or <code>Close()</code> (no copy).</td>
 </tr>
 <tr>
-<td><code>vm.create_input(...)</code> / C++ <code>CreateInput(...)</code> tensor</td>
+<td><code>vm.create_input(...)</code> / C++ <code>CreateInput(...)</code> buffer</td>
 <td><code>vm.close()</code> / <code>Close()</code>.</td>
 </tr>
 </tbody>
 </table>
 <p>If you need output data to outlive the next inference call, copy it
-yourself (e.g. <code>memcpy(my_buf, out.dl.data, out.dl.data_size)</code> in C++, or use
+yourself (e.g. <code>memcpy(my_buf, out.dl.data, out.data_size)</code> in C++, or use
 <code>vm["main"](...)</code> instead of <code>run_nocopy()</code> in Python).</p>
 <hr />
 <h2 id="locating-library-and-header-paths">Locating Library and Header Paths</h2>
 <p><code>libc7x_arm_runtime.so</code> and <code>c7x_runtime.h</code> (used by both APIs above) are
-built and deployed to the board by <a href="getting-started.html">Getting Started</a>'s
-wheel-based flow, or natively by <a href="deploying-firmware.html">Deploying Firmware</a>
-(<code>arm/build.sh deploy</code>, i.e. cross-compile + scp + <code>ldconfig</code>) -- see
-<a href="deploying-firmware.html#testing">Deploying Firmware -- Testing</a> for how to
-confirm either deploy actually works before building against it. This
+installed on the board by the BeagleY-AI <code>.deb</code>, the <code>ti_tvm</code> (aarch64)
+wheel, or a native deploy (<code>arm/build.sh deploy</code>, i.e. cross-compile + scp +
+<code>ldconfig</code>) -- see <a href="deploying-firmware.html#checking-the-board">Deploying and Checking the
+Firmware</a> for how to confirm a
+deploy works before building against it. This
 section is only about resolving <em>where those files ended up</em> afterwards,
 for building your own application against the API -- not about the
 build/deploy step itself.</p>
-<p><strong>Wheel install:</strong> <code>pip install tvm-ti-c7x-inference</code> on the board unpacks
+<p><strong>BeagleY-AI <code>.deb</code> install:</strong> the package puts <code>libc7x_arm_runtime.so</code> in
+<code>/usr/lib/aarch64-linux-gnu/</code> (registered with the dynamic loader),
+<code>c7x_runtime.h</code> and its DLPack header in <code>/usr/include/c7x/</code>, and the Python
+module in <code>/usr/lib/python3/dist-packages/</code>. A C++ build passes
+<code>-I/usr/include/c7x</code> and links with <code>-lc7x_arm_runtime</code>; the lookups below
+return those paths too.</p>
+<p><strong>Wheel install (j722s):</strong> <code>pip install ti_tvm</code> on the board unpacks
 <code>libc7x_arm_runtime.so</code>, <code>c7x_runtime.h</code>, and this Python module into
 site-packages. The Python API's <code>so_path</code> already resolves this
 automatically (see Constructor above); a C++ build, or anything linking
@@ -1976,11 +2162,13 @@ assuming a system install:</p>
 python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"from tvm.data.ti_dsp.paths import find_c7x_arm_runtime_so; \</span>
 <span class="s2">    print(find_c7x_arm_runtime_so())"</span>
 </code></pre></div>
-<p><code>ctypes.CDLL()</code> (used by the Python API) loads the <code>.so</code> by absolute path,
-so no <code>ldconfig</code> step is needed either way. A C++ build should pass the
+<p>Given an absolute <code>so_path</code>, <code>ctypes.CDLL()</code> (used by the Python API) loads
+the <code>.so</code> from it directly, so no <code>ldconfig</code> step is needed. The default bare
+name goes through the dynamic loader, which finds the <code>.deb</code>'s copy and the
+<code>/usr/local/lib</code> one that <code>arm/build.sh deploy</code> registers. A C++ build should pass the
 include dir as <code>-I</code> and either link against the resolved <code>.so</code> path
 directly or <code>dlopen()</code> it at runtime. <code>find_c7x_include_dir()</code> returns
-<code>None</code> outside a wheel install (e.g. in a source checkout, where the
+<code>None</code> outside a wheel or <code>.deb</code> install (e.g. in a source checkout, where the
 header and DLPack live in two separate source-tree directories instead
 of one merged <code>include/</code>) — callers should fall back to those paths in
 that case, as <code>examples/run_resnet18_classification.py</code>
@@ -1991,7 +2179,7 @@ source tree) does.</p>
 <p><a href="examples.html">Examples: YOLO26 &amp; ResNet-18</a> has full runnable examples
 for both APIs:</p>
 <ul>
-<li>Python: YOLO26 object detection on BeagleY-AI/AM67A --
+<li>Python: YOLO26 object detection on BeagleY-AI or AM67A --
   <code>run_yolo26_detection.py</code> compiles and deploys the model from the dev
   host, and <code>yolo26_board_runner.py</code> is the board-side script that
   actually calls <code>C7xVirtualMachine</code>.</li>

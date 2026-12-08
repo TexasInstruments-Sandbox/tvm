@@ -9,7 +9,7 @@
       
       
       
-        <link rel="prev" href="../user-guide/python-api.html">
+        <link rel="prev" href="../user-guide/examples.html">
       
       
         <link rel="next" href="agentic-development.html">
@@ -397,6 +397,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -404,7 +488,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -460,7 +544,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -489,34 +685,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -1663,7 +1831,7 @@ the dev host:</p>
 unload operations the <code>c7x_compute</code> CLI binary exposes -- that CLI is
 meant for manual testing and board health checks (<code>c7x_compute ping</code>/
 <code>status</code>), not application use. See the
-<a href="../user-guide/python-api.html">Python / C++ API Reference</a> for the full API
+<a href="../user-guide/inference-api.html">Inference API Reference</a> for the full API
 (zero-copy inputs/outputs, cycle counts, lifetime rules), and
 <a href="../user-guide/examples.html">Examples: YOLO26 &amp; ResNet-18</a> for full
 compile -&gt; deploy -&gt; run walkthroughs of both.</p>
@@ -1728,7 +1896,7 @@ compile -&gt; deploy -&gt; run walkthroughs of both.</p>
 <tr>
 <td>C7x Arm Runtime</td>
 <td><code>src/runtime/ti_dsp/firmware/c7x/arm/</code></td>
-<td>Arm-side shared library (<code>libc7x_arm_runtime.so</code>) backing the C++ <code>c7x::Module</code> / Python <code>C7xVirtualMachine</code> inference API. <a href="../user-guide/python-api.html">API reference</a> · <a href="../user-guide/deploying-firmware.html">build/deploy</a></td>
+<td>Arm-side shared library (<code>libc7x_arm_runtime.so</code>) backing the C++ <code>c7x::Module</code> / Python <code>C7xVirtualMachine</code> inference API. <a href="../user-guide/inference-api.html">API reference</a> · <a href="../user-guide/deploying-firmware.html">build/deploy</a></td>
 </tr>
 <tr>
 <td>MMALIB Wrappers</td>

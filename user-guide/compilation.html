@@ -12,7 +12,7 @@
         <link rel="prev" href="quantization.html">
       
       
-        <link rel="next" href="examples.html">
+        <link rel="next" href="compile-model.html">
       
       
         
@@ -23,7 +23,7 @@
     
     
       
-        <title>Compilation - TVM for TI C7™ NPU</title>
+        <title>Compiling a Model - TVM for TI C7™ NPU</title>
       
     
     
@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#compilation" class="md-skip">
+        <a href="#compiling-a-model" class="md-skip">
           Skip to content
         </a>
       
@@ -109,7 +109,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Compilation
+              Compiling a Model
             
           </span>
         </div>
@@ -402,6 +402,90 @@
   
   
     <li class="md-nav__item">
+      <a href="build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="deploying-firmware.html" class="md-nav__link">
         
   
@@ -409,7 +493,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -474,7 +558,7 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
   
 
     
@@ -492,7 +576,7 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
   
 
     
@@ -518,10 +602,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#choose-a-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        Choose a path
       
     </span>
   </a>
@@ -529,154 +613,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-public-tvm-apis" class="md-nav__link">
+  <a href="#shared-reference" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Public TVM APIs
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="The Public TVM APIs">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#from-pytorch-to-relax" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        From PyTorch to Relax
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#target-string" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Target string
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#target-attributes-reference" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Target Attributes Reference
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#picking-the-pipeline" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Picking the pipeline
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#building" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Building
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#exporting" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Exporting
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#from-generated-c-to-a-runnable-artifact" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        From Generated C to a Runnable Artifact
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#reusing-the-test-harnesss-compilation-helpers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Reusing the Test Harness's Compilation Helpers
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#worked-examples" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Worked Examples
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Worked Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#c7x_dload-what-the-two-examples-do" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        c7x_dload: What the two examples do
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#host-emulation-fast-iteration-without-hardware" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Host emulation: fast iteration without hardware
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#see-also" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        See Also
+        Shared reference
       
     </span>
   </a>
@@ -699,14 +639,14 @@
   
   
     <li class="md-nav__item">
-      <a href="examples.html" class="md-nav__link">
+      <a href="compile-model.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Examples (YOLO26 & ResNet-18)
+    Compiling with compile_model
   
 
     
@@ -727,14 +667,98 @@
   
   
     <li class="md-nav__item">
-      <a href="python-api.html" class="md-nav__link">
+      <a href="compile-relax-build.html" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Python / C++ API Reference
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples (YOLO26 & ResNet-18)
   
 
     
@@ -1585,10 +1609,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#overview" class="md-nav__link">
+  <a href="#choose-a-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Overview
+        Choose a path
       
     </span>
   </a>
@@ -1596,154 +1620,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-public-tvm-apis" class="md-nav__link">
+  <a href="#shared-reference" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Public TVM APIs
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="The Public TVM APIs">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#from-pytorch-to-relax" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        From PyTorch to Relax
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#target-string" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Target string
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#target-attributes-reference" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Target Attributes Reference
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#picking-the-pipeline" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Picking the pipeline
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#building" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Building
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#exporting" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Exporting
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#from-generated-c-to-a-runnable-artifact" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        From Generated C to a Runnable Artifact
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#reusing-the-test-harnesss-compilation-helpers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Reusing the Test Harness's Compilation Helpers
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#worked-examples" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Worked Examples
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Worked Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#c7x_dload-what-the-two-examples-do" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        c7x_dload: What the two examples do
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#host-emulation-fast-iteration-without-hardware" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Host emulation: fast iteration without hardware
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#see-also" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        See Also
+        Shared reference
       
     </span>
   </a>
@@ -1767,247 +1647,75 @@
 
 
 
-<h1 id="compilation">Compilation</h1>
-<h2 id="overview">Overview</h2>
-<p>Compilation turns a PyTorch model -- quantized or plain float32 -- into
-a runnable artifact: a <code>lib0.out</code> DLOAD module for on-board deployment
-(<code>c7x_dload</code>), or a native executable for host emulation (<code>c7x_host</code>,
-no board needed). Four stages: PyTorch's own export, TVM's Relax import
-of that exported program into an <code>IRModule</code>, and TVM's <code>c_static_lib</code>
-backend compiling that <code>IRModule</code> to C source + a weights file (the
-public TVM APIs), then the TI toolchain building that C source into the
-final artifact (a native build -- not a TVM API, and the mechanics
-differ by mode):</p>
+<h1 id="compiling-a-model">Compiling a Model</h1>
+<p>Compilation runs on the dev host and turns a model into one of two artifacts:</p>
+<ul>
+<li><strong><code>lib0.out</code></strong> (<code>c7x_dload</code>): a relocatable C7x ELF for the board, loaded by
+  the firmware's DLOAD and run through the <a href="inference-api.html">Inference API</a>
+  (see <a href="running-on-board.html">Running a Model on the Board</a>).</li>
+<li><strong><code>cg_dsp</code></strong> (<code>c7x_host</code>): an x86 executable that runs the same generated
+  code in TI's C7x host emulation, with no board.</li>
+</ul>
+<p>Under the hood every model takes the same route: import into a Relax
+<code>IRModule</code>, <code>relax.build</code> with the <code>c_static_lib</code> target to generate C source
+and a weights file, then a native build with the TI toolchain:</p>
 <pre class="mermaid"><code>flowchart TD
-    P["PyTorch model (nn.Module)"] --&gt; Q["torch.export.export(model, example_args)"]
-    Q --&gt; R{quantize?}
-    R --&gt;|"no -- float32"| S["from_exported_program(exported,&lt;br/&gt;keep_params_as_input=True)"]
-    R --&gt;|"yes -- see Quantization"| T["PT2E: prepare_pt2e / calibrate /&lt;br/&gt;convert_pt2e, then re-export"]
-    T --&gt; S
-    S --&gt; A["Relax IRModule"]
+    O["ONNX model"] --&gt; A["Relax IRModule"]
+    P["PyTorch model&lt;br/&gt;(float32, or PT2E-quantized)"] --&gt; A
     A --&gt; B["relax.build(mod, target)&lt;br/&gt;c_static_lib -mcpu=c7x [-mmalib=1]"]
-    B --&gt; C["lib0.c / devc.c / weights.bin&lt;br/&gt;(export_library)"]
-    C --&gt; D["cl7x + lnk7x --dynamic=lib&lt;br/&gt;DLOAD linker script"]
-    C --&gt; E["g++ + TI C7000&lt;br/&gt;Host Emulation library"]
-    D --&gt; F["lib0.out&lt;br/&gt;relocatable C7x ELF"]
-    E --&gt; G["cg_dsp&lt;br/&gt;x86 executable"]
-    F --&gt; H["scp to board, loaded by DLOAD&lt;br/&gt;(see Python / C++ API Reference)"]
-    G --&gt; I["run locally -- no board,&lt;br/&gt;fast iteration"]</code></pre>
-<p>See <a href="quantization.html">Quantization</a> for the PT2E branch, and
-<a href="python-api.html">Python / C++ API Reference</a> for what happens once
-<code>lib0.out</code> is on the board.</p>
-<h2 id="the-public-tvm-apis">The Public TVM APIs</h2>
-<h3 id="from-pytorch-to-relax">From PyTorch to Relax</h3>
-<p>Every model, quantized or not, enters TVM the same way:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.relax.frontend.torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_exported_program</span>
-
-<span class="n">exported</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">export</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">example_args</span><span class="p">)</span>
-<span class="n">mod</span> <span class="o">=</span> <span class="n">from_exported_program</span><span class="p">(</span><span class="n">exported</span><span class="p">,</span> <span class="n">keep_params_as_input</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</code></pre></div>
-<p>For a quantized model, <code>model</code> here is PT2E's <code>convert_pt2e</code> output and
-<code>exported</code> comes from a second, post-quantization <code>torch.export.export</code>
-call -- see <a href="quantization.html">Quantization</a> for the <code>prepare_pt2e</code> /
-calibrate / <code>convert_pt2e</code> sequence that produces it. Either way, <code>mod</code>
-is a plain Relax <code>IRModule</code> from here on -- the input to everything
-below, whether it came from a float or quantized model.</p>
-<h3 id="target-string">Target string</h3>
-<div class="highlight"><pre><span></span><code><span class="n">target</span> <span class="o">=</span> <span class="n">tvm</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">Target</span><span class="p">(</span><span class="s2">"c_static_lib -mcpu=c7x -mmalib=1"</span><span class="p">)</span>
-</code></pre></div>
-<p><code>mcpu</code> selects the DSP family (<code>c66x</code> or <code>c7x</code>); everything else is a
-target attribute that tunes or extends what codegen does for that CPU.</p>
-<h3 id="target-attributes-reference">Target Attributes Reference</h3>
+    B --&gt; C["lib0.c / devc.c / weights.bin"]
+    C --&gt; D["cl7x + lnk7x --dynamic=lib"]
+    C --&gt; E["g++ + TI C7000 Host Emulation library"]
+    D --&gt; F["lib0.out (c7x_dload)&lt;br/&gt;runs on the board"]
+    E --&gt; G["cg_dsp (c7x_host)&lt;br/&gt;runs on the dev host"]</code></pre>
+<h2 id="choose-a-path">Choose a path</h2>
+<p>There are two ways to drive that route. Pick by the model you have and how much
+of it you want to control:</p>
 <table>
 <thead>
 <tr>
-<th>Attribute</th>
-<th>Type</th>
-<th>Default</th>
-<th>Description</th>
+<th>Path</th>
+<th>Use it for</th>
+<th>Model input</th>
+<th>You write</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>mcpu</code></td>
-<td>String</td>
-<td>(unset)</td>
-<td>Target CPU: <code>c66x</code>, <code>c7x</code> (also accepts <code>arm</code>-prefixed, <code>generic</code>)</td>
+<td><a href="compile-model.html"><code>compile_model</code></a></td>
+<td>Compiling a model to run: one call builds the board and host artifacts, with optional TIDL offload</td>
+<td>An ONNX file, or a Relax <code>IRModule</code> you have already imported</td>
+<td>Build options (<code>tidl</code>, <code>mmalib</code>, ...). The target string is built for the board</td>
 </tr>
 <tr>
-<td><code>use-cpp-api</code></td>
-<td>Bool</td>
-<td><code>true</code></td>
-<td>Direct C++ calls for VM operations instead of FFI dispatch (~12% faster on DSP). <strong>Required</strong> (not just faster) for <code>c7x_dload</code> -- DLOAD needs the C++-API codegen path.</td>
-</tr>
-<tr>
-<td><code>profile-layers</code></td>
-<td>Bool</td>
-<td><code>false</code></td>
-<td>Per-layer DSP cycle profiling, printed via the shared-memory trace buffer (see <a href="deploying-firmware.html">Deploying Firmware</a>)</td>
-</tr>
-<tr>
-<td><code>mmalib</code></td>
-<td>Bool</td>
-<td><code>false</code></td>
-<td>Route eligible conv2d/matmul ops to MMALIB kernels (requires <code>mcpu=c7x</code>; see <a href="quantization.html">Quantization</a>)</td>
-</tr>
-<tr>
-<td><code>tidl-kernels</code></td>
-<td>Bool</td>
-<td><code>true</code></td>
-<td>Firmware has TIDL-backed native kernels available (e.g. <code>c7x_int8_max_pool_tidl</code>). <strong>Must be <code>0</code></strong> (<code>-tidl-kernels=0</code>) for BeagleY-AI, whose firmware links <code>--tidl OFF</code> -- otherwise codegen emits a call to a symbol the firmware doesn't export, which fails only at DLOAD load time on the board, not at compile time.</td>
-</tr>
-<tr>
-<td><code>tidl-runtime</code></td>
-<td>Bool</td>
-<td><code>false</code></td>
-<td>Emit <code>tidl_bridge_init_all()</code> in <code>cg_main_dsp</code>; set automatically when TIDL subgraphs are present. Not used by either example in this repo -- both offload via MMALIB directly, not TIDL subgraphs.</td>
-</tr>
-<tr>
-<td><code>skip-runtime-checks</code></td>
-<td>Bool</td>
-<td><code>true</code></td>
-<td>Skip tensor shape/type validation</td>
-</tr>
-<tr>
-<td><code>debug-alloc</code></td>
-<td>Bool</td>
-<td><code>false</code></td>
-<td>Enable diagnostic allocation tracing</td>
+<td><a href="compile-relax-build.html"><code>relax.build</code> (lower level)</a></td>
+<td>Compiler work, PyTorch and PT2E-quantized models, and the test suites and examples</td>
+<td>A PyTorch model you import yourself</td>
+<td>The target string and the build steps, or the test harness helpers that wrap them</td>
 </tr>
 </tbody>
 </table>
-<h3 id="picking-the-pipeline">Picking the pipeline</h3>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tvm.relax.backend.cpu_generic.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_default_pipeline</span>
-
-<span class="n">relax_pipeline</span> <span class="o">=</span> <span class="n">get_default_pipeline</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
-</code></pre></div>
-<p><code>get_default_pipeline</code> selects the right sequence of Relax passes for
-<code>target</code> -- MMALIB QDQ fusion, layout conversion, DMA tiling, and so on,
-depending on the target attributes above. Treat it as a black box here:
-see <a href="../contributor-guide/backend/mmalib-integration.html">MMALIB Integration</a>
-and the <code>relax-c7x:relax-passes</code> skill for what runs inside it. You
-rarely call this yourself -- <code>compile_for_dsp</code> (below) already does.</p>
-<h3 id="building">Building</h3>
-<div class="highlight"><pre><span></span><code><span class="n">target</span> <span class="o">=</span> <span class="n">tvm</span><span class="o">.</span><span class="n">target</span><span class="o">.</span><span class="n">Target</span><span class="p">(</span><span class="n">target_string</span><span class="p">)</span>
-<span class="k">with</span> <span class="n">target</span><span class="p">:</span>
-    <span class="k">with</span> <span class="n">tvm</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">PassContext</span><span class="p">(</span><span class="n">opt_level</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
-        <span class="n">executable</span> <span class="o">=</span> <span class="n">relax</span><span class="o">.</span><span class="n">build</span><span class="p">(</span>
-            <span class="n">mod</span><span class="p">,</span>
-            <span class="n">target</span><span class="p">,</span>
-            <span class="n">exec_mode</span><span class="o">=</span><span class="s2">"compiled"</span><span class="p">,</span>
-            <span class="n">system_lib</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">relax_pipeline</span><span class="o">=</span><span class="n">relax_pipeline</span><span class="p">,</span>
-            <span class="n">tir_pipeline</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-        <span class="p">)</span>
-</code></pre></div>
 <ul>
-<li><code>exec_mode="compiled"</code> -- compiles the VM's own control flow to native
-  code instead of interpreting bytecode (the default <code>"bytecode"</code> mode);
-  required for <code>c_static_lib</code>'s fully-static, no-interpreter-loop model.</li>
-<li><code>system_lib=True</code> -- packs the result as a statically-linked system
-  library that auto-registers its functions, instead of a dynamically
-  loaded module. Matches an embedded target with no shared-library
-  loader.</li>
-<li><code>relax_pipeline</code> -- the pass sequence from <em>Picking the pipeline</em>
-  above.</li>
-<li><code>tir_pipeline=None</code> -- use the target's own registered TIR pipeline
-  (e.g. <code>ScheduleC7xDMATiling</code>) instead of a generic default.</li>
+<li><strong><code>compile_model</code></strong> ships in the <code>ti_tvm</code> (x86) wheel, and it is what
+  <code>python/tvm/ti_example/tvm_example.py</code> uses. It is the only path with TIDL
+  offload. It does not quantize: an ONNX model is compiled as it is, and for
+  TIDL offload, TIDL quantizes the offloaded subgraphs with your calibration
+  data.</li>
+<li><strong>The <code>relax.build</code> path</strong> is the one the PyTorch flow in this repo uses:
+  <a href="quantization.html">PT2E quantization</a> for MMALIB offload, the
+  <a href="examples.html">YOLO26 and ResNet-18 examples</a>, and the pytest suites. Its
+  helpers in <code>tests/ti-dsp-runtime/dsp-cpp/dsp_utils.py</code> are test harness code,
+  not part of the wheel.</li>
 </ul>
-<h3 id="exporting">Exporting</h3>
-<div class="highlight"><pre><span></span><code><span class="n">executable</span><span class="o">.</span><span class="n">export_library</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tar_path</span><span class="p">),</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
-</code></pre></div>
-<p>Produces a Model Library Format tarball; extract it to get <code>lib0.c</code>,
-<code>devc.c</code>, and <code>weights.bin</code> -- the inputs to the native build stage
-below.</p>
-<h2 id="from-generated-c-to-a-runnable-artifact">From Generated C to a Runnable Artifact</h2>
-<p><code>lib0.c</code> + <code>weights.bin</code> are not runnable yet. What happens next depends
-on the mode:</p>
+<p>A PyTorch model can also go through <code>compile_model</code>: import it to Relax
+yourself and pass it as <code>mod</code>. See <a href="compile-model.html#pytorch-models">PyTorch models</a>.</p>
+<h2 id="shared-reference">Shared reference</h2>
 <ul>
-<li><strong><code>c7x_dload</code></strong>: the TI CGT C7000 compiler and a DLOAD linker script
-  (<code>--dynamic=lib</code>) build <code>lib0.c</code> into a relocatable C7x ELF
-  (<code>lib0.out</code>), with <code>weights.bin</code> embedded as a <code>.rodata.weights</code>
-  section. See <a href="../contributor-guide/backend/c-static-lib.html#building-a-dload-module">C Static Lib Backend -- Building a DLOAD
-  Module</a>
-  for the two-stage link and the full end-to-end diagram.</li>
-<li><strong><code>c7x_host</code></strong>: system <code>g++</code>, plus TI's C7000 Host Emulation library
-  (emulates C7x vector types/intrinsics on x86), build <code>lib0.c</code> into a
-  native <code>cg_dsp</code> executable -- no DLOAD, no board. Requires
-  <code>TI_CGT_C7000_PATH</code>. This is the fast, no-hardware iteration path; see
-  <a href="../contributor-guide/testing/verifying-deployment.html#dsp-c-harness-build-reference">DSP C++ Harness Build Reference</a>
-  for the general host-emulation CMake pattern this builds on.</li>
-</ul>
-<p>Neither step is a TVM API call -- both are native builds this project's
-test harness automates (next section).</p>
-<h2 id="reusing-the-test-harnesss-compilation-helpers">Reusing the Test Harness's Compilation Helpers</h2>
-<p><code>tests/ti-dsp-runtime/dsp-cpp/dsp_utils.py</code> wraps everything above in
-three functions. Reuse them rather than re-implementing the sequence:
-they're exercised by the full DSP pytest suite across every board/mode
-combination, so they already handle edge cases that are easy to miss
-writing it from scratch -- BeagleY-AI's <code>-tidl-kernels=0</code>, the DLOAD
-two-stage link, weights embedding.</p>
-<ul>
-<li><strong><code>get_target_string(dsp_mode, profile_layers=False, use_cpp_api=False)</code></strong>
-  -- builds the target string for a given mode (<code>"c7x_host"</code> or
-  <code>"c7x_dload"</code>), including the <code>c7x_dload</code>-only <code>-tidl-kernels=0</code> for
-  BeagleY-AI.</li>
-<li><strong><code>compile_for_dsp(mod, target_string, output_dir)</code></strong> -- runs
-  <em>Picking the pipeline</em> through <em>Exporting</em> above; returns the
-  directory containing <code>lib0.c</code> / <code>weights.bin</code>.</li>
-<li><strong><code>build_dsp_dynmod(generated_dir, build_dir, weights_file=...)</code></strong>
-  (<code>c7x_dload</code>) -- runs the DLOAD build; returns the path to <code>lib0.out</code>.</li>
-<li><strong><code>build_dsp_c7x_host(generated_dir, build_dir=...)</code></strong> (<code>c7x_host</code>) --
-  runs the host-emulation build; returns the path to the <code>cg_dsp</code>
-  executable. Pair with <code>run_dsp_host(executable)</code> to actually run it.</li>
-</ul>
-<h2 id="worked-examples">Worked Examples</h2>
-<h3 id="c7x_dload-what-the-two-examples-do">c7x_dload: What the two examples do</h3>
-<p>Both <code>run_yolo26_detection.py</code> and <code>run_resnet18_classification.py</code>
-target <code>c7x_dload</code> and MMALIB, and the sequence is exactly the three
-helpers above:</p>
-<div class="highlight"><pre><span></span><code><span class="n">target_string</span> <span class="o">=</span> <span class="n">get_target_string</span><span class="p">(</span><span class="s2">"c7x_dload"</span><span class="p">,</span> <span class="n">use_cpp_api</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" -mmalib=1"</span>
-<span class="n">generated_dir</span> <span class="o">=</span> <span class="n">compile_for_dsp</span><span class="p">(</span><span class="n">mod</span><span class="p">,</span> <span class="n">target_string</span><span class="o">=</span><span class="n">target_string</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="n">build_dir</span><span class="p">)</span>
-
-<span class="n">weights_path</span> <span class="o">=</span> <span class="n">generated_dir</span> <span class="o">/</span> <span class="s2">"weights.bin"</span>
-<span class="n">module_path</span> <span class="o">=</span> <span class="n">build_dsp_dynmod</span><span class="p">(</span>
-    <span class="n">generated_dir</span><span class="o">=</span><span class="n">generated_dir</span><span class="p">,</span>
-    <span class="n">build_dir</span><span class="o">=</span><span class="n">build_dir</span> <span class="o">/</span> <span class="s2">"build"</span><span class="p">,</span>
-    <span class="n">weights_file</span><span class="o">=</span><span class="n">weights_path</span> <span class="k">if</span> <span class="n">weights_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span>
-</code></pre></div>
-<p><code>use_cpp_api=True</code> is not a style choice here -- c7x_dload requires the
-C++-API codegen path. The one real difference between the two scripts:
-YOLO26 also threads <code>profile_layers</code> through <code>get_target_string</code>, since
-its <code>--profile-layers</code> CLI flag needs to reach the target string; ResNet-18
-has no such flag. See <a href="examples.html">Examples: YOLO26 &amp;
-ResNet-18</a> for the full scripts.</p>
-<h3 id="host-emulation-fast-iteration-without-hardware">Host emulation: fast iteration without hardware</h3>
-<p>Neither example uses <code>c7x_host</code> -- both are hardcoded to <code>c7x_dload</code>, so
-this illustration comes from the test harness's own end-to-end helper
-(<code>compile_and_run_dsp</code>) instead, which does exactly this for the DSP
-pytest suite's <code>--dsp-mode=c7x_host</code> runs:</p>
-<div class="highlight"><pre><span></span><code><span class="n">target_string</span> <span class="o">=</span> <span class="n">get_target_string</span><span class="p">(</span><span class="s2">"c7x_host"</span><span class="p">,</span> <span class="n">use_cpp_api</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">generated_dir</span> <span class="o">=</span> <span class="n">compile_for_dsp</span><span class="p">(</span><span class="n">mod</span><span class="p">,</span> <span class="n">target_string</span><span class="o">=</span><span class="n">target_string</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="n">workspace</span><span class="p">)</span>
-
-<span class="n">host_exe</span> <span class="o">=</span> <span class="n">build_dsp_c7x_host</span><span class="p">(</span><span class="n">generated_dir</span><span class="p">,</span> <span class="n">build_dir</span><span class="o">=</span><span class="n">build_dir</span><span class="p">)</span>
-<span class="n">write_tensors_to_file</span><span class="p">(</span><span class="n">input_tensors</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">build_dir</span> <span class="o">/</span> <span class="s2">"input.bin"</span><span class="p">))</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">run_dsp_host</span><span class="p">(</span><span class="n">host_exe</span><span class="p">)</span>
-</code></pre></div>
-<p>No <code>build_dsp_dynmod</code>, no board, no <code>weights_file</code> argument -- weights
-are picked up straight from <code>generated_dir</code> by the CMake build. See
-<a href="../contributor-guide/testing/dsp-suite.html">DSP Suite</a> and the
-<code>relax-c7x:testing</code> skill for running this mode under pytest.</p>
-<h2 id="see-also">See Also</h2>
-<ul>
-<li><a href="quantization.html">Quantization</a> -- producing the input <code>IRModule</code>.</li>
-<li><a href="../contributor-guide/backend/c-static-lib.html">C Static Lib Backend</a> --
-  DLOAD build internals, codegen architecture.</li>
-<li><a href="../contributor-guide/backend/mmalib-integration.html">MMALIB Integration</a>
-  -- what the default pipeline's MMALIB passes actually do.</li>
-<li><a href="../contributor-guide/testing/verifying-deployment.html#dsp-c-harness-build-reference">DSP C++ Harness Build Reference</a> --
-  the CMake build this project's helpers automate.</li>
-<li><a href="python-api.html">Python / C++ API Reference</a> -- running the resulting
-  module.</li>
-<li><a href="examples.html">Examples: YOLO26 &amp; ResNet-18</a> -- full runnable scripts.</li>
+<li><a href="compile-relax-build.html#target-attributes-reference">Target Attributes Reference</a>:
+  what each <code>c_static_lib</code> target attribute does. <code>compile_model</code> sets them for
+  you; the <a href="compile-model.html#target-string">board defaults</a> list which.</li>
+<li><a href="compile-model.html#firmware-manifest-check">Firmware manifest check</a>: how
+  <code>compile_model</code> checks a <code>c7x_dload</code> build against the firmware it will run on.</li>
 </ul>
 
 

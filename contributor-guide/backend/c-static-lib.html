@@ -397,6 +397,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -404,7 +488,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -460,7 +544,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -489,34 +685,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -2928,7 +3096,7 @@ and C7x DSP processors.</p>
 <span class="n">ex</span> <span class="o">=</span> <span class="n">relax</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">mod</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="target-attributes-reference">Target Attributes Reference</h3>
-<p>See <a href="../../user-guide/compilation.html#target-attributes-reference">Compilation — Target Attributes Reference</a>
+<p>See <a href="../../user-guide/compile-relax-build.html#target-attributes-reference">Compiling with <code>relax.build</code> — Target Attributes Reference</a>
 for the full attribute table (including <code>tidl-kernels</code>/<code>tidl-runtime</code>,
 not reproduced here).</p>
 <h3 id="ti-dsp-runtime">TI DSP Runtime</h3>
@@ -3206,8 +3374,9 @@ drive this build (via <code>-DC7X_DYNMOD=ON</code>), referencing the same files 
 the <code>tvm</code> repo rather than a local copy.</p>
 <h3 id="running-on-am67a-hardware">Running on AM67A Hardware</h3>
 <p>The C7x firmware and host CLI are in <code>src/runtime/ti_dsp/firmware/c7x/</code>.
-See <a href="../../user-guide/deploying-firmware.html">Deploying Firmware</a> for
-build, deploy, and usage instructions, and
+See <a href="../../user-guide/deploying-firmware.html">Deploying and Checking the Firmware</a>
+for deploying and checking it, <a href="../firmware/architecture.html">Firmware Architecture</a>
+for the CLI, and
 <a href="../firmware/design-deep-dive.html">Firmware Design Deep-Dive</a> for
 architecture and DLOAD internals.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># On dev host: compile model and build DLOAD module</span>
@@ -3687,8 +3856,25 @@ channel: emits a loop that DMAs one output-channel chunk at a time and
 calls <code>mmalib_conv2d_i8_sliced</code> once per chunk. Currently int8-only and
 only for ungrouped conv2d.</p>
 <h3 id="l2-sram-budget">L2 SRAM Budget</h3>
-<p>Default: 384 KB (half of 1.25 MB L2 SRAM, leaving room for double-buffering
-and other allocations). Configurable via <code>ScheduleC7xDMATiling(l2_budget)</code>.</p>
+<p><code>ScheduleC7xDMATiling</code> takes the target's <code>l2-sram-size</code>. The C7x TIR
+pipeline (<code>_c7x_dma_tir_pipeline</code> in <code>python/tvm/tirx/compilation_pipeline.py</code>)
+derives the other two budgets from the same attribute:</p>
+<ul>
+<li><code>InjectMMALIBDMA</code>: <code>min(384 KB, l2-sram-size - 4 KB)</code>. That is 384 KB on
+  both J722S (1.25 MB L2 MAIN) and AM62D (1 MB L2 MAIN). The 4 KB covers the
+  SE guard buffer and the bump allocator's 128-byte rounding, which the pass
+  does not count.</li>
+<li><code>LowerL2SramAlloc</code>: the full <code>l2-sram-size</code>, for splitting allocations
+  into sequential groups.</li>
+</ul>
+<p>The scratch is the L2 MAIN bank on both SoCs, which the firmware hands to
+generated code through <code>tvm_dsp_get_l2_base()</code>/<code>tvm_dsp_get_l2_size()</code>. On
+AM62D it is the linker section <code>.bss:tvm_l2_scratch</code>, separate from the
+runtime's fast pool in the 240 KB L2 AUX bank; the two banks are not
+contiguous (<code>0x7E000000</code> and <code>0x7F000000</code>).</p>
+<p>A plan larger than the device's L2 doesn't fail to compile. <code>tvm_l2_alloc</code>
+falls back to a DDR workspace allocation, which loses the L2 speedup, and
+the generated code never frees that allocation.</p>
 <h3 id="file-inventory_1">File Inventory</h3>
 <table>
 <thead>

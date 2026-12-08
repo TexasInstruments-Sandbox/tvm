@@ -397,6 +397,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/deploying-firmware.html" class="md-nav__link">
         
   
@@ -404,7 +488,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -460,7 +544,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -489,34 +685,6 @@
     
   
     Examples (YOLO26 & ResNet-18)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../user-guide/python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
   
 
     
@@ -1930,7 +2098,7 @@ models on resource-constrained embedded DSP environments. Key features:</p>
 <h2 id="building">Building</h2>
 <p>Use <code>build_runtime.sh</code> to build any runtime variant. It requires
 <code>TI_CGT_C7000_PATH</code> to point at a TI C7000 CGT installation (version in
-<a href="../../user-guide/getting-started.html#dependencies">Getting Started</a>) for
+<a href="../../user-guide/build-script.html#12-ti-tools-and-sdks">TI tools and SDKs</a>) for
 the C7x targets and does not search for one.</p>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>src/runtime/ti_dsp
 
@@ -1949,10 +2117,10 @@ bash<span class="w"> </span>build_runtime.sh<span class="w"> </span>clean<span c
 - TI C6000 Compiler v8.5.0+ (<code>ti-cgt-c6000</code>) — set <code>TI_CGT_C6000_PATH</code>
 - MMWAVE-L-SDK-6 v6.1.0.05 (auto-detected or set <code>MMWAVE_SDK_PATH</code>)</p>
 <p><strong><code>c7x_host</code></strong> (C7x host emulation on PC):
-- TI C7000 Compiler (<code>ti-cgt-c7000</code>; see <a href="../../user-guide/getting-started.html#dependencies">Getting Started</a> for the version) — set <code>TI_CGT_C7000_PATH</code>
+- TI C7000 Compiler (<code>ti-cgt-c7000</code>; see <a href="../../user-guide/build-script.html#12-ti-tools-and-sdks">TI tools and SDKs</a> for the version) — set <code>TI_CGT_C7000_PATH</code>
   (provides the Host Emulation library; system GCC is used to compile)</p>
 <p><strong><code>c7x</code></strong> (C7x cross-compilation for J722S/AM67A):
-- TI C7000 Compiler (<code>ti-cgt-c7000</code>; see <a href="../../user-guide/getting-started.html#dependencies">Getting Started</a> for the version) — set <code>TI_CGT_C7000_PATH</code>
+- TI C7000 Compiler (<code>ti-cgt-c7000</code>; see <a href="../../user-guide/build-script.html#12-ti-tools-and-sdks">TI tools and SDKs</a> for the version) — set <code>TI_CGT_C7000_PATH</code>
 - MCU+ SDK for J722S (auto-detected or set <code>MCU_PLUS_SDK_PATH</code>)</p>
 <h3 id="build-outputs">Build Outputs</h3>
 <table>
@@ -1981,7 +2149,7 @@ bash<span class="w"> </span>build_runtime.sh<span class="w"> </span>clean<span c
 </tr>
 <tr>
 <td><code>c7x</code></td>
-<td><code>build-c7x/</code></td>
+<td><code>build-c7x-&lt;board&gt;-&lt;ddr&gt;/</code> (<code>build-c7x-am62d/</code> on am62d)</td>
 <td><code>libtvm_dsp_runtime_c7x.a</code></td>
 </tr>
 </tbody>
@@ -2002,7 +2170,7 @@ ctest<span class="w"> </span>--output-on-failure
 
 <span class="c1"># C7x hardware (requires J722S/AM67A board)</span>
 <span class="nv">$TVM_HOME</span>/src/runtime/ti_dsp/scripts/run_on_c75x.sh<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>build-c7x/test_vm_builtins_c7x.out
+<span class="w">    </span>build-c7x-j722s-8gb/test_vm_builtins_c7x.out
 </code></pre></div>
 <h2 id="memory-configuration">Memory Configuration</h2>
 <p>Pool sizes are defined in the platform headers:</p>
@@ -2079,17 +2247,21 @@ All memory is pre-allocated at link time for deterministic behavior.</p>
 capacity. Tensors exceeding this threshold are placed in L3/DDR to avoid
 exhausting the limited L2 space.</p>
 <h3 id="allocation-strategy">Allocation Strategy</h3>
-<p>The allocator uses a <strong>bump-pointer + free-list</strong> approach:</p>
+<p>The allocator (<code>platform/common/memory_pool.c</code>) uses a <strong>bump-pointer +
+free-list</strong> approach:</p>
 <ol>
 <li><strong>First allocation</strong>: Bumps the pool pointer forward</li>
-<li><strong>Free</strong>: Adds block to a size-segregated free-list</li>
-<li><strong>Subsequent allocations</strong>: Checks free-list first for reuse</li>
+<li><strong>Free</strong>: Pushes the block onto a single free list</li>
+<li><strong>Subsequent allocations</strong>: Take the smallest free block that fits and whose
+   data is already aligned, scanning the whole list unless a block fits
+   exactly</li>
 <li><strong>Fallback</strong>: Uses bump-pointer if no suitable free block</li>
+<li><strong>Reset</strong>: Once every allocation has been freed, the whole pool is reclaimed</li>
 </ol>
-<p>This design provides:
-- O(1) allocation in common case
-- Memory reuse without fragmentation
-- No dynamic memory at runtime</p>
+<p>Blocks are never split or coalesced. Taking the smallest fit means a repeat of
+the same allocations, as in a model run many times in one session, reuses the
+blocks the previous run freed, so the pool doesn't grow from one inference to
+the next. No dynamic memory is used at runtime.</p>
 <h3 id="backing-memory-setup">Backing Memory Setup</h3>
 <p><strong>Host emulation</strong>: Pools are allocated via <code>malloc()</code> during platform init.</p>
 <p><strong>C66x hardware</strong>: Pools are placed via linker script sections:</p>

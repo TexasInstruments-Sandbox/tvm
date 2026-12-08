@@ -9,10 +9,10 @@
       
       
       
-        <link rel="prev" href="compilation.html">
+        <link rel="prev" href="inference-api.html">
       
       
-        <link rel="next" href="python-api.html">
+        <link rel="next" href="../contributor-guide/architecture-overview.html">
       
       
         
@@ -402,6 +402,90 @@
   
   
     <li class="md-nav__item">
+      <a href="build-script.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building with build_tvm.sh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="docker-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and Validating with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="beagley-ai-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up the BeagleY-AI Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="deploying-firmware.html" class="md-nav__link">
         
   
@@ -409,7 +493,7 @@
   <span class="md-ellipsis">
     
   
-    Deploying Firmware
+    Deploying and Checking the Firmware
   
 
     
@@ -465,7 +549,119 @@
   <span class="md-ellipsis">
     
   
-    Compilation
+    Compiling a Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with compile_model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="compile-relax-build.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compiling with relax.build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="running-on-board.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a Model on the Board
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="inference-api.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inference API Reference
   
 
     
@@ -671,34 +867,6 @@
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="python-api.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python / C++ API Reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -1680,23 +1848,27 @@
 
 
 <h1 id="examples-yolo26-resnet-18">Examples: YOLO26 &amp; ResNet-18</h1>
-<p>Standalone scripts for running models on BeagleY-AI. Located at
-<code>tests/ti-dsp-runtime/examples/</code>.</p>
+<p>Standalone scripts that quantize, compile and run a model end to end on a
+BeagleY-AI or AM67A board (<code>--board beagley-ai</code> or <code>--board j722s</code>). Located at
+<code>tests/ti-dsp-runtime/examples/</code>. They compile PyTorch models through the
+<a href="compile-relax-build.html"><code>relax.build</code> path</a>; for an ONNX model compiled with
+<code>compile_model</code>, see <code>python/tvm/ti_example/tvm_example.py</code> and <a href="build-script.html#3-validation">Building with
+<code>build_tvm.sh</code></a>.</p>
 <p>The two examples illustrate the two offload APIs: YOLO26 detection uses
 the Python API (<code>tvm.contrib.c7x.C7xVirtualMachine</code>), and ResNet-18
-classification uses the C++ API (<code>c7x::Module</code>). See <a href="python-api.html">Python / C++ API
+classification uses the C++ API (<code>c7x::Module</code>). See <a href="inference-api.html">Inference API
 Reference</a> for the APIs themselves. Both quantize their
 model (PT2E int8) before compiling for MMALIB offload -- see
 <a href="quantization.html">Quantization</a> for that step and
-<a href="compilation.html">Compilation</a> for how the compiled model gets built into
+<a href="compile-relax-build.html">Compiling with <code>relax.build</code></a> for how the compiled model gets built into
 what each script actually deploys.</p>
 <div class="admonition note">
 <p class="admonition-title">Already run by <code>validate_all.sh</code></p>
-<p>Both examples below run automatically as the last step of
-<a href="getting-started.html">Getting Started</a>'s three-command flow --
-<code>build_all.sh --wheels</code> then <code>validate_all.sh</code> builds the wheels,
-deploys firmware, and runs both scripts end to end against real
-hardware. This page is for running either script by hand.</p>
+<p>Both examples below run automatically as the last step of the
+<a href="docker-build.html">Docker flow</a> -- <code>build_all.sh --wheels</code> then
+<code>validate_all.sh</code> builds the packages, deploys firmware, and runs both
+scripts end to end against a BeagleY-AI board. This page is for running
+either script by hand.</p>
 </div>
 <h2 id="yolo26-object-detection">YOLO26 Object Detection</h2>
 <h3 id="description">Description</h3>
@@ -1717,26 +1889,25 @@ detection on the real JPEGs in <code>tests/cstatic/test_images/</code>, on a Bea
 </ul>
 <h3 id="prerequisites">Prerequisites</h3>
 <ul>
-<li>Firmware, <code>libc7x_arm_runtime.so</code>, and the <code>tvm-ti-c7x-compile</code> wheel this
-  script imports <code>tvm</code> from -- see <a href="getting-started.html">Getting Started</a> for
-  the <code>build_all.sh --wheels</code> + <code>validate_all.sh</code> flow that builds and
-  deploys both. Same prerequisite <code>quantized/test_quantized_yolo.py</code>'s
+<li>Firmware and <code>libc7x_arm_runtime.so</code> on the board, and the <code>ti_tvm</code> (x86)
+  wheel this script imports <code>tvm</code> from on the dev host -- built and deployed
+  by the <a href="docker-build.html">Docker flow</a> on BeagleY-AI, or by
+  <a href="build-script.html"><code>build_tvm.sh</code></a> on AM67A. Same prerequisite <code>quantized/test_quantized_yolo.py</code>'s
   <code>--dsp-mode=c7x_dload</code> runs already have.</li>
 <li><code>TI_CGT_C7000_PATH</code> set (compiling for C7x) -- already baked into
   <code>docker/Dockerfile.ci_c7x</code>, so this only needs setting explicitly when
   running outside that image.</li>
 <li>Passwordless SSH as <code>root</code> to the board.</li>
-<li><code>numpy</code> in the board's system Python 3 (<code>yolo26_board_runner.py</code> needs it;
-  it is not preinstalled on a stock BeagleY-AI image). Install with
-  <code>apt-get install python3-numpy</code> on the board -- if <code>apt</code> can't resolve its
-  mirrors, set <code>http_proxy</code>/<code>https_proxy</code> first.</li>
+<li><code>numpy</code> in the board's Python 3 (<code>yolo26_board_runner.py</code> needs it). On
+  BeagleY-AI the board <code>.deb</code> installs it (<code>python3-numpy</code>); on AM67A, install
+  it yourself.</li>
 </ul>
 <h3 id="running">Running</h3>
-<p>Recommended, inside the same <code>ci_c7x</code> container <a href="getting-started.html">Getting
-Started</a> builds and deploys with -- this assumes
+<p>Recommended, inside the same <code>ci_c7x</code> container the <a href="docker-build.html">Docker
+flow</a> builds and deploys with -- this assumes
 <code>build_all.sh --wheels</code> and at least one <code>validate_all.sh --board
 beagley-ai</code> already ran against this checkout, which is what creates
-<code>.venv-ci-c7x</code> with the <code>tvm-ti-c7x-compile</code> wheel installed:</p>
+<code>.venv-ci-c7x</code> with the <code>ti_tvm</code> (x86) wheel installed:</p>
 <div class="highlight"><pre><span></span><code>docker/bash.sh<span class="w"> </span>--net<span class="o">=</span>host<span class="w"> </span>-v<span class="w"> </span>~/.ssh:<span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/.ssh:ro<span class="w"> </span>tvm.ci_c7x<span class="w"> </span>--<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
 <span class="s1">    source .venv-ci-c7x/bin/activate</span>
 <span class="s1">    unset PYTHONPATH</span>
@@ -1803,17 +1974,17 @@ and CLI dtype parsing. A future C++ example (e.g. object detection) would
 than duplicating it -- see the header's own comments for what is and
 isn't in scope for it.</p>
 <h3 id="prerequisites_1">Prerequisites</h3>
-<p>Same as YOLO26 above (firmware, <code>libc7x_arm_runtime.so</code>, and the
-<code>tvm-ti-c7x-compile</code> wheel deployed via <code>build_all.sh --wheels</code> +
-<code>validate_all.sh</code>; <code>TI_CGT_C7000_PATH</code>; passwordless SSH), plus an
+<p>Same as YOLO26 above (firmware and <code>libc7x_arm_runtime.so</code> on the board, the
+<code>ti_tvm</code> (x86) wheel on the dev host, <code>TI_CGT_C7000_PATH</code>, passwordless SSH),
+plus an
 <code>aarch64-linux-gnu-g++</code> cross-compiler on the dev host -- the same one
 <code>src/runtime/ti_dsp/firmware/c7x/arm/build.sh</code> itself uses to build
 <code>libc7x_arm_runtime.so</code>, and also already baked into
 <code>docker/Dockerfile.ci_c7x</code>. No <code>numpy</code> or Python is needed on the board for
 this example, since <code>resnet18_board_runner</code> is a native binary.</p>
 <h3 id="running_1">Running</h3>
-<p>Recommended, inside the same <code>ci_c7x</code> container <a href="getting-started.html">Getting
-Started</a> builds and deploys with (see the YOLO26
+<p>Recommended, inside the same <code>ci_c7x</code> container the <a href="docker-build.html">Docker
+flow</a> builds and deploys with (see the YOLO26
 Running section above for what this assumes about <code>.venv-ci-c7x</code>):</p>
 <div class="highlight"><pre><span></span><code>docker/bash.sh<span class="w"> </span>--net<span class="o">=</span>host<span class="w"> </span>-v<span class="w"> </span>~/.ssh:<span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>/.ssh:ro<span class="w"> </span>tvm.ci_c7x<span class="w"> </span>--<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
 <span class="s1">    source .venv-ci-c7x/bin/activate</span>
