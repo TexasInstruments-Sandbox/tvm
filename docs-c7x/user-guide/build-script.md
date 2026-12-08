@@ -1,9 +1,11 @@
-# Using build_tvm.sh
+# Building with `build_tvm.sh`
 
 `build_tvm.sh` builds the TI C7x pieces of this repo for one board: the DSP
-runtime library, the C7x firmware and ARM client, TVM core, and the x86 (compile
-host) and arm64 (on-device) wheels. `./build_tvm.sh --help` prints the option
-and variable reference; this guide covers setup and typical workflows.
+runtime library, the C7x firmware and ARM client, TVM core, the x86 compile
+wheel, and the board runtime package that runs on the device. That package is
+the arm64 wheel on `j722s` and `am62d`, and the `tvm-ti-c7x-inference` `.deb`
+on `beagley-ai`. `./build_tvm.sh --help` prints the option and variable
+reference; this guide covers setup and typical workflows.
 
 ## 1. Prerequisites
 
@@ -19,6 +21,8 @@ sudo apt-get install -y build-essential cmake ninja-build pkg-config git curl \
   (`/usr/lib/llvm-15/cmake`). With another LLVM, export `LLVM_DIR`. If LLVM is
   absent, CMake searches on its own.
 - `ccache` is optional; the script uses it automatically when found.
+- `dpkg-deb` (from the `dpkg` package, present on Ubuntu) builds the BeagleY-AI
+  board `.deb`.
 - The repo's submodules and `3rdparty/` dependencies must be present:
   `git submodule update --init --recursive`.
 
@@ -77,7 +81,7 @@ export your own (the header of `build_tvm.sh` has the full list).
 | `MCU_PLUS_SDK_PATH` | MCU+/FreeRTOS SDK. Needed for DSP runtime and firmware.                                                                                                     |
 | `MMALIB_PATH`       | MMALIB. Needed for DSP runtime and firmware.                                                                                                                |
 | `C7X_MMA_TIDL_PATH` | Already-built `c7x-mma-tidl`. Needed for firmware and the x86 wheel with `--tidl ON`.                                                                   |
-| `ARM64_GCC_PATH`    | aarch64 cross-toolchain root (`aarch64-none-linux-gnu-`). Needed for firmware and the arm64 wheel. Set it empty to use the toolchain already on `PATH`. |
+| `ARM64_GCC_PATH`    | aarch64 cross-toolchain root (`aarch64-none-linux-gnu-`). Needed for firmware. Set it empty to use a toolchain already on `PATH`, and set `CROSS_COMPILE` to its prefix (`aarch64-linux-gnu-` for Ubuntu's `g++-aarch64-linux-gnu`). |
 | `LLVM_DIR`          | LLVM CMake config directory for the TVM core build (optional).                                                                                              |
 
 An AM62D example:
@@ -93,11 +97,18 @@ export C7X_MMA_TIDL_PATH=$PSDK_INSTALL_PATH/c7x-mma-tidl
 export ARM64_GCC_PATH=$HOME/ti/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-linux-gnu
 ```
 
-`PSDK_INSTALL_PATH` is used to derive the following paths if not defined earlier:
- - `MCU_PLUS_SDK_PATH` as $PSDK_INSTALL_PATH/mcu_plus_sdk
- - `IVISION_PATH` as $PSDK_INSTALL_PATH/ivision
- - `C7X_MMA_TIDL_PATH` as $PSDK_INSTALL_PATH/c7x-mma-tidl
- - `MMALIB_PATH` as $PSDK_INSTALL_PATH/mmalib_{VERSION} - 12_01_00_09(am62d) and 12_01_00_01(j722s)
+If you don't export them, `build_tvm.sh` sets these from `PSDK_INSTALL_PATH`,
+the same way for every board:
+
+- `MCU_PLUS_SDK_PATH` as `$PSDK_INSTALL_PATH/mcu_plus_sdk`
+- `MMALIB_PATH` as `$PSDK_INSTALL_PATH/mmalib_11_02_00_06`
+- `IVISION_PATH` as `$PSDK_INSTALL_PATH/ivision` (by the firmware build)
+
+`C7X_MMA_TIDL_PATH` has a developer-specific default, so export it. Export
+`MMALIB_PATH` for any other MMALIB version: the script's default does not
+change with `--board`. (Running the firmware's `build.sh` or CMake directly
+derives a per-board MMALIB instead: `mmalib_12_01_00_09` on am62d,
+`mmalib_11_02_00_11` on beagley-ai, `mmalib_12_01_00_01` on j722s.)
 
 The script checks that the paths needed by the selected steps exist, and stops
 with a `MISSING:` list if not.
@@ -152,11 +163,11 @@ those run. With none, the `BUILD_*` environment variables decide.
 | Flag | Purpose | Default |
 | --- | --- | --- |
 | `--board <name>` | Target board: `j722s`, `beagley-ai` or `am62d`. Required. | None (required) |
-| `--all` | Build everything: DSP runtime, firmware, x86 wheel and arm64 wheel. | Off |
+| `--all` | Build everything: DSP runtime, firmware, x86 wheel and the board runtime package. | Off |
 | `--dsp-runtime` | Build only the DSP runtime library. | Off |
 | `--firmware` | Build the C7x firmware and ARM client. Builds the DSP runtime too. | Off |
 | `--x86` | Build TVM core and the x86 compile wheel (model compilation host). | Off |
-| `--aarch64` | Build TVM core and the arm64 wheel (on-device inference). | Off |
+| `--aarch64` | Build the board runtime package (on-device inference): TVM core and the arm64 wheel, or for beagley-ai the `.deb`, which is built from the firmware step's output and needs no TVM core. | Off |
 | `--clean` | Remove the build directories of the selected steps for this board first. Never touches the Python environment. | Off; existing build directories are reused |
 | `--tidl <ON\|OFF>` | TIDL offload. `--tidl OFF` builds without it. | `ON`; `OFF` for beagley-ai |
 | `--mmalib <ON\|OFF>` | Link the MMALIB kernels directly into the firmware. `--tidl OFF --mmalib ON` gives an MMALIB-only build. | `OFF`; `ON` for beagley-ai; always `ON` when TIDL is `ON` |
@@ -189,15 +200,26 @@ Examples:
 
 | Flag                  | Purpose                                                                                                                                                                                                                                                                                                     |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--evm-host <host>` | SSH target as a bare host or IP, no `user@` (`EVM_HOST` also works). With `--firmware`, copies the DSP firmware and ARM client to the board as `root` (reboot it to load the new firmware). With `--aarch64`, copies the wheel to root's home, then run `pip install <wheel>.whl` on the board. |
+| `--evm-host <host>` | SSH target as a bare host or IP, no `user@` (`EVM_HOST` also works). With `--firmware`, copies the DSP firmware and ARM client to the board as `root` (reboot it to load the new firmware); not on beagley-ai, see below. With `--aarch64`, copies the wheel to root's home, then run `pip install <wheel>.whl` on the board; on beagley-ai it copies the `.deb` to `/tmp` and prints the `apt-get install` command. |
 
-With `--firmware`, the files land at these paths on the board (all as `root`):
+On j722s and am62d, `--firmware` copies the files to these paths on the board
+(all as `root`):
 
-| File                | am62d                                    | j722s / beagley-ai                       |
+| File                | am62d                                    | j722s                                    |
 | ------------------- | ---------------------------------------- | ---------------------------------------- |
 | DSP firmware        | `/lib/firmware/c7x_compute.out`        | `/lib/firmware/j722s-c71_0-fw`         |
 | ARM client          | `/usr/local/bin/c7x_compute`           | `/usr/local/bin/c7x_compute`           |
 | ARM runtime library | `/usr/local/lib/libc7x_arm_runtime.so` | `/usr/local/lib/libc7x_arm_runtime.so` |
+
+On beagley-ai the `.deb` installs the firmware, CLI and library under `/usr`, so
+`--firmware --evm-host` copies nothing there: a second set in `/usr/local` would
+come first on `PATH` and in the loader's search, and dpkg would not know about
+it. Deploy with `--aarch64 --evm-host` instead:
+
+```bash
+./build_tvm.sh --board beagley-ai --firmware --aarch64 --evm-host beagley-ai
+ssh root@beagley-ai 'apt-get install -y /tmp/tvm-ti-c7x-inference_*_arm64.deb && reboot'
+```
 
 - The firmware is only copied, not started. Reboot the board so remoteproc
   loads it. The `c7x_compute.out` and `j722s-c71_0-fw` names are the files the
@@ -211,21 +233,23 @@ With `--firmware`, the files land at these paths on the board (all as `root`):
 | DSP firmware | `src/runtime/ti_dsp/firmware/c7x/dsp/build<suffix>/c7x_compute.out` |
 | ARM client   | `src/runtime/ti_dsp/firmware/c7x/arm/build<suffix>/`                |
 | x86 wheel    | `packaging/ti_dsp/staging-x86/dist/*.whl`                           |
-| arm64 wheel  | `packaging/ti_dsp/staging-arm64/dist/*.whl`                         |
+| arm64 wheel (j722s, am62d) | `packaging/ti_dsp/staging-arm64/dist/*.whl`           |
+| board `.deb` (beagley-ai)  | `packaging/ti_dsp/staging-deb/dist/tvm-ti-c7x-inference_*_arm64.deb` |
 | TVM core     | `build-ci-c7x/` (a native `build/` is left untouched)             |
 
 Each wheel is built for one board, which appears in its version's local label.
 Every wheel is named `ti_tvm`, e.g.
-`ti_tvm-0.27.0+am62d-cp312-cp312-linux_x86_64.whl` and, for the arm64 wheel,
-`0.27.0+beagley.ai` (PEP 440 doesn't allow `-` in a local label). The x86 and
-arm64 wheels differ by platform tag only. `pip show` reports the board, ddr and
+`ti_tvm-0.27.0+am62d-cp312-none-linux_x86_64.whl`, and the beagley-ai x86 wheel
+is `0.27.0+beagley.ai` (PEP 440 doesn't allow `-` in a local label). The x86 and
+arm64 wheels differ by platform tag only. The beagley-ai `.deb` is versioned
+`0.27.0-1`. `pip show` reports the board, ddr and
 TIDL setting in the summary line. All of them install the same `tvm` package,
 so installing one board's wheel replaces another's in the same environment.
 
 The part before `+` defaults to `0.27.0` in `build_tvm.sh` (and to TVM's
 `__version__` when `build_wheel.sh` is run directly). Set `TI_TVM_VERSION` to
-override it, e.g. `TI_TVM_VERSION=1.2.0 build_tvm.sh --x86` gives
-`ti_tvm-1.2.0+j722s`. It must be a PEP 440 version without a `+` part; the
+override it, e.g. `TI_TVM_VERSION=1.2.0 ./build_tvm.sh --board j722s --x86`
+gives `ti_tvm-1.2.0+j722s`. It must be a PEP 440 version without a `+` part; the
 build stops with an error otherwise.
 
 Use the board name (e.g. `am62d`) as the platform name when compiling models
@@ -260,8 +284,9 @@ python tvm_example.py --infer --models yamnet --board am62d
 override with its own `board:`. Build settings (`tidl`, `mmalib`, `tidl_kernels`,
 `profile_layers`) are keys of its `compile_options` block, and `board` is not
 one of them. `--board` overrides every `board:`. Make `mmalib` and
-`tidl_kernels` in `config.yaml` match the firmware you built (for example
-`tidl_kernels: false` for a BeagleY-AI build). See the
+`tidl_kernels` in `config.yaml` match the firmware you built. `compile_model`
+already defaults `tidl_kernels` to false for beagley-ai, but `config.yaml` sets
+it to `true` explicitly, so set it to `false` there for a BeagleY-AI build. See the
 [Compile API Reference](compile-api.md#compile_options) for what each key does.
 
 | Flag                | Purpose                                                                                                                             |
@@ -277,8 +302,9 @@ one of them. `--board` overrides every `board:`. Make `mmalib` and
 
 ### 3.2 On the board (DSP)
 
-Needs the firmware and ARM client deployed (`--firmware --evm-host <host>`, then
-reboot) and the arm64 wheel built (`--aarch64`).
+On j722s and am62d, this needs the firmware and ARM client deployed
+(`--firmware --evm-host <host>`, then reboot) and the arm64 wheel built
+(`--aarch64`):
 
 ```bash
 # On the build machine: copy/mount the example and the compiled artifacts
@@ -291,6 +317,11 @@ cd ~/ti_example
 python tvm_example.py --infer --models yamnet --board am62d
 ```
 
+On beagley-ai, install the `.deb` instead (see [Deploying to the
+EVM](#23-running-builds)); it puts the Python API in the system Python, so
+there is no wheel to install. Then copy the example and run it with
+`--board beagley-ai`.
+
 ## 4. Troubleshooting
 
 | Symptom                                   | Cause / fix                                                                               |
@@ -300,5 +331,6 @@ python tvm_example.py --infer --models yamnet --board am62d
 | `uv not found on PATH`                  | Install uv (section 1.2) and open a new shell.                                            |
 | `pyenv-virtualenv plugin not installed` | Install it (`curl https://pyenv.run \| bash`).                                           |
 | numpy pin fails on Python 3.10            | The environment is not Python 3.12; recreate it with the setup flags.                     |
-| `aarch64-none-linux-gnu-g++ not found`  | Set `ARM64_GCC_PATH` or `CROSS_COMPILE`.                                              |
+| `aarch64-none-linux-gnu-g++ not found`  | Set `ARM64_GCC_PATH`, or set it empty and `CROSS_COMPILE` to the prefix of a toolchain on `PATH` (e.g. `aarch64-linux-gnu-`). |
+| `dpkg-deb not found on PATH`            | The beagley-ai board package is a `.deb`; install `dpkg`.                                 |
 | Unknown argument `-all`                 | The flag is `--all`.                                                                    |

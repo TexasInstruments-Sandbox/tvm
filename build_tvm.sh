@@ -2,7 +2,8 @@
 # Generic Relax TVM build script for the supported C7x boards.
 # Builds (in order): DSP runtime library (c7x_host + c7x), C7x firmware + ARM
 # client, vendored patches + TVM core (only when a wheel is requested), TVM x86
-# wheel, TVM arm64 wheel.
+# wheel, and the board runtime package: the arm64 wheel, or for beagley-ai the
+# tvm-ti-c7x-inference .deb.
 # Select individual steps with the flags below; with no step flag, all run.
 #
 # Usage: build_tvm.sh --board <j722s|beagley-ai|am62d> [OPTIONS]
@@ -19,7 +20,9 @@
 #   --dsp-runtime        Build DSP runtime library (c7x_host + c7x)
 #   --firmware           Build C7x firmware + ARM client (implies --dsp-runtime)
 #   --x86                Build TVM core + x86 wheel (model compilation host)
-#   --aarch64            Build TVM core + arm64 wheel (on-device inference)
+#   --aarch64            Build the board runtime package (on-device inference):
+#                        TVM core + the arm64 wheel, or for beagley-ai the .deb
+#                        (needs --firmware's output; no TVM core)
 #   --all                Shorthand for --dsp-runtime --firmware --x86 --aarch64
 #   --setup-venv [name]  Create the uv Python venv (VENV_BUILD, else ./.venv) and
 #                        install the build + test dependencies; runs first.
@@ -31,8 +34,9 @@
 #   --clean              Remove the build directories of the selected steps
 #                        (for this board) before building; never touches the venv
 #   --evm-host <host>    EVM SSH target (bare hostname or IP, no user@). When
-#                        set, --firmware deploys the firmware + ARM client and
-#                        --aarch64 copies the wheel to the EVM.
+#                        set, --firmware deploys the firmware + ARM client
+#                        (except on beagley-ai, whose .deb installs them) and
+#                        --aarch64 copies the wheel or .deb to the EVM.
 #   --help               Show this help and exit
 #
 # When no step flag is given, behaviour falls back to the BUILD_* env vars
@@ -69,7 +73,8 @@
 #   C7X_MMA_TIDL_PATH  c7x-mma-tidl root     (/opt/ti/<board>/c7x-mma-tidl)
 #   IVISION_PATH       ivision headers       (/opt/ti/<board>/ivision)
 #   ARM64_GCC_PATH     aarch64 cross-toolchain root; its bin/ is prepended to
-#                      PATH.
+#                      PATH. Set it empty to use a toolchain already on PATH
+#                      (then set CROSS_COMPILE to its prefix too).
 #                      (/opt/ti/arm/gcc-aarch64-none-elf/arm-gnu-toolchain-13.2.Rel1-x86_64-aarch64-none-elf)
 #   CROSS_COMPILE      Cross-compiler prefix (aarch64-none-linux-gnu-)
 #   VENV_BUILD         Python venv (with `build` installed) for the wheel steps
@@ -80,10 +85,11 @@
 #   TI_TVM_VERSION     Wheel version before the +<board> label (default: 0.27.0);
 #                      e.g. TI_TVM_VERSION=1.2.0 gives ti_tvm-1.2.0+<board>
 #
-# Note: PSDK_INSTALL_PATH is the root the firmware build derives MCU_PLUS_SDK_PATH
-# (<psdk>/mcu_plus_sdk), MMALIB_PATH, IVISION_PATH (<psdk>/ivision) and
-# C7X_MMA_TIDL_PATH (<psdk>/c7x-mma-tidl) from when they are not set. Each of
-# those can be overridden independently.
+# Note: this script sets MCU_PLUS_SDK_PATH (<psdk>/mcu_plus_sdk), MMALIB_PATH
+# (<psdk>/mmalib_11_02_00_06) and C7X_MMA_TIDL_PATH from the defaults below
+# when they are not exported, for every board; export them to use other
+# versions. The firmware build derives IVISION_PATH (<psdk>/ivision) from
+# PSDK_INSTALL_PATH.
 #
 # Example (AM62D):
 #   export PSDK_INSTALL_PATH=$HOME/ti/am62d
@@ -297,10 +303,16 @@ if [[ "$BUILD_FIRMWARE" -eq 1 && "$BUILD_DSP_RUNTIME" -eq 0 ]]; then
     BUILD_DSP_RUNTIME=1
 fi
 
+# The board runtime package: beagley-ai runs Ubuntu and ships it as a .deb,
+# installed to the standard /usr paths; the other boards use the arm64 wheel.
+# Same rule as src/runtime/ti_dsp/build_all.sh.
+BOARD_PKG=wheel
+[[ "$BOARD" == "beagley-ai" ]] && BOARD_PKG=deb
+
 # TVM core (and the vendored patches it needs) is built only when a wheel is
-# requested, since both wheels package libtvm.so.
+# requested, since the wheels package libtvm.so. The .deb does not.
 BUILD_TVM_CORE=0
-if [[ "$BUILD_X86_TVM" -eq 1 || "$BUILD_AARCH64_TVM" -eq 1 ]]; then
+if [[ "$BUILD_X86_TVM" -eq 1 || ( "$BUILD_AARCH64_TVM" -eq 1 && "$BOARD_PKG" == "wheel" ) ]]; then
     BUILD_TVM_CORE=1
 fi
 
@@ -376,7 +388,8 @@ check_paths() {
     if [[ "$TIDL" == "ON" && ( $BUILD_FIRMWARE -eq 1 || $BUILD_X86_TVM -eq 1 ) ]]; then
         vars+=(C7X_MMA_TIDL_PATH)
     fi
-    if [[ $BUILD_FIRMWARE -eq 1 || $BUILD_AARCH64_TVM -eq 1 ]]; then
+    # Empty ARM64_GCC_PATH: use the cross-compiler already on PATH.
+    if [[ -n "$ARM64_GCC_PATH" && ( $BUILD_FIRMWARE -eq 1 || $BUILD_AARCH64_TVM -eq 1 ) ]]; then
         vars+=(ARM64_GCC_PATH)
     fi
 
@@ -395,7 +408,12 @@ check_paths() {
             die "${CROSS_COMPILE}g++ not found on PATH (set ARM64_GCC_PATH or CROSS_COMPILE)"
     fi
 
-    if [[ $BUILD_X86_TVM -eq 1 || $BUILD_AARCH64_TVM -eq 1 ]]; then
+    if [[ $BUILD_AARCH64_TVM -eq 1 && "$BOARD_PKG" == "deb" ]]; then
+        command -v dpkg-deb >/dev/null 2>&1 || \
+            die "dpkg-deb not found on PATH -- the beagley-ai board package is a .deb (apt-get install dpkg)"
+    fi
+
+    if [[ $BUILD_X86_TVM -eq 1 || ( $BUILD_AARCH64_TVM -eq 1 && "$BOARD_PKG" == "wheel" ) ]]; then
         if [[ -n "${VENV_BUILD:-}" ]]; then
             [[ -f "$VENV_BUILD/bin/activate" ]] || die "VENV_BUILD has no bin/activate: $VENV_BUILD"
             export VIRTUAL_ENV="$VENV_BUILD"
@@ -485,6 +503,15 @@ build_firmware() {
         return 0
     fi
 
+    # The .deb installs the firmware, CLI and library under /usr. Copying them
+    # to /usr/local as well would leave a second set that dpkg doesn't manage
+    # and that comes first on PATH and in the loader's search.
+    if [[ "$BOARD_PKG" == "deb" ]]; then
+        log "beagley-ai: the firmware and ARM client are deployed with the board .deb, not"
+        log "copied -- build and copy it with --aarch64 --evm-host ${EVM_HOST}."
+        return 0
+    fi
+
     log "Deploying DSP firmware to ${EVM_HOST} ..."
     log "  \$ ./deploy-c7x.sh --board ${BOARD} --host ${EVM_HOST} ${FW_OUT} (in ${FW_DIR})"
     ( cd "${FW_DIR}" && ./deploy-c7x.sh --board "$BOARD" --host "$EVM_HOST" "${FW_OUT}" ) || \
@@ -521,6 +548,33 @@ build_x86_wheel() {
 }
 
 # ------------------------------------------------------------------------------
+# beagley-ai's board runtime: firmware, ARM client, runtime library, header and
+# Python API in one .deb, built from the firmware step's output.
+build_board_deb() {
+    log "=== Building the board runtime .deb (beagley-ai, on-device inference) ==="
+    cd "$TVM_HOME"
+    log "  \$ bash packaging/ti_dsp/build_wheel.sh --target deb --board ${BOARD} ${DDR_ARGS[*]} ${WHEEL_TIDL_ARGS[*]}"
+    bash packaging/ti_dsp/build_wheel.sh --target deb \
+        --board "$BOARD" "${DDR_ARGS[@]}" "${WHEEL_TIDL_ARGS[@]}"
+    local deb
+    deb=$(ls -t "${TVM_HOME}"/packaging/ti_dsp/staging-deb/dist/*.deb 2>/dev/null | head -1)
+    [[ -n "$deb" ]] || die ".deb not found in ${TVM_HOME}/packaging/ti_dsp/staging-deb/dist"
+    log ".deb: ${deb}"
+
+    if [[ -n "$EVM_HOST" ]]; then
+        log "Copying .deb to ${EVM_HOST} ..."
+        log "  \$ scp ${SSH_OPTS[*]} ${deb} root@${EVM_HOST}:/tmp/"
+        scp "${SSH_OPTS[@]}" "$deb" "root@${EVM_HOST}:/tmp/" || \
+            die ".deb copy to ${EVM_HOST} failed."
+        log "On the EVM run:  apt-get install -y /tmp/$(basename "$deb") && reboot"
+    else
+        log "EVM_HOST not set -- copy the .deb manually and install it with apt:"
+        log "  scp ${deb} root@<evm>:/tmp/"
+        log "  ssh root@<evm> 'apt-get install -y /tmp/$(basename "$deb") && reboot'"
+    fi
+}
+
+# ------------------------------------------------------------------------------
 build_aarch64_wheel() {
     log "=== Building TVM arm64 wheel (on-device inference) ==="
     cd "$TVM_HOME"
@@ -550,7 +604,7 @@ build_aarch64_wheel() {
 check_paths
 
 log "board=$BOARD tidl=$TIDL ddr=${DDR:-default} evm=${EVM_HOST:-<none>}"
-log "steps: dsp-runtime=$BUILD_DSP_RUNTIME firmware=$BUILD_FIRMWARE x86=$BUILD_X86_TVM aarch64=$BUILD_AARCH64_TVM"
+log "steps: dsp-runtime=$BUILD_DSP_RUNTIME firmware=$BUILD_FIRMWARE x86=$BUILD_X86_TVM aarch64=$BUILD_AARCH64_TVM (board package: $BOARD_PKG)"
 log "TI_CGT_C7000_PATH=$TI_CGT_C7000_PATH"
 log "TI_SYSCONFIG_ROOT=$TI_SYSCONFIG_ROOT"
 log "PSDK_INSTALL_PATH=$PSDK_INSTALL_PATH"
@@ -570,6 +624,8 @@ if [[ $BUILD_TVM_CORE -eq 1 ]]; then
     build_tvm_core
 fi
 [[ $BUILD_X86_TVM     -eq 1 ]] && build_x86_wheel
-[[ $BUILD_AARCH64_TVM -eq 1 ]] && build_aarch64_wheel
+if [[ $BUILD_AARCH64_TVM -eq 1 ]]; then
+    if [[ "$BOARD_PKG" == "deb" ]]; then build_board_deb; else build_aarch64_wheel; fi
+fi
 
 log "=== All requested builds complete ==="
