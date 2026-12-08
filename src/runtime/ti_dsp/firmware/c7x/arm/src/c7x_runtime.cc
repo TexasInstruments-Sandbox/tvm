@@ -114,7 +114,6 @@ static c7x_tensor_desc_t dl_to_c7x_desc(const DLTensor* t)
 static OutputTensor c7x_desc_to_output(const c7x_tensor_desc_t& d)
 {
     OutputTensor out;
-    memset(&out, 0, sizeof(out));
     out.data_size = d.data_size;
 
     out.dl.data        = d.data;  /* pointer into mmap'd result DDR */

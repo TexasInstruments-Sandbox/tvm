@@ -27,7 +27,8 @@
  *   1. LOAD/CLOSE    — Module::Load() opens IPC + DYN_LOADs the ELF; two
  *                      Close() calls verify idempotency.
  *   2. INFERENCE     — Run() returns a well-formed output (ndim > 0,
- *                      data_size > 0); shape and dtype are printed.
+ *                      data_size > 0, dl.shape pointing at its own
+ *                      shape storage); shape and dtype are printed.
  *   3. REFERENCE     — max|out - ref| < atol (float32 element-wise).
  *   4. CREATE_INPUT  — CreateInput() allocates inside StagingBuffer(); the
  *                      result from the pre-staged path matches standard Run().
@@ -275,12 +276,16 @@ int main(int argc, char **argv)
             TEST_FAIL("inference_shape", "ndim=%d (expected > 0)", out0.dl.ndim);
         } else if (out0.data_size == 0) {
             TEST_FAIL("inference_size", "data_size=0");
+        } else if (out0.dl.shape != out0._shape) {
+            /* Run() returns a copy, and dl.shape must point at the copy's own
+             * shape storage, not at the one Run() built on its stack. */
+            TEST_FAIL("inference_dl_shape", "dl.shape does not point at this OutputTensor's _shape");
         } else {
             printf("  Output: ndim=%d  data_size=%zu  dtype=%d.%d\n",
                    out0.dl.ndim, out0.data_size,
                    out0.dl.dtype.code, out0.dl.dtype.bits);
             for (int i = 0; i < out0.dl.ndim; i++)
-                printf("    shape[%d]=%lld\n", i, (long long)out0._shape[i]);
+                printf("    shape[%d]=%lld\n", i, (long long)out0.dl.shape[i]);
             TEST_PASS("inference");
         }
     } catch (const std::exception &e) {

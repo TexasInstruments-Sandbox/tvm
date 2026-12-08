@@ -20,33 +20,37 @@ Provides a VirtualMachine-compatible interface that routes inference to the
 C7x DSP via the c7x_compute IPC service using ctypes bindings to
 libc7x_arm_runtime.so.
 
-Usage (identical to relax.VirtualMachine on CPU):
+Usage (the same call syntax as relax.VirtualMachine on CPU):
 
     from tvm.contrib.c7x import C7xVirtualMachine
-    import tvm, numpy as np
+    import numpy as np
 
-    # Standard (copy-based inputs, zero-copy outputs):
+    # Standard (copy-based inputs, owned numpy outputs):
     vm = C7xVirtualMachine("/models/resnet18.out")
-    out = vm["main"](tvm.nd.array(data))   # same syntax as CPU
+    out = vm["main"](data)       # data: numpy array; out: numpy array
 
     # Zero-copy inputs — pre-stage in shared DDR:
     inp = vm.create_input((1, 3, 224, 224), "float32")
-    inp.copyfrom(data)           # write directly to staging buffer
+    inp[:] = data                # write directly to staging buffer
     out = vm["main"](inp)        # no staging memcpy
 
-    # Zero-copy outputs — skip the output copy to tvm.nd:
+    # Zero-copy outputs — skip the output copy:
     out_np = vm.run_nocopy(data) # returns numpy view of result DDR
 
     # Context manager:
     with C7xVirtualMachine("/models/resnet18.out") as vm:
         for batch in data:
-            result = vm["main"](tvm.nd.array(batch))
+            result = vm["main"](batch)
+
+Inputs are numpy arrays, or anything with a ``.numpy()`` method (such as a TVM
+tensor). Outputs are numpy arrays: the board runtime has no TVM runtime to
+build TVM tensors with.
 
 Zero-copy analysis
 ------------------
 - Outputs: c7x_client_infer() already returns pointers into the mmap'd result
-  DDR buffer.  vm["main"]() copies them to tvm.nd.array for safety (valid
-  across multiple inferences).  run_nocopy() returns numpy views directly
+  DDR buffer.  vm["main"]() copies them to new numpy arrays (valid across
+  multiple inferences).  run_nocopy() returns numpy views directly
   (zero-copy; valid until the next run_nocopy() call).
 - Inputs: standard path copies user buffer to staging DDR (one memcpy).
   create_input() pre-allocates a tensor IN the staging buffer so the memcpy
@@ -274,26 +278,29 @@ def _build_input_desc(arr: np.ndarray) -> Tuple[_C7xTensorDesc, int]:
 
 
 class C7xVirtualMachine:
-    """Relax VirtualMachine-compatible interface for C7x DSP execution.
+    """Relax VirtualMachine-style interface for C7x DSP execution.
 
-    Provides an API identical to ``relax.VirtualMachine`` for CPU:
+    Uses the same call syntax as ``relax.VirtualMachine`` on CPU:
 
     .. code-block:: python
 
         # CPU:
         vm = relax.VirtualMachine(ex, tvm.cpu())
-        out = vm["main"](tvm.nd.array(data))
+        out = vm["main"](data).numpy()
 
         # C7x (this class):
         vm = C7xVirtualMachine(result.module_path)
-        out = vm["main"](tvm.nd.array(data))   # identical
+        out = vm["main"](data)          # already a numpy array
+
+    Outputs are owned numpy arrays, not TVM tensors: the board runtime ships
+    without the TVM runtime.
 
     Zero-copy modes:
 
     - **Outputs** (``run_nocopy``): returns numpy views backed by result DDR;
       valid until the next ``run_nocopy`` call.
-    - **Inputs** (``create_input``): pre-allocates a tvm.nd.NDArray in
-      staging DDR; passing it to ``vm["main"]()`` skips the staging memcpy.
+    - **Inputs** (``create_input``): pre-allocates a numpy array in staging
+      DDR; passing it to ``vm["main"]()`` skips the staging memcpy.
     """
 
     def __init__(
@@ -336,8 +343,10 @@ class C7xVirtualMachine:
         """Return a callable for the named function.
 
         All function names route to the single ``cg_main_dsp`` entry point.
-        The returned callable accepts tvm.nd.array or numpy inputs and returns
-        a single tvm.nd.array or a list of them (matching VirtualMachine).
+        The returned callable takes numpy arrays (or anything with a
+        ``.numpy()`` method) and returns one numpy array, or a list of them
+        for a model with several outputs. The outputs are copies, valid
+        across later calls.
         """
         def call(*inputs):
             self._ensure_loaded()
@@ -352,7 +361,7 @@ class C7xVirtualMachine:
         """Stage inputs, call c7x_client_infer, return num_outputs.
 
         Fills self._out_descs[0..num_outputs-1].  Callers wrap the outputs
-        in the format they need (tvm.nd.array or numpy view).
+        in the format they need (an owned copy or a numpy view).
         """
         in_descs, _np_refs = self._build_input_descs(inputs)
         num_inputs = len(in_descs)
@@ -378,14 +387,15 @@ class C7xVirtualMachine:
             )
         return int(self._num_outputs.value)
 
-    def _run(self, inputs):  # -> tvm.nd.NDArray or list
-        """Run inference, return tvm.nd.array outputs (copy from result DDR)."""
-        num_outputs = self._infer_raw(inputs)
+    def _run(self, inputs) -> Union[np.ndarray, List[np.ndarray]]:
+        """Run inference, return owned numpy copies of the outputs.
 
-        import tvm as _tvm  # local import to avoid top-level coupling
-        _nd_array = _tvm.nd.array  # type: ignore[attr-defined]
-        results = [_nd_array(self._desc_to_ndarray(self._out_descs[i]))
-                   for i in range(num_outputs)]
+        The board runtime has no TVM runtime (its ``tvm`` package holds only
+        ``tvm.contrib.c7x``), so the outputs are numpy arrays rather than TVM
+        tensors.
+        """
+        num_outputs = self._infer_raw(inputs)
+        results = [self._desc_to_ndarray(self._out_descs[i]) for i in range(num_outputs)]
         return results[0] if len(results) == 1 else results
 
     def run_nocopy(
@@ -416,10 +426,9 @@ class C7xVirtualMachine:
     def create_input(self, shape: tuple, dtype: str):
         """Pre-allocate an input tensor in the DSP staging buffer.
 
-        Returns a ``tvm.nd.NDArray`` backed by shared DDR.  Filling it
-        (e.g., via ``inp.copyfrom(data)`` or ``inp.numpy()[:] = data``)
-        writes directly to staging DDR.  Passing this tensor to
-        ``vm["main"](inp)`` skips the staging memcpy in the C layer.
+        Returns a numpy array backed by shared DDR.  Filling it in place
+        (``inp[:] = data``) writes directly to staging DDR.  Passing this
+        array to ``vm["main"](inp)`` skips the staging memcpy in the C layer.
 
         The tensor is valid until ``close()`` is called.
         """
@@ -458,16 +467,7 @@ class C7xVirtualMachine:
         self._staging_alloc_offset += nbytes
         self._staging_alloc_offset = (self._staging_alloc_offset + 63) & ~63
 
-        # Wrap as tvm.nd tensor when TVM is available (dev-PC / on-board with TVM).
-        # Fall back to the raw numpy array when TVM is not installed (AM67A without
-        # TVM Python) — the array is already backed by staging DDR, so it works
-        # directly with run_nocopy() and the C layer's pre-staged detection.
-        try:
-            import tvm as _tvm  # noqa: PLC0415  # lazy — absent on board without TVM
-            _nd_from_dlpack = _tvm.nd.from_dlpack  # type: ignore[attr-defined]
-            return _nd_from_dlpack(arr.__dlpack__())
-        except (ImportError, AttributeError):
-            return arr
+        return arr
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -634,7 +634,9 @@ class C7xVirtualMachine:
     def _build_input_descs(
         self, inputs
     ) -> Tuple[List[_C7xTensorDesc], List[np.ndarray]]:
-        """Convert inputs (tvm.nd or numpy) to _C7xTensorDesc list.
+        """Convert inputs to a _C7xTensorDesc list.
+
+        Inputs are numpy arrays, or objects with a ``.numpy()`` method.
 
         Pre-staged inputs (data pointer within input_buf's range) are detected
         and passed through without copying in the C layer.
@@ -643,7 +645,7 @@ class C7xVirtualMachine:
         np_refs: List[np.ndarray] = []  # keep arrays alive during infer call
         for inp in inputs:
             if hasattr(inp, "numpy"):
-                # tvm.nd.NDArray — O(1) check against the staging-backed slot
+                # A TVM tensor — O(1) check against the staging-backed slot
                 # dict.  If the NDArray was created via create_input(), its
                 # data pointer is a key in self._input_slots; pass that numpy
                 # array directly so the C layer skips the staging memcpy.

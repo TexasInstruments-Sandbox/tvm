@@ -13,7 +13,9 @@ Test layers
    - API contract: bad module path raises FileNotFoundError
 
 2. **Integration tests** (require libc7x_arm_runtime.so and AM67A DSP):
-   - Standard path: vm["main"](numpy_array) matches CPU reference
+   - Standard path: vm["main"](numpy_array) matches CPU reference and
+     returns an owned numpy array (the documented default; run on the board
+     through --board-target, since the board has no TVM runtime)
    - Zero-copy output: run_nocopy() returns correct numpy views
    - Zero-copy input: create_input() → vm["main"](pre_staged) correct results
    - Context manager: __enter__/__exit__ lifecycle works
@@ -203,8 +205,8 @@ def _run_c7x_vm_on_board(
 
     SCPs lib0.out, input.bin, ref.bin, and c7x_runtime.py (which requires only
     ctypes + numpy — no TVM) to /tmp on the board.  The remote script imports
-    c7x_runtime.py directly and uses run_nocopy() throughout to avoid the lazy
-    TVM import inside _run().
+    c7x_runtime.py directly, with no TVM, as on a board with only the board
+    runtime installed.
 
     Returns a JSON dict of {assertion_name: bool}.  Raises AssertionError if
     the SSH command fails or if no JSON output is produced.
@@ -219,7 +221,7 @@ def _run_c7x_vm_on_board(
     remote_ref   = f"{remote_dir}/ref.bin"
     remote_pymod = f"{remote_dir}/c7x_runtime.py"
 
-    # c7x_runtime.py only needs ctypes + numpy at module level (TVM is lazy)
+    # c7x_runtime.py needs only ctypes + numpy, no TVM
     c7x_runtime_py = Path(__file__).parent.parent.parent.parent / \
         "python" / "tvm" / "contrib" / "c7x" / "c7x_runtime.py"
 
@@ -256,19 +258,24 @@ inp  = np.frombuffer(open('{remote_inp}','rb').read(), dtype='float32').reshape(
 ref  = np.frombuffer(open('{remote_ref}','rb').read(), dtype='float32').reshape(1,8)
 r = {{}}
 
-# run_nocopy returns plain numpy — no TVM import triggered on the board
+# The documented standard path: vm["main"] returns owned numpy copies.
 try:
     vm = C7xVirtualMachine(lib0, so_path=so_path)
-    out = vm.run_nocopy(inp)
+    out = vm['main'](inp)
     r['standard_inference'] = float(np.max(np.abs(out - ref))) < 1e-3
+    r['output_numpy']  = isinstance(out, np.ndarray)
     r['output_shape']  = list(out.shape) == [1, 8]
     r['output_dtype']  = str(out.dtype) == 'float32'
     r['last_cycles']   = vm.last_cycles > 0
     r['is_loaded']     = vm.is_loaded
+    # Owned copy: a second inference with other data leaves it unchanged.
+    kept = out.copy()
+    vm['main'](np.zeros_like(inp))
+    r['output_owned']  = np.array_equal(out, kept)
     vm.close()
     r['close_works']   = not vm.is_loaded
 except Exception as e:
-    r['inference_error'] = str(e)
+    r['inference_error'] = type(e).__name__ + ': ' + str(e)
 
 try:
     vm2 = C7xVirtualMachine(lib0, so_path=so_path)
@@ -284,8 +291,8 @@ try:
     pre = vm3.create_input((1,64), 'float32')
     r['create_shape']  = list(pre.shape) == [1, 64]
     r['create_dtype']  = str(pre.dtype) == 'float32'
-    _buf = pre.numpy() if hasattr(pre, 'numpy') else pre; _buf[:] = inp
-    out_pre = vm3.run_nocopy(pre)
+    pre[:] = inp
+    out_pre = vm3['main'](pre)
     r['create_correct'] = float(np.max(np.abs(out_pre - ref))) < 1e-3
     r['staging_offset_ok'] = vm3._staging_alloc_offset < 256*1024*1024
     vm3.close()
@@ -295,7 +302,7 @@ except Exception as e:
 
 try:
     vm4 = C7xVirtualMachine(lib0, so_path=so_path)
-    results = [vm4.run_nocopy(inp).copy() for _ in range(3)]
+    results = [vm4['main'](inp) for _ in range(3)]
     vm4.close()
     r['repeated_consistent'] = (
         np.array_equal(results[0], results[1]) and
@@ -567,7 +574,7 @@ class TestC7xVMInference:
         vm = C7xVirtualMachine(mlp_lib0)
         out = vm["main"](mlp_input)
         vm.close()
-        np.testing.assert_allclose(out.numpy(), mlp_cpu_ref, rtol=1e-3, atol=1e-3,
+        np.testing.assert_allclose(out, mlp_cpu_ref, rtol=1e-3, atol=1e-3,
                                    err_msg="DSP output diverges from CPU reference")
 
     @pytest.mark.core
@@ -638,7 +645,7 @@ class TestC7xVMInference:
             assert r.get("repeated_consistent"), f"Remote assertion failed: {r}"
             return
         with C7xVirtualMachine(mlp_lib0) as vm:
-            results = [vm["main"](mlp_input).numpy() for _ in range(3)]
+            results = [vm["main"](mlp_input) for _ in range(3)]
         for i, res in enumerate(results):
             np.testing.assert_allclose(
                 res, mlp_cpu_ref, rtol=1e-3, atol=1e-3,
@@ -667,7 +674,7 @@ class TestC7xVMInference:
         out = vm["main"](mlp_input)
         vm.close()
         np.testing.assert_allclose(
-            out.numpy(), mlp_cpu_ref, rtol=1e-3, atol=1e-3,
+            out, mlp_cpu_ref, rtol=1e-3, atol=1e-3,
             err_msg="as_vm() inference diverges from CPU reference"
         )
 
@@ -680,24 +687,31 @@ class TestC7xVMInference:
             return
         with C7xVirtualMachine(mlp_lib0) as vm:
             out = vm["main"](mlp_input)
-        np.testing.assert_allclose(out.numpy(), mlp_cpu_ref, rtol=1e-3, atol=1e-3)
+        np.testing.assert_allclose(out, mlp_cpu_ref, rtol=1e-3, atol=1e-3)
 
     @pytest.mark.core
-    def test_output_is_tvm_ndarray(self, mlp_lib0, mlp_input, mlp_cpu_ref, board_target):
-        """vm["main"] must return a tensor with correct shape/dtype."""
+    def test_output_is_owned_numpy(self, mlp_lib0, mlp_input, mlp_cpu_ref, board_target):
+        """vm["main"] returns an owned numpy array with the right shape and dtype.
+
+        The board runtime has no TVM runtime, so the output can't be a TVM
+        tensor. It must be a copy: a later inference leaves it unchanged,
+        unlike run_nocopy()'s views.
+        """
         if board_target:
             r = _remote_results(self, board_target, mlp_lib0, mlp_input, mlp_cpu_ref)
+            assert r.get("output_numpy"), f"Not a numpy array: {r}"
             assert r.get("output_shape"), f"Shape check failed: {r}"
             assert r.get("output_dtype"), f"Dtype check failed: {r}"
+            assert r.get("output_owned"), f"Output changed after a later inference: {r}"
             return
         with C7xVirtualMachine(mlp_lib0) as vm:
             out = vm["main"](mlp_input)
-        # C7xVirtualMachine wraps outputs in tvm.runtime.Tensor (TVM 0.23)
-        assert hasattr(out, "numpy") and hasattr(out, "shape"), (
-            f"Expected a TVM tensor with .numpy() and .shape, got {type(out)}"
-        )
+            kept = out.copy()
+            vm["main"](np.zeros_like(mlp_input))
+        assert isinstance(out, np.ndarray), f"Expected numpy, got {type(out)}"
         assert tuple(out.shape) == (1, 8)
         assert str(out.dtype) == "float32"
+        np.testing.assert_array_equal(out, kept, err_msg="vm['main'] output is not an owned copy")
 
 
 @requires_firmware
@@ -728,7 +742,7 @@ class TestRunNocopy:
             assert r.get("nocopy_correct"), f"Remote assertion failed: {r}"
             return
         with C7xVirtualMachine(mlp_lib0) as vm:
-            out_copy = vm["main"](mlp_input).numpy()
+            out_copy = vm["main"](mlp_input)
             out_view = vm.run_nocopy(mlp_input)
         np.testing.assert_array_equal(
             out_copy, out_view,
@@ -776,10 +790,10 @@ class TestCreateInput:
             return
         with C7xVirtualMachine(mlp_lib0) as vm:
             inp = vm.create_input((1, 64), "float32")
-            inp.copyfrom(mlp_input)
+            inp[:] = mlp_input
             out = vm["main"](inp)
         np.testing.assert_allclose(
-            out.numpy(), mlp_cpu_ref, rtol=1e-3, atol=1e-3,
+            out, mlp_cpu_ref, rtol=1e-3, atol=1e-3,
             err_msg="create_input() inference diverges from CPU reference"
         )
 
@@ -791,10 +805,10 @@ class TestCreateInput:
             assert r.get("create_correct"), f"Remote assertion failed: {r}"
             return
         with C7xVirtualMachine(mlp_lib0) as vm:
-            out_standard = vm["main"](mlp_input).numpy()
+            out_standard = vm["main"](mlp_input)
             inp = vm.create_input((1, 64), "float32")
-            inp.copyfrom(mlp_input)
-            out_prestaged = vm["main"](inp).numpy()
+            inp[:] = mlp_input
+            out_prestaged = vm["main"](inp)
         np.testing.assert_array_equal(
             out_standard, out_prestaged,
             err_msg="create_input() and standard path give different results"
@@ -989,7 +1003,7 @@ class TestCapacityOverrun:
         vm.reserve_io(real_input_bytes, _MLP_REAL_OUTPUT_BYTES)
         out = vm["main"](inp)
         vm.close()
-        assert out.numpy().shape == (1, 8)
+        assert out.shape == (1, 8)
 
     @pytest.mark.core
     def test_output_over_capacity_fails_and_recovers(self, mlp_lib0_no_io_meta,
@@ -1016,7 +1030,7 @@ class TestCapacityOverrun:
         vm.reserve_io(real_input_bytes, _MLP_REAL_OUTPUT_BYTES)
         out = vm["main"](inp)
         vm.close()
-        assert out.numpy().shape == (1, 8)
+        assert out.shape == (1, 8)
 
     @pytest.mark.core
     def test_reserve_io_rejected_after_first_use(self, mlp_lib0_no_io_meta, board_target):

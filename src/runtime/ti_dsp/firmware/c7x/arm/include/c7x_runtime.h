@@ -51,12 +51,28 @@ static const int kMaxInputs  = 128;
  * Valid until the next Module::Run() call or Module::Close().
  *
  * If you need to retain the data beyond the next inference, copy it:
- *   memcpy(my_buf, out.dl.data, out.dl.data_size);
+ *   memcpy(my_buf, out.dl.data, out.data_size);
  */
 struct OutputTensor {
     DLTensor dl;          /* Standard DLTensor; data points into output_buf */
     int64_t  _shape[6];   /* Shape storage (dl.shape → this array) */
     size_t   data_size;   /* Byte size of the output (convenience) */
+
+    OutputTensor() : dl(), _shape(), data_size(0) { dl.shape = _shape; }
+    /* dl.shape points at this object's own _shape, so a copy has to point at
+     * its copy of it: a plain member-wise copy would leave dl.shape pointing
+     * into the object copied from, which Run() returns from its stack. */
+    OutputTensor(const OutputTensor& o) : dl(o.dl), data_size(o.data_size) {
+        for (int i = 0; i < 6; i++) _shape[i] = o._shape[i];
+        dl.shape = _shape;
+    }
+    OutputTensor& operator=(const OutputTensor& o) {
+        dl = o.dl;
+        for (int i = 0; i < 6; i++) _shape[i] = o._shape[i];
+        dl.shape = _shape;
+        data_size = o.data_size;
+        return *this;
+    }
 };
 
 /*
