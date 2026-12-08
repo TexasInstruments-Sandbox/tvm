@@ -1,8 +1,11 @@
-# Compile API Reference: `compile_model`
+# Compiling with `compile_model`
 
-Dev-host API that turns an ONNX or Relax model into a C7x artifact: a
-relocatable `lib0.out.c7x_dload` for the board, a `cg_dsp.c7x_host`
-host-emulation executable, or both.
+`tvm.contrib.c7x.compile_model` turns an ONNX model, or a Relax `IRModule`,
+into a C7x artifact in one call: a relocatable `lib0.out.c7x_dload` for the
+board, a `cg_dsp.c7x_host` host-emulation executable, or both. It builds the
+target string for the board, optionally offloads subgraphs to TIDL, and runs
+the native build. For the lower-level route it wraps, and for which one to use,
+see [Compiling a Model](compilation.md).
 
 **Runs on the dev host, not the board.** It needs an x86 host with the TI C7000
 compiler and `cmake`. To run the result on the board, see the [Inference API
@@ -19,6 +22,8 @@ Started](getting-started.md#compile_model).
 - The `ti_tvm` (x86) wheel, or a source tree with `PYTHONPATH` set (see
   [Getting Started](getting-started.md)). Both devices build from the
   installed wheel.
+- `onnx`, for `model_path`. It is not a dependency of the wheel; install it
+  with `pip install onnx`.
 
 ---
 
@@ -43,10 +48,8 @@ argument is keyword-only. `platform`, `compile_for_device`, `compile_options`,
 `artifacts_dir` and a model source are required, as in neo-tvm: either
 `model_path` with `input_shape_dict`, or `mod` with `params`.
 `calibration_input_list` is required only when `compile_options["tidl"]` is true.
-You never write a `c_static_lib` target string:
-`compile_model` builds it for the board (a smaller L2 on `am62d`). `-mmalib=1`
-and `-tidl-kernels=0` are added only when the matching options are off/on in
-`compile_options`, as described below.
+You never write a `c_static_lib` target string: `compile_model` builds it for
+the board, as described in [Target string](#target-string).
 
 ## Signature
 
@@ -78,7 +81,7 @@ compile_model(
 | `input_shape_dict` | `{input_name: shape}` with a static shape for every runtime input of the ONNX model. Required with `model_path`, ignored with `mod`. See [Input shapes](#input-shapes). |
 | `mod` | A Relax `IRModule` instead of an ONNX file. See [Relax modules](#relax-modules). |
 | `params` | `{name: array}` weights to bind into `mod`. Only with `mod`. |
-| `firmware_manifest` | Firmware `manifest.json`, or the build directory holding it. See [Firmware manifest check](compilation.md#firmware-manifest-check). |
+| `firmware_manifest` | Firmware `manifest.json`, or the build directory holding it. See [Firmware manifest check](#firmware-manifest-check). |
 | `keep_generated` | Keep `generated_<target>/` (the generated C sources) after the build. Default `True`. |
 
 ### Devices
@@ -158,6 +161,51 @@ building a module that expects the weight as an extra input at run time.
 `model_path` because an ONNX file carries its own weights. Giving both
 `model_path` and `mod`, or neither, raises `ValueError`.
 
+### PyTorch models
+
+`compile_model` has no PyTorch import of its own, and it does not quantize. To
+compile a PyTorch model with it, import the model to Relax yourself and pass
+the result as `mod`, with its weights as `params`:
+
+```python
+import torch
+from tvm.relax.frontend import detach_params
+from tvm.relax.frontend.torch import from_exported_program
+
+exported = torch.export.export(model.eval(), example_args)
+mod = from_exported_program(exported, keep_params_as_input=True)
+mod, params = detach_params(mod)
+names = [p.name for p in mod["main"].params[mod["main"].attrs["num_input"]:]]
+
+ok = compile_model(..., mod=mod, params=dict(zip(names, params["main"])))
+```
+
+`keep_params_as_input=True` is required: it is what sets `num_input`, the
+number of runtime inputs, and the DSP entry point cannot be built without it.
+
+A model compiled this way stays float32 unless it was quantized before export.
+For MMALIB offload of a quantized model, quantize it with PT2E first (see
+[Quantization](quantization.md)), then export and import the converted model as
+above and pass `mmalib: True`. The examples and test suites do this through the
+[`relax.build` path](compile-relax-build.md) instead.
+
+### Target string
+
+`compile_model` builds the `c_static_lib` target string from the board and
+`compile_options`. With the defaults (`mmalib` and `tidl_kernels` off), it is:
+
+| Board | `evm` (`c7x_dload`) | `pc` (`c7x_host`) |
+|-------|---------------------|-------------------|
+| `j722s` | `c_static_lib -mcpu=c7x -use-cpp-api=1 -tidl-kernels=0` | `c_static_lib -mcpu=c7x -use-cpp-api=1` |
+| `beagley-ai` | `c_static_lib -mcpu=c7x -use-cpp-api=1 -tidl-kernels=0` | `c_static_lib -mcpu=c7x -use-cpp-api=1` |
+| `am62d` | `c_static_lib -mcpu=c7x -use-cpp-api=1 -tidl-kernels=0 -l2-sram-size=245760` | `c_static_lib -mcpu=c7x -use-cpp-api=1 -l2-sram-size=245760` |
+
+`mmalib: True` adds `-mmalib=1`, `tidl_kernels: True` drops `-tidl-kernels=0`,
+`profile_layers: True` adds `-profile-layers`, and TIDL offload adds
+`-tidl-runtime=1`. `am62d` always gets the smaller L2 scratch size. See the
+[Target Attributes Reference](compile-relax-build.md#target-attributes-reference)
+for what each attribute does.
+
 ### Input shapes
 
 For ONNX models, `input_shape_dict` maps each runtime input name to a static
@@ -220,6 +268,36 @@ configured directory never falls back to the packaged copy.
   library is `tidl_model_import_relay.so`, and this flow needs
   `tidl_model_import_relax.so` and the layout above.
 
+## Firmware manifest check
+
+A `c7x_dload` module only runs on firmware that exports every symbol it
+calls, and DLOAD does not reject an unresolved call (the DSP jumps to address
+0). So `compile_model` checks a `c7x_dload` build
+against the firmware's `manifest.json`, written by the firmware build, before
+building anything. It prints a warning if the firmware was built for a
+different board, or if `tidl`, `mmalib` or `tidl_kernels` is requested and the
+firmware was built without it, and still builds with the options as given:
+the manifest it finds may not be the firmware actually on the board (see
+below), so a mismatch is not treated as fatal. Options left unset (`mmalib`, `tidl_kernels`)
+are not taken from the manifest: they default to off, so pass `mmalib` and
+`tidl_kernels` in `compile_options` to match the firmware.
+
+The manifest is looked up in this order:
+
+1. the `firmware_manifest=` argument, else `$TVM_C7X_FIRMWARE_MANIFEST` (a
+   `manifest.json`, or the firmware build directory that contains it);
+2. `tvm/data/ti_dsp/firmware/manifest.json`, bundled in the compile wheel;
+3. in a source tree, `src/runtime/ti_dsp/firmware/c7x/dsp/build*/manifest.json`
+   for the requested board, under `$TVM_HOME` or else the checkout `tvm` was
+   imported from. If several builds match, the newest is used and a warning
+   lists the others; set the argument or the environment variable to choose
+   the one deployed.
+
+If no manifest is found, the check is skipped with a warning. Either way,
+`mmalib` and `tidl_kernels` stay off unless set in `compile_options`.
+`c7x_host` builds link their own runtime and are not checked.
+The warning printed during `compile_model` names the manifest that was used.
+
 ## Return value
 
 `compile_model` returns a `bool`, as neo-tvm's does: `True` if every requested
@@ -262,8 +340,10 @@ does not stop the other, so always check the return value.
 
 ## Related
 
-- [Compilation](compilation.md): target strings, the firmware manifest check
-  and what the build produces
+- [Compiling a Model](compilation.md): choosing between `compile_model` and
+  the lower-level `relax.build` path
+- [Compiling with `relax.build`](compile-relax-build.md): the target
+  attributes, and what the build produces
 - [Getting Started](getting-started.md#compile_model): the walkthrough,
   including TIDL offload
 - [Inference API Reference](inference-api.md): running the resulting artifact

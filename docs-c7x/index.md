@@ -55,7 +55,7 @@ hardware.
 - **User Guide**: [Getting Started](user-guide/getting-started.md),
   [Deploying Firmware](user-guide/deploying-firmware.md),
   [Quantization](user-guide/quantization.md),
-  [Compilation](user-guide/compilation.md),
+  [Compiling a Model](user-guide/compilation.md),
   [Examples](user-guide/examples.md),
   [Inference API Reference](user-guide/inference-api.md)
 - **Contributor Guide**: [Architecture Overview](contributor-guide/architecture-overview.md)

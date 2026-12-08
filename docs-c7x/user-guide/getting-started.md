@@ -132,10 +132,16 @@ contributor guide.
 
 ### `compile_model`
 
+There are two ways to compile, compared in [Compiling a
+Model](compilation.md): `compile_model`, below, for ONNX models and TIDL
+offload, and the lower-level [`relax.build`
+path](compile-relax-build.md) that the PyTorch examples and test suites use.
+
 `tvm.contrib.c7x.compile_model` (in the `ti_tvm` (x86) wheel) is the
 single entry point from a model to a board or host-emulation artifact. It
 loads the ONNX model, optionally runs the TIDL offload, builds the C sources
-and links them:
+and links them (see [Compiling with `compile_model`](compile-model.md) for
+the full reference):
 
 ```python
 from tvm.contrib.c7x import compile_model
@@ -157,7 +163,7 @@ It builds the `c_static_lib` target string for the board for you
 (`-tidl-kernels=0` on beagley-ai, the smaller L2 on am62d, `-mmalib=1` by
 default), so you don't write one. For `c7x_dload` it first checks the request
 against the firmware's `manifest.json` (see
-[Firmware manifest check](compilation.md#firmware-manifest-check)). With both
+[Firmware manifest check](compile-model.md#firmware-manifest-check)). With both
 devices, a failure in one is printed and the other still builds, and
 `compile_model` returns `False`. Pass
 `compile_options={"profile_layers": True}` for per-layer cycle profiling.
@@ -219,9 +225,9 @@ This offload only applies to ops that were quantized to int8/int16 in the
 first place -- see [Quantization](quantization.md) for how models in this
 repo get there (PT2E + `C7xMMAQuantizer`) and how to confirm a given op
 actually reached MMALIB rather than falling through to scalar loop
-codegen. See [Compilation](compilation.md) for the `relax.build` /
-`export_library` / DLOAD-build sequence that turns this target string
-into a runnable module.
+codegen. See [Compiling with `relax.build`](compile-relax-build.md) for
+the `relax.build` / `export_library` / DLOAD-build sequence that turns this
+target string into a runnable module.
 
 ```bash
 # Quick MMALIB kernel unit tests, host emulation
@@ -298,7 +304,7 @@ TIDLOffloadCompiler(config={"tidl_tools_dir": "/path/to/tidl", ...})
 
 It must be the directory that contains `tidl_tools/`, with the same layout as
 `tvm/data/ti_dsp/tidl` (see [the structure in the compile API
-reference](compile-api.md#tidl-tools-directory), and [TIDL tools
+reference](compile-model.md#tidl-tools-directory), and [TIDL tools
 directory](../contributor-guide/backend/tidl-integration.md#tidl-tools-directory)
 for staging it).
 If it is missing or incomplete, compilation fails with an error that names the

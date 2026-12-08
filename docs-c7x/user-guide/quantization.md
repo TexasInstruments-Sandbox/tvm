@@ -52,8 +52,9 @@ only decides *which* ops get annotated and with what quantization scheme, so
 that the resulting graph is one the backend can offload to MMALIB.
 
 `mod` is a regular Relax `IRModule` from here on -- compile it for `c_static_lib
--mcpu=c7x -mmalib=1` the same way as any other model; see
-[Compilation](compilation.md) for that step.
+-mcpu=c7x -mmalib=1` the same way as any other model; see [Compiling with
+`relax.build`](compile-relax-build.md) for that step, or pass it to
+[`compile_model`](compile-model.md#pytorch-models) with `mmalib: True`.
 
 ## Calibration: Use Real Data
 
@@ -223,8 +224,8 @@ commands.
 
 ## See Also
 
-- [Compilation](compilation.md) for the target string, the public
-  `relax.build` API, and the end-to-end build/deploy flow.
+- [Compiling with `relax.build`](compile-relax-build.md) for the target
+  string, the public `relax.build` API, and the end-to-end build/deploy flow.
 - [MMALIB Integration](../contributor-guide/backend/mmalib-integration.md)
   for the compiler pass pipeline, per-op dtype/shape constraints, and full
   performance tables.

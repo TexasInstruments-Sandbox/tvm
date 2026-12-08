@@ -66,7 +66,7 @@ ex = relax.build(mod, target=target)
 
 ### Target Attributes Reference
 
-See [Compilation — Target Attributes Reference](../../user-guide/compilation.md#target-attributes-reference)
+See [Compiling with `relax.build` — Target Attributes Reference](../../user-guide/compile-relax-build.md#target-attributes-reference)
 for the full attribute table (including `tidl-kernels`/`tidl-runtime`,
 not reproduced here).
 

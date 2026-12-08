@@ -64,7 +64,7 @@ modified.
 ### How it calls `compile_model`
 
 `tvm_example.py` is a thin wrapper over `tvm.contrib.c7x.compile.compile_model`
-(see `docs-c7x/user-guide/compile-api.md`). All of its arguments are
+(see `docs-c7x/user-guide/compile-model.md`). All of its arguments are
 keyword-only, and the names follow neo-tvm's `compile_model` where they do the
 same job:
 
@@ -133,7 +133,7 @@ plain float32 `c_static_lib` + `-mmalib=1` path. This requires:
   directory that contains `tidl_tools/` (not `tidl_tools/` itself), next to
   `tidl_model_import_relax.so`, `tidl_model_custom_import.so` and, for the
   `pc` device, a `host/` directory of TIDL and MMALIB x86 libraries. See
-  "TIDL tools directory" in `docs-c7x/user-guide/compile-api.md` for the full
+  "TIDL tools directory" in `docs-c7x/user-guide/compile-model.md` for the full
   file list.
 - A TIDL-linked DSP firmware and wheel (`build.sh --board j722s` without
   `--tidl OFF` — TIDL defaults ON). BeagleY-AI firmware has no TIDL.

@@ -195,7 +195,7 @@ build error.
 ## Target strings
 
 The backend target is `c_static_lib`. Key target attributes (full table in
-`docs-c7x/user-guide/compilation.md`):
+`docs-c7x/user-guide/compile-relax-build.md`):
 
 ```python
 target = tvm.target.Target("c_static_lib -mcpu=c7x -mmalib=1")

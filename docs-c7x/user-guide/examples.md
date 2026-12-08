@@ -9,7 +9,7 @@ classification uses the C++ API (`c7x::Module`). See [Inference API
 Reference](inference-api.md) for the APIs themselves. Both quantize their
 model (PT2E int8) before compiling for MMALIB offload -- see
 [Quantization](quantization.md) for that step and
-[Compilation](compilation.md) for how the compiled model gets built into
+[Compiling with `relax.build`](compile-relax-build.md) for how the compiled model gets built into
 what each script actually deploys.
 
 !!! note "Already run by `validate_all.sh`"

@@ -39,9 +39,10 @@ nav:
     - Setting Up the BeagleY-AI Board: user-guide/beagley-ai-setup.md
     - Deploying Firmware: user-guide/deploying-firmware.md
     - Quantization: user-guide/quantization.md
-    - Compilation: user-guide/compilation.md
+    - Compiling a Model: user-guide/compilation.md
+    - Compiling with compile_model: user-guide/compile-model.md
+    - Compiling with relax.build: user-guide/compile-relax-build.md
     - Examples (YOLO26 & ResNet-18): user-guide/examples.md
-    - Compile API Reference: user-guide/compile-api.md
     - Inference API Reference: user-guide/inference-api.md
   - Contributor Guide:
     - Architecture Overview: contributor-guide/architecture-overview.md

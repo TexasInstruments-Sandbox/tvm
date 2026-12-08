@@ -325,7 +325,7 @@ one of them. `--board` overrides every `board:`. Make `mmalib` and
 `tidl_kernels` in `config.yaml` match the firmware you built. `compile_model`
 already defaults `tidl_kernels` to false for beagley-ai, but `config.yaml` sets
 it to `true` explicitly, so set it to `false` there for a BeagleY-AI build. See the
-[Compile API Reference](compile-api.md#compile_options) for what each key does.
+[Compile API Reference](compile-model.md#compile_options) for what each key does.
 
 | Flag                | Purpose                                                                                                                             |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |

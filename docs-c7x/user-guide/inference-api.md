@@ -11,7 +11,7 @@ covers both.
 board's local rpmsg IPC channel, so your Python/C++ process must run on the
 ARM Linux side of the target board (AM67A / BeagleY-AI) itself — it cannot
 connect to a board remotely over the network. Compile/quantize the model on
-your dev host (see the [Compile API Reference](compile-api.md)), then copy the compiled artifact (`lib0.out`) to the board to
+your dev host (see [Compiling with `compile_model`](compile-model.md)), then copy the compiled artifact (`lib0.out`) to the board to
 run inference.
 
 **Prerequisites:**

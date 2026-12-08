@@ -32,7 +32,7 @@ The skills live in `skills-c7x/relax-c7x/skills/`:
 | `tidl-offload` | TIDL subgraph partitioning, import and bridge generation | [TIDL Integration](backend/tidl-integration.md) |
 | `mmalib-offload` | MMALIB QDQ fusion passes, int16 offload, MMALIB wrappers | [MMALIB Integration](backend/mmalib-integration.md) |
 | `testing` | Writing and running tests: fixtures, markers, profiling, debugging failures | [Testing Overview](testing/overview.md), [DSP Suite](testing/dsp-suite.md) |
-| `model-workflow` | Bringing up a new model: offload strategy, quantization approach, export, first inference | [Quantization](../user-guide/quantization.md), [Compilation](../user-guide/compilation.md) |
+| `model-workflow` | Bringing up a new model: offload strategy, quantization approach, export, first inference | [Quantization](../user-guide/quantization.md), [Compiling a Model](../user-guide/compilation.md) |
 | `relax-passes` | Writing Relax and TIR passes: DFPattern, mutators, `call_extern`, pipeline wiring | [Authoring Passes](backend/authoring-passes.md), [Debugging Passes](backend/debugging-passes.md) |
 | `tvm-027-api` | API changes from TVM 0.23 to 0.27, for porting or reading older code | — |
 
