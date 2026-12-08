@@ -35,6 +35,8 @@ nav:
   - User Guide:
     - Getting Started: user-guide/getting-started.md
     - Building with build_tvm.sh: user-guide/build-script.md
+    - Building and Validating with Docker: user-guide/docker-build.md
+    - Setting Up the BeagleY-AI Board: user-guide/beagley-ai-setup.md
     - Deploying Firmware: user-guide/deploying-firmware.md
     - Quantization: user-guide/quantization.md
     - Compilation: user-guide/compilation.md

@@ -257,7 +257,7 @@ See `../dsp-tests/test_clista_dsp.py` for a complete example.
 - TVM DSP runtime library (`libtvm_dsp_runtime_c66x.a`)
 
 **For C7x Hardware:**
-- TI C7000 Compiler (see [Getting Started](../../user-guide/getting-started.md#dependencies) for the version)
+- TI C7000 Compiler (see [TI tools and SDKs](../../user-guide/build-script.md#12-ti-tools-and-sdks) for the version)
 - J722S evaluation board with XDS110 debug probe
 - Code Composer Studio 12.0+
 - TVM DSP runtime library (`libtvm_dsp_runtime_c7x.a`)

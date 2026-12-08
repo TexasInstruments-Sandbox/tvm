@@ -9,24 +9,55 @@ reference; this guide covers setup and typical workflows.
 
 ## 1. Prerequisites
 
+The [Docker image](docker-build.md) has all of this installed; this section is
+for building on the host. `docker/Dockerfile.ci_c7x` is the source of truth
+for the packages and versions, so check it if this list and a build disagree.
+
 ### 1.1 Host system packages (Ubuntu 22.04 / 24.04, x86_64)
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y build-essential cmake ninja-build pkg-config git curl \
-    python3-dev llvm-15-dev ccache
+    python3-dev llvm-15-dev ccache \
+    g++-aarch64-linux-gnu gcc-aarch64-linux-gnu openssh-client libgl1 libglib2.0-0
 ```
 
 - `llvm-15-dev` is what the TVM core build looks for by default
-  (`/usr/lib/llvm-15/cmake`). With another LLVM, export `LLVM_DIR`. If LLVM is
-  absent, CMake searches on its own.
+  (`/usr/lib/llvm-15/cmake`). With another LLVM (the Docker image uses
+  `llvm-18-dev`), export `LLVM_DIR`. If LLVM is absent, CMake searches on its
+  own.
 - `ccache` is optional; the script uses it automatically when found.
+- `g++-aarch64-linux-gnu` and `gcc-aarch64-linux-gnu` cross-compile the Arm
+  client that runs on the board. To use them instead of TI's Arm toolchain,
+  export `ARM64_GCC_PATH=` (empty) and `CROSS_COMPILE=aarch64-linux-gnu-` (see
+  section 2.1).
+- `openssh-client` deploys to and runs on the board. `libgl1` and
+  `libglib2.0-0` are needed by OpenCV, which the YOLO tests import.
 - `dpkg-deb` (from the `dpkg` package, present on Ubuntu) builds the BeagleY-AI
   board `.deb`.
 - The repo's submodules and `3rdparty/` dependencies must be present:
   `git submodule update --init --recursive`.
 
-### 1.2 Python environment tooling
+### 1.2 TI tools and SDKs
+
+Install these yourself, to a location of your choice, and point the variables
+in section 2.1 at them. The build scripts and CMake files stop with an error
+when `TI_CGT_C7000_PATH` is unset; they don't search for a compiler.
+
+| Dependency | Version | Where to get it |
+|------------|---------|-----------------|
+| TI C7000 code generation tools (`cl7x`) | 6.2.1.LTS | <https://www.ti.com/tool/C7000-CGT> |
+| TI SysConfig | 1.28 (the 11.02 MCU+ SDK needs at least 1.26.2) | pinned in `docker/Dockerfile.ci_c7x` |
+| TI Processor SDK RTOS (J722S) | 11.02.01.03 for BeagleY-AI, 11.00.00.06 for `j722s` | pinned in `docker/Dockerfile.ci_c7x` and `tests/ti-dsp-runtime/Jenkinsfile` |
+| TI FreeRTOS SDK (AM62D) and MMALIB | FreeRTOS SDK 12.00.00.12, MMALIB 11.02.00.06 | pinned in `tests/ti-dsp-runtime/Jenkinsfile` |
+| `c7x-mma-tidl`, built (TIDL import library and algo libs; `--tidl ON` only) | branch `tvm-relax-am62d-12.00.00.00` for TVM 0.27 | see [TIDL Integration](../contributor-guide/backend/tidl-integration.md) |
+
+The model tests also need the torchvision model weights cached under
+`$TORCH_HOME/hub/checkpoints` (default `~/.cache/torch`).
+`tests/ti-dsp-runtime/setup_test_env.sh` stops with the command to populate
+them if they are missing.
+
+### 1.3 Python environment tooling
 
 The wheel steps run `python -m build`, and the TVM Python tests need the pinned
 packages (numpy, torch, transformers, ultralytics, ...), listed in
@@ -335,7 +366,7 @@ there is no wheel to install. Then copy the example and run it with
 | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `MISSING: VAR=path`                     | A toolchain/SDK path is wrong; export the variable.                                       |
 | `Python package 'build' not found`      | Activate an environment with `build`, set `VENV_BUILD`, or run with `--setup-venv`. |
-| `uv not found on PATH`                  | Install uv (section 1.2) and open a new shell.                                            |
+| `uv not found on PATH`                  | Install uv (section 1.3) and open a new shell.                                            |
 | `pyenv-virtualenv plugin not installed` | Install it (`curl https://pyenv.run \| bash`).                                           |
 | numpy pin fails on Python 3.10            | The environment is not Python 3.12; recreate it with the setup flags.                     |
 | `aarch64-none-linux-gnu-g++ not found`  | Set `ARM64_GCC_PATH`, or set it empty and `CROSS_COMPILE` to the prefix of a toolchain on `PATH` (e.g. `aarch64-linux-gnu-`). |
