@@ -1,7 +1,11 @@
 # Examples: YOLO26 & ResNet-18
 
-Standalone scripts for running models on BeagleY-AI. Located at
-`tests/ti-dsp-runtime/examples/`.
+Standalone scripts that quantize, compile and run a model end to end on a
+BeagleY-AI or AM67A board (`--board beagley-ai` or `--board j722s`). Located at
+`tests/ti-dsp-runtime/examples/`. They compile PyTorch models through the
+[`relax.build` path](compile-relax-build.md); for an ONNX model compiled with
+`compile_model`, see `python/tvm/ti_example/tvm_example.py` and [Building with
+`build_tvm.sh`](build-script.md#3-validation).
 
 The two examples illustrate the two offload APIs: YOLO26 detection uses
 the Python API (`tvm.contrib.c7x.C7xVirtualMachine`), and ResNet-18
@@ -13,11 +17,11 @@ model (PT2E int8) before compiling for MMALIB offload -- see
 what each script actually deploys.
 
 !!! note "Already run by `validate_all.sh`"
-    Both examples below run automatically as the last step of
-    [Getting Started](getting-started.md)'s three-command flow --
-    `build_all.sh --wheels` then `validate_all.sh` builds the wheels,
-    deploys firmware, and runs both scripts end to end against real
-    hardware. This page is for running either script by hand.
+    Both examples below run automatically as the last step of the
+    [Docker flow](docker-build.md) -- `build_all.sh --wheels` then
+    `validate_all.sh` builds the packages, deploys firmware, and runs both
+    scripts end to end against a BeagleY-AI board. This page is for running
+    either script by hand.
 
 ## YOLO26 Object Detection
 
@@ -41,24 +45,23 @@ Two files because the work is inherently split across two machines:
 
 ### Prerequisites
 
-- Firmware, `libc7x_arm_runtime.so`, and the `ti_tvm` (x86) wheel this
-  script imports `tvm` from -- see [Getting Started](getting-started.md) for
-  the `build_all.sh --wheels` + `validate_all.sh` flow that builds and
-  deploys both. Same prerequisite `quantized/test_quantized_yolo.py`'s
+- Firmware and `libc7x_arm_runtime.so` on the board, and the `ti_tvm` (x86)
+  wheel this script imports `tvm` from on the dev host -- built and deployed
+  by the [Docker flow](docker-build.md) on BeagleY-AI, or by
+  [`build_tvm.sh`](build-script.md) on AM67A. Same prerequisite `quantized/test_quantized_yolo.py`'s
   `--dsp-mode=c7x_dload` runs already have.
 - `TI_CGT_C7000_PATH` set (compiling for C7x) -- already baked into
   `docker/Dockerfile.ci_c7x`, so this only needs setting explicitly when
   running outside that image.
 - Passwordless SSH as `root` to the board.
-- `numpy` in the board's system Python 3 (`yolo26_board_runner.py` needs it;
-  it is not preinstalled on a stock BeagleY-AI image). Install with
-  `apt-get install python3-numpy` on the board -- if `apt` can't resolve its
-  mirrors, set `http_proxy`/`https_proxy` first.
+- `numpy` in the board's Python 3 (`yolo26_board_runner.py` needs it). On
+  BeagleY-AI the board `.deb` installs it (`python3-numpy`); on AM67A, install
+  it yourself.
 
 ### Running
 
-Recommended, inside the same `ci_c7x` container [Getting
-Started](getting-started.md) builds and deploys with -- this assumes
+Recommended, inside the same `ci_c7x` container the [Docker
+flow](docker-build.md) builds and deploys with -- this assumes
 `build_all.sh --wheels` and at least one `validate_all.sh --board
 beagley-ai` already ran against this checkout, which is what creates
 `.venv-ci-c7x` with the `ti_tvm` (x86) wheel installed:
@@ -149,9 +152,9 @@ isn't in scope for it.
 
 ### Prerequisites
 
-Same as YOLO26 above (firmware, `libc7x_arm_runtime.so`, and the
-`ti_tvm` (x86) wheel deployed via `build_all.sh --wheels` +
-`validate_all.sh`; `TI_CGT_C7000_PATH`; passwordless SSH), plus an
+Same as YOLO26 above (firmware and `libc7x_arm_runtime.so` on the board, the
+`ti_tvm` (x86) wheel on the dev host, `TI_CGT_C7000_PATH`, passwordless SSH),
+plus an
 `aarch64-linux-gnu-g++` cross-compiler on the dev host -- the same one
 `src/runtime/ti_dsp/firmware/c7x/arm/build.sh` itself uses to build
 `libc7x_arm_runtime.so`, and also already baked into
@@ -160,8 +163,8 @@ this example, since `resnet18_board_runner` is a native binary.
 
 ### Running
 
-Recommended, inside the same `ci_c7x` container [Getting
-Started](getting-started.md) builds and deploys with (see the YOLO26
+Recommended, inside the same `ci_c7x` container the [Docker
+flow](docker-build.md) builds and deploys with (see the YOLO26
 Running section above for what this assumes about `.venv-ci-c7x`):
 
 ```bash

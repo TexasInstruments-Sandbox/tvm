@@ -1,6 +1,6 @@
 # Deploying Firmware
 
-Host-DSP compute service for TI J722S/AM67A that enables Linux applications
+Host-DSP compute service for TI J722S (AM67A, BeagleY-AI) and AM62D that enables Linux applications
 to offload data processing and ML inference to the C7x DSP via RPMessage IPC
 and shared DDR memory. Includes a dynamic module loader (DLOAD) for loading
 and executing TVM-compiled C7x ELF modules at runtime without reflashing
@@ -14,17 +14,23 @@ DLOAD internals.
 |---------|-------|
 | `ping` | Version + uptime, ~90ms Linux ready time |
 | `status` | Version, uptime, job counts |
-| `load` (DLOAD) | ELF parse, relocate, 116 exported symbols |
-| `infer` | `cg_main_dsp` in loaded module, cycle count returned |
-| `unload` | module memory, reset pools for back-to-back cycles |
-| `run` | load+infer+unload in single command, JSON output |
+| `trace` | Dump the DSP trace buffer |
+| `load` / `unload` (DLOAD) | ELF parse and relocate against the firmware's exported symbols; unload frees the module and resets pools for back-to-back cycles |
+| `model-load` / `model-unload` | Load or unload a separate weights file |
+| `infer` | `cg_main_dsp` in the loaded module, cycle count returned |
+| `run` | load+infer+unload in a single command, JSON output |
+| `profile` | Like `run`, repeated, with per-layer cycle output |
+| `session-run` | Keep a module loaded and serve inference requests over stdin |
 
 !!! note "CLI scope"
     `c7x_compute` is the test harness's command-line front end, not an
     end-user API. Application code should use the `C7xVirtualMachine`
     (Python) or `c7x::Module` (C++) API instead (see
     [Inference API Reference](inference-api.md)), which link directly against
-    `libc7x_arm_runtime.so`. Of the commands above, only `ping`, `status`,
+    `libc7x_arm_runtime.so`. The C client library underneath them
+    (`c7x_compute_client.h`) is internal; see [Firmware
+    Architecture](../contributor-guide/firmware/architecture.md#c-client-api).
+    Of the commands above, only `ping`, `status`,
     and `trace` are useful for manually checking a deployment; the rest
     exist to support the automated test script
     (`test/test_dynmod.sh` -- see
@@ -33,7 +39,8 @@ DLOAD internals.
 
 ## Building the DSP Firmware
 
-Refer to `src/runtime/ti_dsp/build_all.sh` for commands to build the firmware.
+Build the firmware with [`build_tvm.sh --firmware`](build-script.md), for any
+board, or with [the Docker flow](docker-build.md) for BeagleY-AI.
 
 ## Building and Deploying the ARM Host Client
 
@@ -44,9 +51,9 @@ throughout this page) -- see
 [Architecture Overview](../contributor-guide/architecture-overview.md) for
 how this fits into the overall compile/deploy pipeline.
 
-The Arm shared library is cross-compiled for aarch64 on the dev host.
-
-Refer to `src/runtime/ti_dsp/build_all.sh` for commands to build the Arm shared library.
+The Arm shared library is cross-compiled for aarch64 on the dev host. `build_tvm.sh
+--firmware` builds it along with the firmware; to build it alone, run
+`./build.sh --board <board>` in `src/runtime/ti_dsp/firmware/c7x/arm`.
 
 `--board <j722s|beagley-ai|am62d>` is required (`--ddr <4gb|8gb>` stays
 optional, default per-board; it does not apply to `am62d`): besides build-dir
@@ -75,9 +82,14 @@ live DSP firmware.
     the DSP firmware. Add an SSH-config alias if your board answers to a
     different name.
 
+The deploy script only copies the firmware into `/lib/firmware`
+(`j722s-c71_0-fw`, or `am62d-c71_0-fw` on AM62D); reboot the board so
+remoteproc loads it.
+
 ```bash
-# Deploy firmware (stop -> copy -> start -> verify)
+# Copy the firmware to the board, then reboot it to load
 ./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out
+ssh root@beagley-ai reboot
 
 # Deploy with trace buffer dump
 ./deploy-c7x.sh --board beagley-ai dsp/build-beagley-ai-4gb-tidl-OFF-mmalib-ON/c7x_compute.out --trace
@@ -100,7 +112,7 @@ Refer to `src/runtime/ti_dsp/validate_all.sh` for an example of using the deploy
 
 !!! note "BeagleY-AI: install the package instead"
     On BeagleY-AI the firmware, CLI and runtime library ship as the
-    `tvm-ti-c7x-inference` `.deb` (see [Getting Started](getting-started.md)),
+    `tvm-ti-c7x-inference` `.deb` (see [Setting Up the BeagleY-AI Board](beagley-ai-setup.md#deploying-without-the-test-run)),
     which installs them under `/usr`. The commands above are for iterating on
     firmware from a source build; they write to `/lib/firmware` and
     `/usr/local`. If you use both on one board, the `/usr/local` copies come
@@ -140,28 +152,6 @@ pytest tests/ti-dsp-runtime/dsp-tests/test_clista_dsp.py \
 
 The DSP's DebugP trace buffer (`trace0`) is still available for
 firmware-level debug messages via `c7x_compute trace`.
-
-### C Library API
-
-```c
-#include "c7x_compute_client.h"
-
-c7x_client_t *client = c7x_client_open();
-
-// Dynamic module loading and inference
-uint32_t handle;
-c7x_client_dyn_load(client, "lib0.out", &handle);
-
-c7x_tensor_desc_t input = { .data = my_data, .data_size = size, ... };
-c7x_tensor_desc_t output;
-int num_outputs;
-uint64_t cycles;
-c7x_client_infer(client, handle, model_id,
-                 &input, 1, &output, &num_outputs, &cycles);
-
-c7x_client_dyn_unload(client, handle);
-c7x_client_close(client);
-```
 
 ## Testing
 

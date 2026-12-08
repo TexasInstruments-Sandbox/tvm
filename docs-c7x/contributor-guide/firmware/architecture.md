@@ -213,6 +213,34 @@ Validated at import time: `assert ctypes.sizeof(_C7xTensorDesc) == 80`.
 - C++ `OutputTensor.dl.data`: valid until the next `Module::Run()` or
   `Module::Close()`.
 
+### C Client API
+
+`c7x_compute_client.h` is the C library under `libc7x_arm_runtime.so`. The
+`c7x_compute` CLI, `C7xVirtualMachine` and `c7x::Module` are built on it.
+Applications should use the last two (see the [Inference API
+Reference](../../user-guide/inference-api.md)); this API is internal and can
+change between releases.
+
+```c
+#include "c7x_compute_client.h"
+
+c7x_client_t *client = c7x_client_open();
+
+// Dynamic module loading and inference
+uint32_t handle;
+c7x_client_dyn_load(client, "lib0.out", &handle);
+
+c7x_tensor_desc_t input = { .data = my_data, .data_size = size, ... };
+c7x_tensor_desc_t output;
+int num_outputs;
+uint64_t cycles;
+c7x_client_infer(client, handle, model_id,
+                 &input, 1, &output, &num_outputs, &cycles);
+
+c7x_client_dyn_unload(client, handle);
+c7x_client_close(client);
+```
+
 ### Dynamic Module Loading (DLOAD)
 
 TI's C70 dynamic ELF loader handles relocation and symbol resolution at

@@ -1,15 +1,15 @@
 # Inference API Reference: `C7xVirtualMachine` / `c7x::Module`
 
 Arm-side inference API for TVM `c_static_lib` modules running on the C7x DSP.
-Provides a `relax.VirtualMachine`-compatible interface in both Python and
-C++, routing inference to the DSP via the `c7x_compute` IPC service.
+It uses the same call syntax as `relax.VirtualMachine`, in both Python and
+C++, and routes inference to the DSP via the `c7x_compute` IPC service.
 
 The C++ API is a direct mirror of the Python one, so this single document
 covers both.
 
 **Runs on the board, not the dev host.** Both APIs talk to the DSP over the
 board's local rpmsg IPC channel, so your Python/C++ process must run on the
-ARM Linux side of the target board (AM67A / BeagleY-AI) itself — it cannot
+ARM Linux side of the target board (AM67A, BeagleY-AI or AM62D) itself — it cannot
 connect to a board remotely over the network. Compile/quantize the model on
 your dev host (see [Compiling with `compile_model`](compile-model.md)), then copy the compiled artifact (`lib0.out`) to the board to
 run inference.
@@ -17,10 +17,11 @@ run inference.
 **Prerequisites:**
 - `c7x_compute` firmware already running on the DSP (check with
   `c7x_compute ping` on the board)
-- `libc7x_arm_runtime.so` installed on the board — see [Getting
-  Started](getting-started.md) for the wheel-based build+deploy flow, or
-  [Deploying Firmware](deploying-firmware.md) for the native
-  cross-compile/scp flow. [Locating Library and Header
+- `libc7x_arm_runtime.so` installed on the board — the BeagleY-AI `.deb`
+  (see [Setting Up the BeagleY-AI Board](beagley-ai-setup.md#deploying-without-the-test-run)),
+  the `ti_tvm` (aarch64) wheel on AM67A and AM62D (see [Building with
+  `build_tvm.sh`](build-script.md)), or the native cross-compile/scp flow in
+  [Deploying Firmware](deploying-firmware.md). [Locating Library and Header
   Paths](#locating-library-and-header-paths) below covers resolving where
   either flow put the `.so`/header, for building your own application
   against these APIs.
@@ -35,21 +36,27 @@ run inference.
 from tvm.contrib.c7x import C7xVirtualMachine
 ```
 
-### Standard usage (copy-based inputs)
+### Standard usage
 
-Identical syntax to `relax.VirtualMachine` on CPU:
+The same call syntax as `relax.VirtualMachine` on CPU, with numpy arrays in
+and out:
 
 ```python
-import tvm, numpy as np
+import numpy as np
 from tvm.contrib.c7x import C7xVirtualMachine
 
 vm = C7xVirtualMachine("/models/resnet18.out")
-inp = tvm.nd.array(np.random.randn(1, 3, 224, 224).astype("float32"))
-out = vm["main"](inp)        # returns tvm.nd.NDArray
-print(out.numpy().argmax())
+inp = np.random.randn(1, 3, 224, 224).astype("float32")
+out = vm["main"](inp)        # a numpy array (a list of them for several outputs)
+print(out.argmax())
 
 vm.close()
 ```
+
+Inputs are numpy arrays, or anything with a `.numpy()` method such as a TVM
+tensor. Outputs are owned numpy copies, valid across later calls. Unlike
+`relax.VirtualMachine`, they are not TVM tensors: the board runtime has no TVM
+runtime, so there is no `.numpy()` to call on them.
 
 Context manager form (recommended for scripts):
 
@@ -60,8 +67,8 @@ with C7xVirtualMachine("/models/resnet18.out") as vm:
 
 ### Zero-copy outputs: `run_nocopy()`
 
-`vm["main"]()` copies outputs from result DDR to new memory (safe across
-multiple calls).  `run_nocopy()` returns numpy views directly into the mmap'd
+`vm["main"]()` copies outputs from result DDR into new numpy arrays (safe
+across multiple calls).  `run_nocopy()` returns numpy views directly into the mmap'd
 result buffer — no copy — but they are **only valid until the next
 `run_nocopy()` call**:
 
@@ -72,16 +79,18 @@ process(out_np)                # must finish before the next run_nocopy() call
 
 ### Zero-copy inputs: `create_input()`
 
-Pre-allocate an input tensor inside the staging DDR buffer.  Writing to it
-skips the staging `memcpy` on the next inference call:
+Pre-allocate an input inside the staging DDR buffer.  It is a numpy array
+backed by that buffer; writing to it in place skips the staging `memcpy` on
+the next inference call:
 
 ```python
 staging = vm.create_input((1, 3, 224, 224), "float32")  # backed by staging DDR
-staging.copyfrom(frame)     # writes directly to staging buffer
+staging[:] = frame          # writes directly to staging buffer
 out = vm["main"](staging)   # no input copy
 ```
 
-The tensor is valid until `close()` is called.  Multiple inputs can be
+The array is valid until `close()` is called. Assign into it (`staging[:] =`),
+don't rebind the name: `staging = frame` would drop the staging buffer.  Multiple inputs can be
 pre-staged; each call to `create_input()` advances the allocation offset by the
 tensor size (aligned to 64 bytes).
 
@@ -125,6 +134,9 @@ No TVM runtime dependency — only DLPack is required, so this header can be
 used from any C++ application on the board.
 
 ### Standard usage
+
+Outputs are zero-copy: `OutputTensor.dl.data` points into the result DDR
+buffer, unlike Python's `vm["main"]`, which copies.
 
 ```cpp
 #include "c7x_runtime.h"
@@ -211,13 +223,13 @@ pre-staged inputs are views into shared DDR, not independent allocations:
 
 | API | Valid until |
 |-----|-------------|
-| `vm["main"](...)` / C++ `Run(...)` | Not time-limited — output is copied to new memory before return. |
-| `vm.run_nocopy(...)` output | The **next** `run_nocopy()` call (no copy — a numpy view of `output_buf`). |
-| C++ `OutputTensor.dl.data` | The **next** `Run()` call, or `Close()`. |
-| `vm.create_input(...)` / C++ `CreateInput(...)` tensor | `vm.close()` / `Close()`. |
+| Python `vm["main"](...)` output | Not time-limited — an owned numpy copy. |
+| Python `vm.run_nocopy(...)` output | The **next** inference call (no copy — a numpy view of `output_buf`). |
+| C++ `Run(...)` / `vm["main"]` output (`OutputTensor.dl.data`) | The **next** `Run()` call, or `Close()` (no copy). |
+| `vm.create_input(...)` / C++ `CreateInput(...)` buffer | `vm.close()` / `Close()`. |
 
 If you need output data to outlive the next inference call, copy it
-yourself (e.g. `memcpy(my_buf, out.dl.data, out.dl.data_size)` in C++, or use
+yourself (e.g. `memcpy(my_buf, out.dl.data, out.data_size)` in C++, or use
 `vm["main"](...)` instead of `run_nocopy()` in Python).
 
 ---
@@ -255,8 +267,10 @@ python3 -c "from tvm.data.ti_dsp.paths import find_c7x_arm_runtime_so; \
     print(find_c7x_arm_runtime_so())"
 ```
 
-`ctypes.CDLL()` (used by the Python API) loads the `.so` by absolute path,
-so no `ldconfig` step is needed either way. A C++ build should pass the
+Given an absolute `so_path`, `ctypes.CDLL()` (used by the Python API) loads
+the `.so` from it directly, so no `ldconfig` step is needed. The default bare
+name goes through the dynamic loader, which finds the `.deb`'s copy and the
+`/usr/local/lib` one that `arm/build.sh deploy` registers. A C++ build should pass the
 include dir as `-I` and either link against the resolved `.so` path
 directly or `dlopen()` it at runtime. `find_c7x_include_dir()` returns
 `None` outside a wheel or `.deb` install (e.g. in a source checkout, where the
@@ -273,7 +287,7 @@ source tree) does.
 [Examples: YOLO26 & ResNet-18](examples.md) has full runnable examples
 for both APIs:
 
-- Python: YOLO26 object detection on BeagleY-AI/AM67A --
+- Python: YOLO26 object detection on BeagleY-AI or AM67A --
   `run_yolo26_detection.py` compiles and deploys the model from the dev
   host, and `yolo26_board_runner.py` is the board-side script that
   actually calls `C7xVirtualMachine`.
